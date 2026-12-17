@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>More tab — Fonti design system</title>
-<meta name="description" content="The fifth place in Oggio Admin’s phone bar. It holds Sources and Admins in a small menu, so Collections fits beside Events, Carousels and Home page.">
+<meta name="description" content="The fifth place in Fonti’s phone bar. It holds Sources and Admins in a small menu, so Collections fits beside Events, Carousels and Home page.">
 <link rel="stylesheet" href="../tokens/tokens.css">
 <link rel="stylesheet" href="../assets/components.css">
 <link rel="stylesheet" href="../assets/admin.css">
@@ -20,14 +20,14 @@
 </nav>
 <main id="main" class="ds-main">
 <header class="ds-header">
-<p class="ds-kicker">Component · Shell (from Oggio Admin)</p>
+<p class="ds-kicker">Component · Shell</p>
 <h1>More tab</h1>
-<p class="ds-lead">The fifth place in Oggio Admin’s phone bar. It holds Sources and Admins in a small menu, so Collections fits beside Events, Carousels and Home page.</p>
+<p class="ds-lead">The fifth place in Fonti’s phone bar. It holds Sources and Admins in a small menu, so Collections fits beside Events, Carousels and Home page.</p>
 <div class="ds-meta"><span class="ds-pill ds-pill--ok">WCAG 2.2 AA</span><span class="ds-pill">Status: stable</span><span class="ds-pill"><code>&lt;details&gt;</code> and <code>&lt;summary&gt;</code> in the bar’s list, holding links</span></div>
 <ul class="ds-toc"><li><a href="#overview">Overview</a></li><li><a href="#anatomy">Anatomy</a></li><li><a href="#variants">Variants</a></li><li><a href="#sizes">Sizes</a></li><li><a href="#states">States</a></li><li><a href="#responsive">Responsive behaviour</a></li><li><a href="#theming">Theming</a></li><li><a href="#accessibility">Accessibility</a></li><li><a href="#content">Content</a></li><li><a href="#do-dont">Do and don't</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#code">Code</a></li><li><a href="#sources">Sources</a></li></ul>
 </header>
 <section class="ds-section" id="overview"><h2><a href="#overview">Overview</a></h2>
-<p>Use only in the Oggio Admin <a href="bottom-navigation.html">bottom bar</a>, below 768px. The bar keeps the four places an admin visits every day and puts the two they visit rarely under More. The menu opens upward from the tab. From 768px the side rail lists all six places and the More tab is not drawn (L2-325, changing L2-114).</p>
+<p>Use only in the Fonti <a href="bottom-navigation.html">bottom bar</a>, below 768px. The bar keeps the four places an admin visits every day and puts the two they visit rarely under More. The menu opens upward from the tab. From 768px the side rail lists all six places and the More tab is not drawn (L2-325, changing L2-114).</p>
 </section>
 <section class="ds-section" id="anatomy"><h2><a href="#anatomy">Anatomy</a></h2>
 <div class="ds-anatomy"><figure class="ds-anatomy__figure"><div class="ds-block"><div class="ds-contain ds-force adm" style="display: block; height: 18rem"><nav class="bottom-nav" aria-label="Admin"><ul><li><a href="#"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="2" width="16" height="16" rx="3"/><path d="M2 7v13a2 2 0 0 0 2 2h13M6 16l4-4 2 2 6-6 4 4"/><circle cx="11" cy="7" r="1"/></svg>Events</a></li><li><a href="#"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="8" height="6" rx="1.5"/><rect x="14" y="4" width="8" height="6" rx="1.5"/><rect x="2" y="14" width="8" height="6" rx="1.5"/><rect x="14" y="14" width="8" height="6" rx="1.5"/></svg>Carousels</a></li><li><a href="#" aria-current="page"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Collections</a></li><li><a href="#"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>Home page</a></li><li><details class="adm-navmore" open><summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg>More</summary><div class="adm-menu"><a href="#"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></svg>Sources</a><a href="#"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Admins</a></div></details></li></ul></nav></div></div></figure><ol class="ds-anatomy__list"><li><div><b>Bar</b><small>Five columns: Events, Carousels, Collections, Home page, More. They share the width equally, each at least as wide as its label.</small></div></li><li><div><b>More</b><small>An icon over its label, like the other tabs. It reads as current on the Sources and Admins pages.</small></div></li><li><div><b>Menu</b><small>Opens above the bar at the right edge, as wide as the rail but no more than 70% of the screen.</small></div></li><li><div><b>Links</b><small>Sources and Admins, each with its icon. The current one is tinted.</small></div></li></ol></div>
@@ -76,12 +76,12 @@
     &lt;summary&gt;&lt;svg class=&quot;icon&quot; aria-hidden=&quot;true&quot;&gt;…&lt;/svg&gt;More&lt;/summary&gt;
     &lt;div class=&quot;adm-menu&quot;&gt;&lt;a href=&quot;/sources&quot;&gt;…Sources&lt;/a&gt;&lt;a href=&quot;/admins&quot;&gt;…Admins&lt;/a&gt;&lt;/div&gt;
   &lt;/details&gt;&lt;/li&gt;
-&lt;/ul&gt;&lt;/nav&gt;</code></pre><div class="ds-table-wrap"><table class="ds-table"><thead><tr><th scope="col">Class / attribute</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>.adm .bottom-nav ul</code></td><td>Five columns in Oggio Admin, each at least as wide as its label.</td></tr><tr><td><code>.adm-navmore</code></td><td>The More tab: a <code>&lt;details&gt;</code>.</td></tr><tr><td><code>.adm-navmore summary[data-current]</code></td><td>More while Sources or Admins is open.</td></tr><tr><td><code>.adm-navmore .adm-menu</code></td><td>The menu, opening upward.</td></tr></tbody></table></div>
+&lt;/ul&gt;&lt;/nav&gt;</code></pre><div class="ds-table-wrap"><table class="ds-table"><thead><tr><th scope="col">Class / attribute</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>.adm .bottom-nav ul</code></td><td>Five columns in Fonti, each at least as wide as its label.</td></tr><tr><td><code>.adm-navmore</code></td><td>The More tab: a <code>&lt;details&gt;</code>.</td></tr><tr><td><code>.adm-navmore summary[data-current]</code></td><td>More while Sources or Admins is open.</td></tr><tr><td><code>.adm-navmore .adm-menu</code></td><td>The menu, opening upward.</td></tr></tbody></table></div>
 </section>
 <section class="ds-section" id="sources"><h2><a href="#sources">Sources</a></h2>
 <p>Inherited from the base design system. Examples it was extracted from:</p><ul><li>pages/admin-collections/default</li><li>pages/admin-collections/more</li><li>pages/admin-sources/default</li></ul><p>Drift fixed during extraction: with Collections the bar would need six tabs, so Sources and Admins moved under More. Equal columns broke “Collections” at 320px; columns now never get narrower than their word, which replaces the five-item rule added with Sources.</p>
 </section>
-<footer class="ds-footer"><span>Oggio design system · extracted from <a href="../../mocks/index.html">docs/mocks</a></span><a href="#top">Back to top</a></footer>
+<footer class="ds-footer"><span>Fonti design system · extracted from <a href="../../mocks/index.html">docs/mocks</a></span><a href="#top">Back to top</a></footer>
 </main>
 </div>
 <script src="../assets/ds.js"></script>

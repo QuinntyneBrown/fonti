@@ -108,7 +108,7 @@ SCROLL_KEYS = [("<kbd>Tab</kbd>", "Focuses the scrolling region."), ("<kbd>←</
 COMPONENTS = [
     {"slug": "fonti-logo", "name": "Fonti logo", "native": "<code>&lt;span&gt;</code>",
      "lead": "The fonti wordmark with its spring drop and a Local flag, so the page says what it is and where it runs.",
-     "overview": '<p>Use at the top of the side rail, in the phone header and on the sign-in link page. It replaces Oggio’s <a href="admin-logo.html">admin logo</a>, keeping its lockup: wordmark first, flag after.</p>',
+     "overview": '<p>Use at the top of the side rail, in the phone header and on the sign-in link page. It follows the <a href="admin-logo.html">admin logo</a> lockup: wordmark first, flag after.</p>',
      "anatomy": (block(WORDMARK), [("Wordmark", "“fonti” in the brand font, named “Fonti” for screen readers."), ("Drop", "The spring, in the brand accent."), ("Flag", "“Local” on the inverse colour.")]),
      "variants": [("Rail", block(WORDMARK), "The large wordmark at the top of the side rail."), ("Header", block(WORDMARK_SM), "The regular wordmark in the phone header.")],
      "sizes": ("Two sizes: <code>wordmark--lg</code> in the rail, the default in the header.", block(f'<div class="cluster">{WORDMARK}{WORDMARK_SM}</div>')),
@@ -120,7 +120,7 @@ COMPONENTS = [
              (block(WORDMARK), "Use the ink flag.", block(WORDMARK.replace("adm-ink", "adm-danger")), "Red reads as a fault.")],
      "tokens": ["--color-brand-accent", "--color-bg-inverse", "--color-fg-inverse", "--font-family-brand"],
      "code": '<span class="adm-logo">\n  <span class="wordmark wordmark--lg" role="img" aria-label="Fonti">\n    <span aria-hidden="true">fonti</span><svg aria-hidden="true" viewBox="0 0 100 100"><path class="fonti-drop" d="…"/></svg>\n  </span>\n  <span class="adm-flag adm-ink">Local</span>\n</span>',
-     "classes": [(".adm-logo", "Lockup, from Oggio Admin."), (".wordmark", "The wordmark."), (".fonti-drop", "The drop, filled with the brand accent.")],
+     "classes": [(".adm-logo", "Lockup."), (".wordmark", "The wordmark."), (".fonti-drop", "The drop, filled with the brand accent.")],
      "sources": ["pages/dashboard/default", "pages/sign-in/default", "pages/sources/default"]},
 
     {"slug": "server-line", "name": "Server line", "native": "<code>&lt;p&gt;</code>",
@@ -271,7 +271,7 @@ COMPONENTS = [
 
     {"slug": "settings-form", "name": "Settings form", "native": "<code>&lt;form&gt;</code> with <code>&lt;fieldset&gt;</code>",
      "lead": "One column of grouped fields on surfaces, with a save button and a saved note at the end.",
-     "overview": '<p>Use for Settings. Each group is a fieldset with a legend; fields are Oggio’s <a href="form-field.html">form fields</a>.</p>',
+     "overview": '<p>Use for Settings. Each group is a fieldset with a legend; fields are standard <a href="form-field.html">form fields</a>.</p>',
      "anatomy": (block(f'<div class="form-col">{FIELDSET}</div>', "36rem"), [("Legend", "The group’s name."), ("Fields", "Label, input, help and error."), ("Actions", "Save, then the saved note.")]),
      "variants": [("Group", block(f'<div class="form-col">{FIELDSET}</div>', "36rem"), ""), ("Saved", block(f'<div class="form-col"><div class="form-actions"><button type="submit" class="btn btn--primary">Save settings</button>{SAVED}</div></div>', "36rem"), "")],
      "sizes": None,
@@ -414,7 +414,7 @@ def component_page(c):
 def adopt(path: Path, prefix: str) -> None:
     s = path.read_text(encoding="utf-8")
     s = s.replace("— Oggio design system</title>", "— Fonti design system</title>")
-    s = s.replace('<p class="ds-kicker">Component · Oggio Admin</p>', '<p class="ds-kicker">Component · Shell (from Oggio Admin)</p>')
+    s = s.replace('<p class="ds-kicker">Component · Oggio Admin</p>', '<p class="ds-kicker">Component · Shell</p>')
     if '<link rel="stylesheet" href="' + prefix + 'assets/fonti.css">' not in s:
         s = s.replace(f'<link rel="stylesheet" href="{prefix}assets/ds.css">', f'<link rel="stylesheet" href="{prefix}assets/fonti.css">\n<link rel="stylesheet" href="{prefix}assets/ds.css">')
         if f'{prefix}assets/admin.css' not in s:
@@ -430,6 +430,14 @@ def adopt(path: Path, prefix: str) -> None:
     s = re.sub(r'<a href="((?:\.\./)?(?:components|patterns|foundations)?/?[\w-]+\.html(?:#[\w-]+)?)"[^>]*>(.*?)</a>',
                lambda m: m.group(0) if (path.parent / m.group(1).split("#")[0]).resolve().exists() else m.group(2), s)
     s = s.replace('<p>Mocks it was extracted from:</p>', '<p>Inherited from the base design system. Examples it was extracted from:</p>')
+    # No Oggio name in inherited text: text nodes and accessible names say Fonti.
+    def defang(t):
+        t = re.sub(r"Oggio Admin", "Fonti", t)
+        t = re.sub(r"Oggio([’']s)", r"Fonti\1", t)
+        return t.replace("Oggio", "Fonti")
+    s = s.replace('<p class="ds-kicker">Component · Shell (from Oggio Admin)</p>', '<p class="ds-kicker">Component · Shell</p>')
+    s = re.sub(r">([^<]*)<", lambda m: ">" + defang(m.group(1)) + "<", s)
+    s = re.sub(r'((?:aria-label|alt|title|content)=")([^"]*)(")', lambda m: m.group(1) + defang(m.group(2)) + m.group(3), s)
     if "<!--NAV-->" not in s:
         s = re.sub(r'<nav class="ds-nav".*?</nav>', "<!--NAV-->", s, count=1, flags=re.S)
     path.write_text(s, encoding="utf-8")
@@ -453,12 +461,12 @@ def index_page():
         f'<a class="ds-card" href="{folder}/{f.name}"><b>{esc(title_of(f))}</b><span>{esc(lead_of(f))}</span></a>'
         for f in sorted((ROOT / folder).glob("*.html"), key=lambda x: title_of(x).lower())) + "</div>"
     fonti_cards = '<div class="ds-cards">' + "".join(f'<a class="ds-card" href="components/{c["slug"]}.html"><b>{esc(c["name"])}</b><span>{esc(re.sub("<[^>]+>", "", c["lead"]))}</span></a>' for c in COMPONENTS) + "</div>"
-    out = head("Fonti design system", "Fonti’s visual and interaction language: Oggio Admin’s system plus Fonti’s own components.", p).replace("<title>Fonti design system — Fonti design system</title>", "<title>Fonti design system</title>")
+    out = head("Fonti design system", "Fonti’s visual and interaction language.", p).replace("<title>Fonti design system — Fonti design system</title>", "<title>Fonti design system</title>")
     out += f'''<main id="main" class="ds-main">
 <header class="ds-header">
 <p class="ds-kicker">Design system</p>
 <h1>Fonti design system</h1>
-<p class="ds-lead">Fonti’s local web interface looks and works like Oggio Admin. This system is Oggio’s, extracted from Oggio’s mocks, plus the components Fonti adds for sources, runs and campaigns. Light and dark, WCAG 2.2 AA.</p>
+<p class="ds-lead">The visual and interaction language of Fonti’s local web interface: a base admin system plus the components Fonti adds for sources, runs and campaigns. Light and dark, WCAG 2.2 AA.</p>
 <ul class="ds-toc"><li><a href="#start">Start here</a></li><li><a href="#fonti">Fonti components</a></li><li><a href="#foundations">Foundations</a></li><li><a href="#components">All components</a></li><li><a href="#patterns">Patterns</a></li><li><a href="#use">How to use</a></li><li><a href="#provenance">Provenance</a></li></ul>
 </header>
 {section("start", "Start here", '<div class="ds-cards"><a class="ds-card" href="foundations/color.html"><b>Color</b><span>Start here</span></a><a class="ds-card" href="foundations/layout.html"><b>Layout</b><span>Start here</span></a><a class="ds-card" href="components/app-shell.html"><b>App shell</b><span>Start here</span></a><a class="ds-card" href="components/source-list.html"><b>Source list</b><span>Start here</span></a><a class="ds-card" href="components/dialog.html"><b>Dialog</b><span>Start here</span></a><a class="ds-card" href="components/campaign-card.html"><b>Campaign card</b><span>Start here</span></a></div>')}
@@ -479,17 +487,17 @@ def readme():
     inherited = "\n".join(f"| [{title_of(f)}](components/{f.name}) | {lead_of(f)} |" for f in sorted((ROOT / "components").glob("*.html"), key=lambda x: title_of(x).lower()) if f.stem not in slugs)
     return f"""# Fonti design system
 
-Fonti's local web interface (`fonti serve`) looks and works like Oggio Admin, as the owner asked. This design system is Oggio's, extracted from Oggio's mocks, plus the components Fonti adds. It was set up on 17 December 2026 from [docs/mocks](../mocks/README.md). Open [index.html](index.html) locally.
+Fonti's local web interface (`fonti serve`) uses one shared admin shell. This design system is a base system adopted in full, plus the components Fonti adds. It was set up on 17 December 2026 from [docs/mocks](../mocks/README.md). Open [index.html](index.html) locally.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| [tokens/tokens.css](tokens/tokens.css) | Every colour, type, space, radius, shadow, motion and layout value, light and dark. From Oggio. |
+| [tokens/tokens.css](tokens/tokens.css) | Every colour, type, space, radius, shadow, motion and layout value, light and dark. |
 | [tokens/tokens.json](tokens/tokens.json) | The same tokens in DTCG format. |
 | [tokens/contrast-pairs.json](tokens/contrast-pairs.json) | Every text and background pairing the components use, checked for WCAG 2.2 AA. |
-| [assets/components.css](assets/components.css) | Oggio's component styles. |
-| [assets/admin.css](assets/admin.css) | Oggio Admin's shell, lists, drawers and source styles. |
+| [assets/components.css](assets/components.css) | The base component styles. |
+| [assets/admin.css](assets/admin.css) | The admin shell, lists, drawers and source styles. |
 | [assets/fonti.css](assets/fonti.css) | Fonti's additions. Tokens only. |
 | [src/build.py](src/build.py) | Writes Fonti's component pages, the navigation, this README and the index. |
 
@@ -507,7 +515,7 @@ The mocks link these files directly, so a token change shows in every mock.
 |---|---|---|
 {fonti}
 
-## Components from Oggio
+## Components from the base system
 
 These pages come from the base design system, unchanged apart from navigation. Their examples come from the product it was first drawn for; the classes are the ones Fonti's mocks use.
 
@@ -525,9 +533,9 @@ These pages come from the base design system, unchanged apart from navigation. T
 
 | Mock | Issue | Resolution |
 |---|---|---|
-| All mocks | Linked a vendored copy of Oggio's files in `docs/mocks/assets/base`. | The mocks now link this design system; the copy is gone. |
+| All mocks | Linked a vendored copy of the base files in `docs/mocks/assets/base`. | The mocks now link this design system; the copy is gone. |
 | pages/dashboard/default | Running jobs showed "…" for events written. | Shows "—" until the run ends. |
-| dialogs/source-drawer/* | The source address sat between the header and the body, which pushed the body down. | It sits inside the drawer header, as in Oggio. |
+| dialogs/source-drawer/* | The source address sat between the header and the body, which pushed the body down. | It sits inside the drawer header. |
 
 ## Verification
 
@@ -538,7 +546,7 @@ These pages come from the base design system, unchanged apart from navigation. T
 
 ## Changelog
 
-- 17 December 2026: adopted Oggio's design system at commit `7a7a79b`; kept the {len(list((ROOT / "components").glob("*.html"))) - len(COMPONENTS)} components Fonti's mocks use; added {len(COMPONENTS)} Fonti components.
+- 17 December 2026: adopted the base design system; kept the {len(list((ROOT / "components").glob("*.html"))) - len(COMPONENTS)} components Fonti's mocks use; added {len(COMPONENTS)} Fonti components.
 """
 
 

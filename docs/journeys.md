@@ -1,0 +1,28 @@
+# Fonti User Journeys
+
+| Name | Description | Effort (days) | Complete |
+|---|---|---:|---:|
+| Set up the workspace | Clone, build and test the .NET solution and Angular workspace | 3 | 0% |
+| Configure Fonti | Set the contact, request limits, language model and data folder | 2 | 0% |
+| Open the local web interface | Start fonti serve and sign in with the one-time link | 3 | 0% |
+| Load a topic profile | Read, validate and list profiles from the profiles folder | 2 | 0% |
+| Set up the first profile | Ship the GTA pregnancy and early years profile | 2 | 0% |
+| Discover sources for a topic | Agent searches, checks and proposes sources into the catalog | 5 | 0% |
+| Review a source | Inspect a candidate, then approve, reject or retire it | 3 | 0% |
+| Approve sources by rule | Approve candidates automatically when every rule passes | 2 | 0% |
+| Use a built-in adapter | Read RSS, Atom, JSON API, CSV and sitemap sources | 4 | 0% |
+| Generate an adapter | Agent writes, checks and tests an adapter for a page | 5 | 0% |
+| Record and test fixtures | Save a source sample and test its adapter offline | 2 | 0% |
+| Fetch politely | Honour robots.txt, rate limits and terms; never circumvent | 3 | 0% |
+| Run a job | Run one source and write its events file | 4 | 0% |
+| Run sources in a batch | Run all due sources or a topic, one per site | 2 | 0% |
+| Schedule a source | Run a source on an interval of 15 minutes or more | 2 | 0% |
+| Write events in Oggio’s format | Map items to Oggio events without inventing values | 3 | 0% |
+| Import events into a database | Import an output file into SQLite, PostgreSQL or SQL Server | 3 | 0% |
+| Fix a failing source | See sources needing attention, retry or rebuild their adapter | 2 | 0% |
+| Run a campaign | Discover, approve, adapt and collect unattended for days | 6 | 0% |
+| Follow a campaign | Watch progress, budgets and coverage by category and municipality | 3 | 0% |
+| See the dashboard | Sources, running jobs, campaign progress and what needs attention | 2 | 0% |
+| Follow jobs and runs | List runs, open one, cancel it and download its JSON | 3 | 0% |
+| Use the command line | Do everything from fonti with scriptable output and exit codes | 3 | 0% |
+| Review logs and run history | Read run records and daily logs, secrets always masked | 2 | 0% |
