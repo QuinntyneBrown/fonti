@@ -1,0 +1,7 @@
+<section class="section-card sec">
+  <h2>{{ heading() }}</h2>
+  @if (description()) {
+    <p>{{ description() }}</p>
+  }
+  <div class="section-card__body box" [class.box--quiet]="quiet()"><ng-content /></div>
+</section>

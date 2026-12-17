@@ -1,0 +1,10 @@
+:host {
+  min-inline-size: 0;
+}
+.alert__actions:empty {
+  display: none;
+}
+.alert__body {
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}

@@ -1,0 +1,9 @@
+<header class="page-head adm-heading src-heading">
+  <div>
+    <h1 class="page-head__title">{{ heading() }}</h1>
+    @if (subtitle()) {
+      <p class="page-head__subtitle text-muted">{{ subtitle() }}</p>
+    }
+  </div>
+  <div class="page-head__actions src-actions"><ng-content /></div>
+</header>

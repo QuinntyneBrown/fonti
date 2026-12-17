@@ -1,0 +1,13 @@
+<label class="choice">
+  <input
+    class="choice__control"
+    #box
+    type="checkbox"
+    [name]="name()"
+    [checked]="checked()"
+    [indeterminate]="indeterminate()"
+    [disabled]="disabled()"
+    (change)="indeterminate.set(false); checked.set(box.checked)"
+  />
+  <span class="choice__text"><ng-content /></span>
+</label>

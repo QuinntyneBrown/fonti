@@ -1,0 +1,36 @@
+import {
+  Component,
+  input,
+  model,
+  viewChild,
+  ElementRef,
+  afterRenderEffect,
+  booleanAttribute,
+} from '@angular/core';
+import { Button } from '../button/button';
+import { Icon } from '../icon/icon';
+let nextId = 0;
+@Component({
+  selector: 'fn-dialog',
+  imports: [Button, Icon],
+
+  templateUrl: './dialog.html',
+  styleUrl: './dialog.scss',
+})
+export class Dialog {
+  readonly open = model(false);
+  readonly heading = input.required<string>();
+  readonly description = input('');
+  readonly drawer = input(false, { transform: booleanAttribute });
+  readonly confirm = input(false, { transform: booleanAttribute });
+  readonly size = input<'sm' | 'md' | 'lg'>('md');
+  protected readonly id = 'fn-dialog-' + nextId++;
+  private readonly modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
+  constructor() {
+    afterRenderEffect(() => {
+      const modal = this.modal().nativeElement;
+      if (this.open() && !modal.open) modal.showModal();
+      else if (!this.open() && modal.open) modal.close();
+    });
+  }
+}

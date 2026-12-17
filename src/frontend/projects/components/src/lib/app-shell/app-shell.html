@@ -1,0 +1,26 @@
+<div class="app adm" [attr.data-theme]="theme() === 'system' ? null : theme()">
+  <a fnSkipLink href="#main">Skip to content</a>
+  <aside class="app__side">
+    <div class="app__brand"><fn-fonti-logo /></div>
+    <fn-sidebar-navigation [active]="active()" [reviewCount]="reviewCount()" />
+    <div class="app__household">
+      <fn-appearance-switch compact [(theme)]="theme" />
+      <fn-server-line [address]="address()" [live]="live()" [version]="version()" />
+    </div>
+  </aside>
+  <div class="app__body">
+    <header class="app__top">
+      <fn-fonti-logo [large]="false" />
+      <fn-status-flag [tone]="live() ? 'success' : 'muted'">
+        @if (live()) {
+          <span class="dot--live" aria-hidden="true"></span>
+          Live
+        } @else {
+          Reconnecting
+        }
+      </fn-status-flag>
+    </header>
+    <main class="app__main" id="main" tabindex="-1"><ng-content /></main>
+  </div>
+  <fn-bottom-navigation [active]="active()" [(theme)]="theme" />
+</div>

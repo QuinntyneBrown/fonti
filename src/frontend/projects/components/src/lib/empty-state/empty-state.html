@@ -1,0 +1,5 @@
+<div class="empty" [class.empty--error]="error()" [class.empty--compact]="compact()">
+  <span class="empty__icon"><fn-icon [name]="icon()" /></span>
+  <h2 class="empty__title">{{ heading() }}</h2>
+  <ng-content />
+</div>

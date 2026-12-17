@@ -1,0 +1,14 @@
+<form class="settings-form form-col" novalidate (submit)="$event.preventDefault(); requestSave()">
+  <ng-content />
+  <div class="settings-form__actions form-actions">
+    <button fnButton type="submit" variant="primary" [busy]="busy()">
+      {{ busy() ? 'Saving…' : 'Save settings' }}
+    </button>
+    @if (saved() && !busy()) {
+      <span role="status" class="settings-form__note saved-note">
+        <fn-icon name="check" size="sm" />
+        {{ saved() }}
+      </span>
+    }
+  </div>
+</form>

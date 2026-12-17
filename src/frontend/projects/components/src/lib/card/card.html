@@ -1,0 +1,7 @@
+@if (heading()) {
+  <header class="card__header">
+    <h2 class="card__title">{{ heading() }}</h2>
+  </header>
+}
+<ng-content />
+<footer class="card__footer"><ng-content select="[footer]" /></footer>

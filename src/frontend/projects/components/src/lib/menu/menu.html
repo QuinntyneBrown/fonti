@@ -1,0 +1,31 @@
+<button
+  type="button"
+  class="btn"
+  #trigger
+  aria-haspopup="menu"
+  [attr.aria-expanded]="expanded()"
+  (click)="expanded() ? close() : show()"
+  (keydown.arrowdown)="$event.preventDefault(); show()"
+  (keydown.arrowup)="$event.preventDefault(); show(true)"
+>
+  {{ label() }}
+</button>
+<ul class="menu" role="menu" [attr.aria-label]="label()" [hidden]="!expanded()">
+  @for (item of items(); track item.id; let i = $index) {
+    <li role="none">
+      <button
+        type="button"
+        #entry
+        role="menuitem"
+        class="menu__item"
+        [class.menu__item--danger]="item.danger"
+        [attr.aria-disabled]="item.disabled || null"
+        tabindex="-1"
+        (click)="choose(item)"
+        (keydown)="move($event, i)"
+      >
+        {{ item.label }}
+      </button>
+    </li>
+  }
+</ul>

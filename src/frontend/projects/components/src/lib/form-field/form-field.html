@@ -1,0 +1,11 @@
+<label class="field__label" [for]="controlId()">{{ label() }}</label>
+<ng-content />
+@if (help()) {
+  <p class="field__help" [id]="controlId() + '-help'">{{ help() }}</p>
+}
+@if (error()) {
+  <p class="field__error" [id]="controlId() + '-error'" role="alert">
+    <fn-icon name="alert" />
+    {{ error() }}
+  </p>
+}
