@@ -11,6 +11,9 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     /// <summary>How <see cref="RobotsVerdict"/> starts when robots.txt lets the source be read.</summary>
     public const string RobotsAllow = "Allows ";
 
+    /// <summary>The adapter of a source whose adapter the agent wrote (L2-013).</summary>
+    public const string GeneratedAdapter = "generated";
+
     public const int DefaultMaxSize = 50;
     public const int LargestMaxSize = 1024;
 

@@ -72,7 +72,7 @@ public sealed partial class ClaudeModel(ISettingsStore settingsStore, ISecretRes
             Messages = [new UserMessageParam { Content = question.Data }],
             OutputConfig = new OutputConfig
             {
-                Effort = Effort.Low,
+                Effort = question.Hard ? Effort.High : Effort.Low,
                 Format = new JsonOutputFormat { Schema = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(question.Schema!)! },
             },
         }, cancellationToken);

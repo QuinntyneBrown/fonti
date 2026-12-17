@@ -42,6 +42,7 @@ internal sealed class CliContext(
             .AddScoped<RecordFixtureHandler>()
             .AddScoped<TestAdapterHandler>()
             .AddScoped<MapSourceHandler>()
+            .AddScoped<GenerateAdapterHandler>()
             .AddScoped<DiscoverSourcesHandler>()
             .AddScoped<AutoApprover>()
             .AddScoped<ApproveSourceHandler>()

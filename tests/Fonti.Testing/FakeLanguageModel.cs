@@ -13,6 +13,7 @@ public sealed class FakeLanguageModel : ILanguageModel
     private readonly Dictionary<string, object> judgements = [];
     private readonly Dictionary<string, object> verdicts = [];
     private readonly List<SearchHit> hits = [];
+    private readonly Queue<object> adapters = [];
 
     public List<ModelQuestion> Searches { get; } = [];
 
@@ -46,6 +47,13 @@ public sealed class FakeLanguageModel : ILanguageModel
         return this;
     }
 
+    /// <summary>Adapter code and the items it expects, for the next request to write an adapter. The last one is given again.</summary>
+    public FakeLanguageModel Writes(string code, params object[] expected)
+    {
+        adapters.Enqueue(new { code, expected });
+        return this;
+    }
+
     public Task<IReadOnlyList<SearchHit>> SearchAsync(ModelQuestion question, int searches, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -70,6 +78,11 @@ public sealed class FakeLanguageModel : ILanguageModel
         if (data["terms"] is { } terms)
         {
             return Answer(verdicts.GetValueOrDefault((string)terms["url"]!, new { verdict = "unclear", sentence = "" }));
+        }
+
+        if (data["fixture"] is not null)
+        {
+            return Answer(adapters.Count > 1 ? adapters.Dequeue() : adapters.TryPeek(out var last) ? last : new { code = "", expected = Array.Empty<object>() });
         }
 
         var url = (string)data["page"]!["url"]!;

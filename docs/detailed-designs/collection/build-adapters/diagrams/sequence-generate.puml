@@ -6,45 +6,42 @@ skinparam roundcorner 12
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
 actor "Owner" as actor
-box "Frontend — Fonti web interface" #E0F2FE
-  participant "GenerateAdapterDialog" as page
-  participant "SourcesApi" as client
-end box
-box "Backend — Fonti.Api application" #D1FADF
-  participant "SourcesEndpoints" as ep
+box "Backend — Fonti.Cli and Fonti.Application" #D1FADF
+  participant "AdapterCommands" as ep
+  participant "GenerateAdapterHandler" as gen
 end box
 box "Backend — Fonti Agent and Adapters" #ECFDF3
-  participant "AdapterGenerator" as gen
-  participant "AdapterSafetyCheck" as check
-  participant "AdapterTester" as test
+  participant "AdapterWriter" as writer
+  participant "AdapterCompiler" as check
 end box
 box "Backend — Fonti Infrastructure" #FFF4E5
-  participant "FixtureRecorder" as rec
-  participant "AdapterRegistry" as reg
+  participant "PoliteHttpClient" as http
+  participant "FixtureFiles" as files
+  database "Catalog" as db
 end box
 participant "Language model" as llm
-actor -> page : Generate
-page -> client : generateAdapter(id)
-client -> ep : POST /api/sources/{id}/adapter
-ep -> gen : GenerateAsync(source)
-gen -> rec : Record one live response (L2-014)
-rec --> gen : Fixture with secrets removed (L2-031)
-gen -> llm : Fixture excerpt and adapter contract
-llm --> gen : Adapter code and test
-gen -> check : Check(code) (L2-030)
-alt check fails
-  check --> gen : Refused calls
-  gen --> ep : Not registered
-else check passes
-  gen -> test : Run test offline against fixture (L2-014)
-  alt test fails
-    test --> gen : Expected 11 events, found 9
-    gen --> ep : Not registered (L2-013)
-  else test passes
-    gen -> reg : Register generated adapter
-    gen --> ep : Registered
+actor -> ep : fonti adapter generate src_0011
+ep -> gen : HandleAsync
+gen -> db : Approved, and no built-in adapter fits?
+gen -> http : One live request (L2-014)
+http --> gen : Response, credentials removed (L2-031)
+loop at most two tries
+  gen -> writer : Source, page and the last try's problems
+  writer -> llm : Fixed instructions, page as data (L2-028)
+  llm --> writer : Code and expected items
+  writer --> gen : WrittenAdapter
+  gen -> check : Build(code): compile and check every call (L2-030)
+  alt refused
+    check --> gen : Problems, with their lines
+  else built
+    gen -> gen : Run on the fixture with no network, compare items (L2-014)
   end
 end
-ep --> client : Progress over server-sent events (L2-057)
-client --> page : Show each step and the result
+alt passed
+  gen -> files : Save fixture.json and Adapter.cs
+  gen -> db : Adapter is generated, and tested
+  gen --> ep : Registered (L2-013)
+else still failing
+  gen --> ep : Not registered, with the problems (L2-013)
+end
 @enduml

@@ -65,6 +65,19 @@ interface IFixtureStore {
   +SaveAsync(sourceId, fixture): string
 }
 class FixtureFiles
+class GenerateAdapterHandler
+interface IAdapterWriter {
+  +WriteAsync(brief: AdapterBrief): WrittenAdapter?
+}
+class AdapterWriter
+class AdapterCompiler {
+  +Build(code: string): BuiltAdapter
+}
+class AdapterSafetyCheck
+class BuiltAdapter {
+  +List<string> Problems
+  +IAdapterReader? Reader
+}
 class RecordFixtureHandler
 class TestAdapterHandler
 class RecordingClient
@@ -81,6 +94,12 @@ IAdapter ..> AdapterContext : reads with
 IAdapter ..> SourceItem : yields
 IAdapter ..> AdapterInfo : describes
 IFixtureStore <|.. FixtureFiles
+IAdapterWriter <|.. AdapterWriter
+GenerateAdapterHandler ..> IAdapterWriter
+GenerateAdapterHandler ..> IAdapters : Build
+AdapterSet ..> AdapterCompiler
+AdapterCompiler ..> AdapterSafetyCheck
+AdapterCompiler ..> BuiltAdapter
 RecordFixtureHandler ..> RecordingClient
 RecordFixtureHandler ..> IAdapters
 RecordFixtureHandler ..> IFixtureStore

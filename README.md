@@ -266,7 +266,7 @@ Fonti treats everything it fetches as untrusted:
 - The agent never follows instructions it finds in fetched content. A source's state changes only through your own commands.
 - It fetches only `http` and `https` URLs, and never addresses on the loopback, private or link-local networks.
 - Responses are capped at 50 MB and time out after 30 seconds. It follows at most 5 redirects, and checks each one.
-- Generated adapters are checked before they're registered: they may not start processes, write files outside their own folder, or make network requests except through Fonti's HTTP client. XML is parsed with external entities turned off.
+- Generated adapters are checked before they're registered, and again each time they're loaded: they may use only a short list of safe calls, so they can't start processes, touch files or make network requests except through Fonti's HTTP client. XML is parsed with DTDs and external entities turned off. You can read each one's code in `adapters/<source-id>/Adapter.cs`.
 - Secrets are masked in logs, errors, run records and output. Fixtures are saved without credentials.
 - The web interface uses a one-time sign-in link and an `HttpOnly`, `SameSite=Strict` session cookie. It also uses CSRF tokens, checks the `Host` header against DNS rebinding, and sets a strict Content Security Policy.
 

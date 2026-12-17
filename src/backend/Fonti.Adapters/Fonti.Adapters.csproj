@@ -4,5 +4,10 @@
     <ProjectReference Include="..\Fonti.Application\Fonti.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" Version="1.11.1" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+  </ItemGroup>
+
 
 </Project>
