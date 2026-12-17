@@ -73,7 +73,7 @@ internal static partial class ProfileReader
             .. from detail in result.Details
                where detail.Errors is not null
                from error in detail.Errors!
-               from problem in Describe(JsonPath(detail.InstanceLocation.ToString()), error.Key, error.Value, detail.SchemaLocation.ToString())
+               from problem in Describe(JsonPaths.From(detail.InstanceLocation.ToString()), error.Key, error.Value, detail.SchemaLocation.ToString())
                select problem,
         ];
     }
@@ -126,11 +126,6 @@ internal static partial class ProfileReader
     }
 
     /// <summary>Turns the pointer /categories/3/name into the path $.categories[3].name.</summary>
-    private static string JsonPath(string pointer) => string.Concat(pointer.Split('/').Skip(1)
-        .Select(part => part.Replace("~1", "/", StringComparison.Ordinal).Replace("~0", "~", StringComparison.Ordinal))
-        .Select(part => part.All(char.IsAsciiDigit) ? $"[{part}]" : $".{part}")
-        .Prepend("$"));
-
     [GeneratedRegex("\"([^\"]+)\"")]
     private static partial Regex Quoted();
 }

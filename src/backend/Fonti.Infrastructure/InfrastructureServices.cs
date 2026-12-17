@@ -1,6 +1,7 @@
 using Fonti.Infrastructure.Output;
 using Fonti.Application.Adapters;
 using Fonti.Application.Fetching;
+using Fonti.Application.Imports;
 using Fonti.Application.Profiles;
 using Fonti.Application.Runs;
 using Fonti.Application.Secrets;
@@ -10,6 +11,7 @@ using Fonti.Infrastructure.Adapters;
 using Fonti.Infrastructure.Catalog;
 using Fonti.Infrastructure.DataFolders;
 using Fonti.Infrastructure.Http;
+using Fonti.Infrastructure.Imports;
 using Fonti.Infrastructure.Logging;
 using Fonti.Infrastructure.Profiles;
 using Fonti.Infrastructure.Secrets;
@@ -47,6 +49,8 @@ public static class InfrastructureServices
         services.AddSingleton<IProfileStore>(provider => provider.GetRequiredService<ProfileFiles>());
         services.AddSingleton(DataFolder.Resolve(environment));
         services.AddSingleton<ISettingsStore, SettingsFile>();
+        services.AddSingleton<IEventFileReader, EventFileReader>();
+        services.AddSingleton<IImportTargets, DatabaseTargets>();
         services.AddDbContextFactory<CatalogContext>((provider, options) => options.UseSqlite(
             new SqliteConnectionStringBuilder { DataSource = provider.GetRequiredService<DataFolder>().Catalog }.ToString()));
         services.AddScoped<ICatalogDatabase, SqliteCatalogDatabase>();

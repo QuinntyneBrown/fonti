@@ -1,6 +1,7 @@
 using Fonti.Adapters;
 using Fonti.Agent;
 using Fonti.Application.Fetching;
+using Fonti.Application.Imports;
 using Fonti.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -23,6 +24,8 @@ internal sealed class TemporaryHome : IDisposable
 
     public MovableClock Clock { get; } = new();
 
+    public FakeImportTargets Imports { get; } = new();
+
     /// <summary>Adapters the command has besides Fonti's own. One for the same type of source takes its place.</summary>
     public List<IAdapter> Adapters { get; } = [];
 
@@ -39,6 +42,7 @@ internal sealed class TemporaryHome : IDisposable
         services.Replace(ServiceDescriptor.Singleton<IPoliteHttpClient>(Sites));
         services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
         services.Replace(ServiceDescriptor.Singleton<ILanguageModel>(Model));
+        services.Replace(ServiceDescriptor.Singleton<IImportTargets>(Imports));
         foreach (var adapter in Adapters)
         {
             services.AddSingleton(adapter);

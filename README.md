@@ -215,7 +215,8 @@ fonti campaign stop cmp_0003
 
 # Import
 fonti target add local --kind sqlite --path ./events.db
-fonti import ~/.fonti/output/gta-pregnancy-early-years --target local
+fonti target add warehouse --kind postgres --connection-env FONTI_PG   # FONTI_PG holds the connection string
+fonti import ~/.fonti/output/gta-pregnancy-early-years --target local  # every file, oldest first
 
 # History
 fonti runs --failed

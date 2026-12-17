@@ -11,32 +11,46 @@ skinparam class {
 }
 title Class structure — Import event files
 
-interface IImportTarget {
-  +EnsureTableAsync(): Task
-  +UpsertAsync(e: OggioEvent): Task<UpsertResult>
-  +BeginAsync(): Task<ImportTransaction>
-}
-class SqliteTarget
-class PostgresTarget
-class SqlServerTarget
-class TargetSettings {
+class ImportTarget <<record>> {
   +string Name
   +string Kind
-  +string? SqlitePath
-  +string? ConnectionStringVariable
+  +string? Path
+  +string? ConnectionEnv
 }
-enum UpsertResult {
-  Inserted
-  Updated
-  Unchanged
+class FontiSettings {
+  +IReadOnlyList<ImportTarget> Targets
+}
+class AddTargetHandler {
+  +HandleAsync(AddTarget): ImportTarget
 }
 class ImportEventsHandler {
-  +Handle(cmd: ImportEvents): Task<ImportReport>
+  +HandleAsync(ImportEvents): ImportReport
 }
-IImportTarget <|.. SqliteTarget
-IImportTarget <|.. PostgresTarget
-IImportTarget <|.. SqlServerTarget
-ImportEventsHandler ..> IImportTarget
-ImportEventsHandler ..> TargetSettings
-IImportTarget ..> UpsertResult
+interface IEventFileReader {
+  +ReadAsync(path): EventFile
+}
+interface IImportTargets {
+  +OpenAsync(target, connection): IEventTable
+}
+interface IEventTable {
+  +FindAsync(externalId): OggioEvent?
+  +InsertAsync(event)
+  +UpdateAsync(event)
+  +CommitAsync()
+}
+class EventFileReader
+class DatabaseTargets
+class ImportReport <<record>> {
+  +Files: ImportedFile[]
+  +Inserted, Updated, Unchanged
+}
+FontiSettings o-- ImportTarget
+AddTargetHandler ..> FontiSettings : saves
+ImportEventsHandler ..> FontiSettings : reads
+ImportEventsHandler ..> IEventFileReader
+ImportEventsHandler ..> IImportTargets
+ImportEventsHandler ..> ImportReport
+IImportTargets ..> IEventTable
+EventFileReader ..|> IEventFileReader
+DatabaseTargets ..|> IImportTargets
 @enduml
