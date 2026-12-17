@@ -1,6 +1,8 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Fonti.Adapters;
 using Fonti.Agent;
+using Fonti.Application.Adapters;
 using Fonti.Application.Discovery;
 using Fonti.Application.Profiles;
 using Fonti.Application.Secrets;
@@ -36,6 +38,9 @@ internal sealed class CliContext(
         var registered = new ServiceCollection()
             .AddFontiInfrastructure(environment, verbose ? error : null)
             .AddFontiAgent(InfrastructureServices.CreateServiceTransport)
+            .AddFontiAdapters()
+            .AddScoped<RecordFixtureHandler>()
+            .AddScoped<TestAdapterHandler>()
             .AddScoped<DiscoverSourcesHandler>()
             .AddScoped<AutoApprover>()
             .AddScoped<ApproveSourceHandler>()

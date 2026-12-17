@@ -1,3 +1,4 @@
+using Fonti.Adapters;
 using Fonti.Agent;
 using Fonti.Application.Fetching;
 using Fonti.Testing;
@@ -22,6 +23,9 @@ internal sealed class TemporaryHome : IDisposable
 
     public MovableClock Clock { get; } = new();
 
+    /// <summary>Adapters the command has besides Fonti's own. One for the same type of source takes its place.</summary>
+    public List<IAdapter> Adapters { get; } = [];
+
     public string Config => System.IO.Path.Combine(Path, "config.json");
 
     /// <summary>Other environment variables the command sees. It sees none of the real ones.</summary>
@@ -35,6 +39,10 @@ internal sealed class TemporaryHome : IDisposable
         services.Replace(ServiceDescriptor.Singleton<IPoliteHttpClient>(Sites));
         services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
         services.Replace(ServiceDescriptor.Singleton<ILanguageModel>(Model));
+        foreach (var adapter in Adapters)
+        {
+            services.AddSingleton(adapter);
+        }
     }
 
     public void Dispose()

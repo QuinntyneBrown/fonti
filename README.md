@@ -192,8 +192,9 @@ fonti profile gta-pregnancy-early-years --auto-approve off
 
 # Adapters
 fonti adapter generate src_0011
-fonti adapter record src_0011
-fonti adapter test src_0011
+fonti adapter record src_0001   # one live request; check the expected items it saves
+fonti adapter test src_0001     # offline, against the fixture; a source runs only after it passes
+fonti source src_0001 --max-size 200   # read responses up to 200 MB from this source
 
 # Run jobs
 fonti run src_0001

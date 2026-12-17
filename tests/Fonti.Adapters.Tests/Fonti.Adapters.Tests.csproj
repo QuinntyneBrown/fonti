@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\backend\Fonti.Adapters\Fonti.Adapters.csproj" />
+    <ProjectReference Include="..\Fonti.Testing\Fonti.Testing.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,10 +1,11 @@
+using Fonti.Application.Adapters;
 using Fonti.Domain.Profiles;
 using Fonti.Domain.Sources;
 
 namespace Fonti.Application.Sources;
 
 /// <summary>Approves a new candidate if it passes every rule of its profile, or records why it waits (L2-048).</summary>
-public sealed class AutoApprover(ITermsReader terms, ISourceStore sources, TimeProvider clock)
+public sealed class AutoApprover(ITermsReader terms, ISourceStore sources, IAdapters adapters, TimeProvider clock)
 {
     /// <returns>The source as it was saved.</returns>
     public async Task<Source> ReviewAsync(Source candidate, Profile profile, CancellationToken cancellationToken)
@@ -22,6 +23,10 @@ public sealed class AutoApprover(ITermsReader terms, ISourceStore sources, TimeP
 
             var now = clock.GetUtcNow();
             source.ReviewByRule(AutoApprovalPolicy.Evaluate(source, profile, now), now);
+            if (source.State == SourceState.Approved)
+            {
+                source.UseAdapter(adapters.For(source)?.Id);
+            }
         }, cancellationToken) ?? candidate;
     }
 }

@@ -74,6 +74,12 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Adapter")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("AdapterTestedAt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ApiKey")
                         .HasColumnType("TEXT")
                         .HasColumnName("ApiKeyEnv");
@@ -100,6 +106,9 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<string>("EntryUrl")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("MaxSize")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
                         .IsRequired()

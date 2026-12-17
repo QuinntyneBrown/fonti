@@ -12,14 +12,17 @@ No adapter runs against a live source until it passes its test against a fixture
 
 ## Description
 
-- **`IAdapter`** — contract in `Fonti.Adapters`. It exposes `Describe()` and `ReadAsync(context)`, which returns `IAsyncEnumerable<SourceItem>`.
-- **`AdapterContext`** — the source's configuration, saved cursor and the `PoliteHttpClient`; the only way an adapter reaches the network (L2-011).
-- **Built-in adapters** — `FeedAdapter` (RSS and Atom), `JsonApiAdapter`, `CsvAdapter` and `SitemapAdapter` in `Fonti.Adapters`.
-- **`AdapterRegistry`** — in `Fonti.Infrastructure`. It assigns built-in adapters on approval and loads generated adapters from the data folder.
-- **`AdapterGenerator`** — in `Fonti.Agent`. It records a fixture, asks the model for adapter code and a test, compiles both, and runs the static check and the test.
-- **`AdapterSafetyCheck`** — Roslyn analysis in `Fonti.Infrastructure`. It refuses code that starts processes, writes files outside its folder, or makes requests except through the context's client (L2-030).
-- **`FixtureRecorder`** — records one live response, strips `Authorization`, cookies and API keys (L2-031), and keeps the previous fixture as a backup.
-- **`AdapterTester`** — runs an adapter against its fixture with the network blocked and compares the items with the expected items.
+- **`IAdapter`** and **`AdapterContext`** — the contract in `Fonti.Adapters`. `Describe()` gives the ID, version, source types and required configuration; `ReadAsync(context)` returns `IAsyncEnumerable<SourceItem>`. The context holds the entry URL, the source's mapping, the saved cursor and the polite client, the only way an adapter reaches the network (L2-011).
+- **`SourceItem`** — in `Fonti.Domain`. Its key, and only what the source states: title, URL, start, end, venue, organiser, price, ages, image, description and when it was published. Times are ISO 8601 as the source gives them, with an offset only if it has one, so that the mapping can apply the profile's time zone (L2-042).
+- **`IAdapters`** and **`AdapterSet`** — the port in `Fonti.Application` and its implementation in `Fonti.Adapters`. It finds a source's adapter by the ID recorded on the source, or the built-in one for its type, and refuses an item without a key. An adapter registered later takes the place of one with the same ID or type, which is how generated adapters will be added.
+- **Built-in adapters** — `FeedAdapter` in `Fonti.Adapters` reads RSS 2.0, RSS 1.0 and Atom with the guid or id as the key. Event times come only from event elements (the RSS event module, xCal and calendar exports), never from the date an entry was published. XML is read with no DTD and no resolver (L2-030). `JsonApiAdapter`, `CsvAdapter` and `SitemapAdapter` come with #19.
+- **`Source`** — approving it records its adapter (L2-012). `AdapterTestedAt` is set when the adapter passes its test and cleared when the adapter or the fixture changes. `MaxSize` is the owner's limit for one response (L2-029).
+- **`RecordFixtureHandler`** — in `Fonti.Application`. It runs the adapter through a `RecordingClient` that makes one live request, removes credentials with `FixtureScrubber` (L2-031) and ends the reading at a second request. The items read become the expected items. A response without items is not saved.
+- **`TestAdapterHandler`** — runs the adapter through a `ReplayClient` that answers only the recorded request, and compares the items by key and field. `NetworkWatch` listens to .NET's own HTTP, socket and name lookup events in the adapter's async flow, so a request that goes past the client fails the test (L2-011).
+- **`FixtureFiles`** — in `Fonti.Infrastructure`, behind `IFixtureStore`. It keeps `adapters/<source-id>/fixture.json`, which the owner can read and edit, and the one before it in `fixture.previous.json`.
+- **`RunGate`** — a source runs live only if it is approved, an adapter fits and that adapter has passed its test (L2-014).
+- **`AdapterCommands`** — `fonti adapter record` and `fonti adapter test` in `Fonti.Cli`.
+- **`AdapterGenerator`** and **`AdapterSafetyCheck`** — planned (#20). The generator records a fixture, asks the model for adapter code and a test, compiles both, and runs the static check and the test. The check refuses code that starts processes, writes files outside its folder or makes requests except through the context's client (L2-030).
 
 ## Requirements
 
@@ -30,6 +33,8 @@ The feature realizes the following level-2 (L2) requirements. Each L2 requiremen
 | `L2-011` | `L1-004` | Every adapter shall report its ID, version, source types and configuration, receive the configuration, cursor and polite HTTP client, and return items with stable keys. |
 | `L2-012` | `L1-004` | Feed, JSON API, CSV and sitemap sources shall run through configurable built-in adapters. |
 | `L2-013` | `L1-004` | For other sources the agent shall generate an adapter, a fixture and a test, and shall register the adapter only when its test passes. |
+| `L2-029` | `L1-010` | The owner shall be able to raise the largest response read from a source, up to 1 GB. |
+| `L2-031` | `L1-010` | A fixture shall be saved without credentials. |
 | `L2-014` | `L1-004` | Every adapter shall be testable against a recorded fixture without the network, and an adapter without a fixture shall not run live. |
 | `L2-030` | `L1-010` | Generated adapters shall pass a static check, XML shall be parsed without external entities, and database values shall be parameters. |
 
@@ -64,3 +69,9 @@ The class diagram shows the types the feature introduces and how they relate.
 The sequence traces each step that enforces a requirement to its L2 identifier.
 
 ![Sequence diagram: generate an adapter](diagrams/sequence-generate.png)
+
+### Behaviour — record and test a fixture
+
+The owner records a fixture once, checks its expected items and tests the adapter before the source can run.
+
+![Sequence diagram: record and test a fixture](diagrams/sequence-record-and-test.png)
