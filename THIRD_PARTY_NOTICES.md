@@ -4,19 +4,19 @@ Fonti is licensed under the [MIT License](LICENSE). It includes the third-party 
 
 ## Oggio design system
 
-- **Where:** `docs/mocks/assets/base/` (`tokens.css`, `components.css`, `admin.css`)
+- **Where:** `docs/design-system/` (`tokens/tokens.css`, `assets/components.css`, `assets/admin.css` and the inherited pages)
 - **Source:** the design system of [Oggio](https://github.com/QuinntyneBrown/oggio), by Quinntyne Brown
 - **Use:** the layout, spacing, navigation and components of Fonti's HTML mocks follow Oggio Admin
 
 ## DM Sans
 
-- **Where:** `docs/mocks/assets/base/fonts/dm-sans.woff2`
+- **Where:** `docs/design-system/assets/fonts/dm-sans.woff2`
 - **Copyright:** The DM Sans Project Authors
 - **Licence:** [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)
 
 ## Fredoka
 
-- **Where:** `docs/mocks/assets/base/fonts/fredoka.woff2`
+- **Where:** `docs/design-system/assets/fonts/fredoka.woff2`
 - **Copyright:** The Fredoka Project Authors
 - **Licence:** [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)
 

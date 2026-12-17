@@ -8,7 +8,7 @@ Fonti is a local-only data mining tool. An AI agent finds data sources for a top
 
 - **Backend:** .NET 10, C#. ASP.NET Core minimal API on `127.0.0.1` only, a hosted worker for campaigns and scheduled jobs, EF Core with SQLite for the catalog, `System.CommandLine` for the `fonti` CLI. One polite `HttpClient` pipeline (robots.txt, per-host delay, retries) that every adapter must use.
 - **Agent:** discovery, terms verdicts and adapter generation call the language model chosen in settings. Keys come from environment variables only.
-- **Frontend:** Angular 22 workspace, standalone components, signals, lazy routes. Layout follows Oggio Admin; tokens and components come from `docs/design-system/` (start from `docs/mocks/assets/base`).
+- **Frontend:** Angular 22 workspace, standalone components, signals, lazy routes. Layout follows Oggio Admin; tokens and components come from `docs/design-system/` (Oggio's system plus Fonti's components in `assets/fonti.css`).
 - **Tests:** xUnit for the backend, Playwright for the browser. Acceptance tests trace to L2 IDs.
 
 ## Folder structure (MANDATORY)
@@ -25,7 +25,7 @@ fonti/
 │   ├── specs/                 L1.md, L2.md
 │   ├── schema/                oggio-events.schema.json, profile.schema.json
 │   ├── mocks/                 HTML mocks; _build/build.py generates them
-│   ├── design-system/         extracted from the mocks
+│   ├── design-system/         tokens, components.css, admin.css, fonti.css; src/build.py writes the pages
 │   └── detailed-designs/      {feature}/README.md + diagrams/
 ├── profiles/                  shipped profiles: gta-pregnancy-early-years.json
 ├── src/

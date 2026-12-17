@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collection source — Fonti design system</title>
+<meta name="description" content="How a Today carousel takes its events from collections: which ones, how they combine, how many, and the order families will see.">
+<link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/admin.css">
+<link rel="stylesheet" href="../assets/fonti.css">
+<link rel="stylesheet" href="../assets/ds.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="ds-shell">
+<nav class="ds-nav" aria-label="Design system">
+<div class="ds-nav__brand"><a href="../index.html">Fonti DS</a><button class="ds-theme-toggle" type="button" aria-pressed="false">☾ Dark</button></div>
+<details open><summary>Foundations</summary><ul><li><a href="../foundations/accessibility.html">Accessibility</a></li><li><a href="../foundations/color.html">Color</a></li><li><a href="../foundations/content.html">Content</a></li><li><a href="../foundations/elevation.html">Elevation</a></li><li><a href="../foundations/iconography.html">Iconography</a></li><li><a href="../foundations/layout.html">Layout</a></li><li><a href="../foundations/motion.html">Motion</a></li><li><a href="../foundations/responsive.html">Responsive</a></li><li><a href="../foundations/shape.html">Shape</a></li><li><a href="../foundations/spacing.html">Spacing</a></li><li><a href="../foundations/theming.html">Theming</a></li><li><a href="../foundations/typography.html">Typography</a></li></ul></details><details open><summary>Components</summary><ul><li><a href="../components/back-link-admin.html">Admin back link</a></li><li><a href="../components/admin-logo.html">Admin logo</a></li><li><a href="../components/alert.html">Alert</a></li><li><a href="../components/app-shell.html">App shell</a></li><li><a href="../components/appearance-switch.html">Appearance switch</a></li><li><a href="../components/auth-page.html">Auth page</a></li><li><a href="../components/badge.html">Badge</a></li><li><a href="../components/bottom-navigation.html">Bottom navigation</a></li><li><a href="../components/button.html">Button</a></li><li><a href="../components/campaign-card.html">Campaign card</a></li><li><a href="../components/card.html">Card</a></li><li><a href="../components/profile-lists.html">Category list and chips</a></li><li><a href="../components/checkbox.html">Checkbox</a></li><li><a href="../components/source-panel.html">Collection source</a></li><li><a href="../components/container-grid-stack.html">Container, grid and stack</a></li><li><a href="../components/coverage-grid.html">Coverage grid</a></li><li><a href="../components/description-list.html">Description list</a></li><li><a href="../components/dialog.html">Dialog</a></li><li><a href="../components/divider.html">Divider</a></li><li><a href="../components/empty-state.html">Empty state</a></li><li><a href="../components/error-page.html">Error page</a></li><li><a href="../components/event-table.html">Event table</a></li><li><a href="../components/fonti-logo.html">Fonti logo</a></li><li><a href="../components/form-field.html">Form field</a></li><li><a href="../components/form-layout.html">Form layout</a></li><li><a href="../components/generation-steps.html">Generation steps</a></li><li><a href="../components/inline-message.html">Inline message</a></li><li><a href="../components/left-out-list.html">Left-out list</a></li><li><a href="../components/link.html">Link</a></li><li><a href="../components/list.html">List</a></li><li><a href="../components/menu.html">Menu</a></li><li><a href="../components/more-tab.html">More tab</a></li><li><a href="../components/pagination.html">Pagination</a></li><li><a href="../components/panel.html">Panel</a></li><li><a href="../components/progress-bar.html">Progress bar</a></li><li><a href="../components/radio-group.html">Radio group</a></li><li><a href="../components/run-log.html">Run log</a></li><li><a href="../components/sample-list.html">Sample and quote</a></li><li><a href="../components/select.html">Select</a></li><li><a href="../components/server-line.html">Server line</a></li><li><a href="../components/settings-form.html">Settings form</a></li><li><a href="../components/sidebar-navigation.html">Sidebar navigation</a></li><li><a href="../components/skeleton.html">Skeleton</a></li><li><a href="../components/skip-link.html">Skip link</a></li><li><a href="../components/source-attention.html">Source attention</a></li><li><a href="../components/source-list.html">Source list</a></li><li><a href="../components/spinner.html">Spinner</a></li><li><a href="../components/stat-row.html">Stat row</a></li><li><a href="../components/status-flag.html">Status flag</a></li><li><a href="../components/status-pill.html">Status pill</a></li><li><a href="../components/switch.html">Switch</a></li><li><a href="../components/table.html">Table</a></li><li><a href="../components/tabs.html">Tabs</a></li><li><a href="../components/text-field.html">Text field</a></li><li><a href="../components/textarea.html">Textarea</a></li><li><a href="../components/toast.html">Toast</a></li><li><a href="../components/tooltip.html">Tooltip</a></li></ul></details><details open><summary>Patterns</summary><ul><li><a href="../patterns/content.html">Content and tone</a></li><li><a href="../patterns/tables.html">Data tables and lists</a></li><li><a href="../patterns/dialogs.html">Dialogs and overlays</a></li><li><a href="../patterns/empty-states.html">Empty and error states</a></li><li><a href="../patterns/feedback.html">Feedback and loading</a></li><li><a href="../patterns/forms.html">Forms</a></li><li><a href="../patterns/navigation.html">Navigation and page structure</a></li><li><a href="../patterns/notifications.html">Notifications</a></li></ul></details>
+</nav>
+<main id="main" class="ds-main">
+<header class="ds-header">
+<p class="ds-kicker">Component · Shell (from Oggio Admin)</p>
+<h1>Collection source</h1>
+<p class="ds-lead">How a Today carousel takes its events from collections: which ones, how they combine, how many, and the order families will see.</p>
+<div class="ds-meta"><span class="ds-pill ds-pill--ok">WCAG 2.2 AA</span><span class="ds-pill">Status: stable</span><span class="ds-pill">A list of checkboxes, a radio group, a range input and an ordered list</span></div>
+<ul class="ds-toc"><li><a href="#overview">Overview</a></li><li><a href="#anatomy">Anatomy</a></li><li><a href="#variants">Variants</a></li><li><a href="#sizes">Sizes</a></li><li><a href="#states">States</a></li><li><a href="#responsive">Responsive behaviour</a></li><li><a href="#theming">Theming</a></li><li><a href="#accessibility">Accessibility</a></li><li><a href="#content">Content</a></li><li><a href="#do-dont">Do and don't</a></li><li><a href="#tokens">Tokens</a></li><li><a href="#code">Code</a></li><li><a href="#sources">Sources</a></li></ul>
+</header>
+<section class="ds-section" id="overview"><h2><a href="#overview">Overview</a></h2>
+<p>Use in the carousel editor when the kind is “From collections”. The admin chooses one to five published or scheduled collections and puts them in order, then says whether to mix them, one event from each in turn, or show one after another. The Order list shows the result for the sample household: only events that are on and eligible today, with repeats skipped. A collection’s own page is untouched (L2-331).</p>
+</section>
+<section class="ds-section" id="anatomy"><h2><a href="#anatomy">Anatomy</a></h2>
+<div class="ds-anatomy"><figure class="ds-anatomy__figure"><div class="adm ds-block ds-force" style="display: block; width: 100%"><div style="max-width: 40rem; display: grid; gap: var(--space-5)"><section class="adm-source" aria-labelledby="source-title-1">
+  <h2 id="source-title-1">Source</h2>
+  <p class="text-caption">Choose 1 to 5 published or scheduled collections. Chosen ones come first, in order.</p>
+  <ul class="adm-source__list"><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Summer by the Water" aria-describedby="src-summer-1" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/summer.jpg" alt="" data-focus="bottom"></span>
+  <span class="adm-summary"><a href="#">Summer by the Water</a><small id="src-summer-1">18 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Summer by the Water" title="Move up" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Summer by the Water" title="Move down"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Free This Summer" aria-describedby="src-free-1" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/free.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Free This Summer</a><small id="src-free-1">74 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Free This Summer" title="Move up"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Free This Summer" title="Move down" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Rainy Day Rescues" aria-describedby="src-rainy-1"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/rainy.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Rainy Day Rescues</a><small id="src-rainy-1">52 events · updates itself</small></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Little Ones" aria-describedby="src-little-1"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/little.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Little Ones</a><small id="src-little-1">6 events · live from Mon 15 Jun, 07:00</small></span>
+</li><li class="adm-source__row adm-source__row--off">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Dinosaur Days" aria-describedby="src-dinosaurs-1" disabled></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/dinosaurs.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Dinosaur Days</a><small id="src-dinosaurs-1">4 events · draft — publish it to use here</small></span>
+</li></ul>
+</section></div></div></figure><ol class="ds-anatomy__list"><li><div><b>Choice</b><small>A checkbox per collection, with a 44px target.</small></div></li><li><div><b>Collection</b><small>Its hero, its name linking to its editor, and its events.</small></div></li><li><div><b>Order tools</b><small>Move up and Move down, on chosen collections only.</small></div></li><li><div><b>Unavailable</b><small>A draft cannot be chosen; the line says why.</small></div></li></ol></div>
+</section>
+<section class="ds-section" id="variants"><h2><a href="#variants">Variants</a></h2>
+<h3>Source</h3><div class="ds-example"><div class="ds-example__canvas ds-example__canvas--canvas"><div class="adm ds-block ds-force" style="display: block; width: 100%"><div style="max-width: 40rem; display: grid; gap: var(--space-5)"><section class="adm-source" aria-labelledby="source-title-2">
+  <h2 id="source-title-2">Source</h2>
+  <p class="text-caption">Choose 1 to 5 published or scheduled collections. Chosen ones come first, in order.</p>
+  <ul class="adm-source__list"><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Summer by the Water" aria-describedby="src-summer-2" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/summer.jpg" alt="" data-focus="bottom"></span>
+  <span class="adm-summary"><a href="#">Summer by the Water</a><small id="src-summer-2">18 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Summer by the Water" title="Move up" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Summer by the Water" title="Move down"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Free This Summer" aria-describedby="src-free-2" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/free.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Free This Summer</a><small id="src-free-2">74 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Free This Summer" title="Move up"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Free This Summer" title="Move down" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Rainy Day Rescues" aria-describedby="src-rainy-2"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/rainy.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Rainy Day Rescues</a><small id="src-rainy-2">52 events · updates itself</small></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Little Ones" aria-describedby="src-little-2"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/little.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Little Ones</a><small id="src-little-2">6 events · live from Mon 15 Jun, 07:00</small></span>
+</li><li class="adm-source__row adm-source__row--off">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Dinosaur Days" aria-describedby="src-dinosaurs-2" disabled></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/dinosaurs.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Dinosaur Days</a><small id="src-dinosaurs-2">4 events · draft — publish it to use here</small></span>
+</li></ul>
+</section></div></div></div><div class="ds-example__caption"><span>Summer by the Water and Free This Summer chosen, in that order.</span></div><details class="ds-example__code"><summary>HTML</summary><pre><code>&lt;section class=&quot;adm-source&quot; aria-labelledby=&quot;source-title&quot;&gt;
+  &lt;h2 id=&quot;source-title&quot;&gt;Source&lt;/h2&gt;
+  &lt;p class=&quot;text-caption&quot;&gt;Choose 1 to 5 published or scheduled collections. Chosen ones come first, in order.&lt;/p&gt;
+  &lt;ul class=&quot;adm-source__list&quot;&gt;
+    &lt;li class=&quot;adm-source__row&quot;&gt;
+      &lt;label class=&quot;adm-source__pick&quot;&gt;&lt;input type=&quot;checkbox&quot; aria-label=&quot;Use Summer by the Water&quot; aria-describedby=&quot;src-summer&quot; checked&gt;&lt;/label&gt;
+      &lt;span class=&quot;adm-thumb&quot;&gt;&lt;img src=&quot;…&quot; alt=&quot;&quot;&gt;&lt;/span&gt;
+      &lt;span class=&quot;adm-summary&quot;&gt;&lt;a href=&quot;/collections/…&quot;&gt;Summer by the Water&lt;/a&gt;&lt;small id=&quot;src-summer&quot;&gt;18 events · updates itself&lt;/small&gt;&lt;/span&gt;
+      &lt;span class=&quot;adm-tools&quot;&gt;…Move up, Move down…&lt;/span&gt;
+    &lt;/li&gt;
+    &lt;li class=&quot;adm-source__row adm-source__row--off&quot;&gt;…&lt;input type=&quot;checkbox&quot; … disabled&gt;…&lt;small&gt;4 events · draft — publish it to use here&lt;/small&gt;&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/section&gt;</code></pre></details></div><h3>Combine and how many</h3><div class="ds-example"><div class="ds-example__canvas ds-example__canvas--canvas"><div class="adm ds-block ds-force" style="display: block; width: 100%"><div style="max-width: 40rem; display: grid; gap: var(--space-5)"><fieldset class="adm-roles adm-roles--row"><legend>Combine</legend><label><input type="radio" name="combine-3" checked><span><b>Mix them</b><small>One from each in turn</small></span></label><label><input type="radio" name="combine-3"><span><b>One after another</b><small>All of the first, then the next</small></span></label></fieldset><div class="range-field">
+  <div class="range-field__head"><label class="section-label" for="show-up-to-3">Show up to</label><span class="range-field__value">20</span></div>
+  <input class="range" id="show-up-to-3" type="range" min="6" max="30" value="20" aria-valuetext="20 events" aria-describedby="show-up-to-hint-3">
+  <div class="range-field__ends"><span>6</span><span>30</span></div>
+  <small id="show-up-to-hint-3" class="text-caption">Repeats are skipped, and events that aren’t eligible never show.</small>
+</div></div></div></div><div class="ds-example__caption"><span>Mix them, or one after another; from 6 to 30 events.</span></div></div><h3>Order</h3><div class="ds-example"><div class="ds-example__canvas ds-example__canvas--canvas"><div class="adm ds-block ds-force" style="display: block; width: 100%"><div style="max-width: 40rem; display: grid; gap: var(--space-5)"><ol class="adm-picks adm-order-list" aria-labelledby="order-title"><li><span class="adm-order"><span class="sr-only">Position </span>1</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/swim.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Splash pad opening day</b></span><small class="adm-crop">Sat 13 Jun · 10:00 AM · Brewer Park</small>
+    <small>From Summer by the Water</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>2</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/outdoors.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Nature scavenger hunt</b></span><small class="adm-crop">Sat 13 Jun · 10:30 AM · Hog’s Back Park</small>
+    <small>From Free This Summer</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>3</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/outdoors.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Turtle talk at the pond</b></span><small class="adm-crop">Sat 13 Jun · 3:00 PM · Fletcher Wildlife Garden</small>
+    <small>From Summer by the Water</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>4</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/crafts.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Kite making and flying</b></span><small class="adm-crop">Sat 13 Jun · 1:30 PM · Major’s Hill Park</small>
+    <small>From Free This Summer</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>5</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/swim.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Wave pool family hour</b></span><small class="adm-crop">Sat 13 Jun · 4:30 PM · Splash Wave Pool</small>
+    <small>From Summer by the Water</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>6</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/outdoors.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Seed planting for kids</b></span><small class="adm-crop">Sat 13 Jun · 2:00 PM · Central Experimental Farm</small>
+    <small>From Free This Summer</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>7</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/music.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Drum circle in the park</b></span><small class="adm-crop">Sat 13 Jun · 5:00 PM · Strathcona Park</small>
+    <small>From Free This Summer</small></span></li></ol></div></div></div><div class="ds-example__caption"><span>What the sample household would see, each event marked with the collection it came from.</span></div></div>
+</section>
+<section class="ds-section" id="sizes" data-na="One size. Rows fill the column."><h2><a href="#sizes">Sizes</a></h2><p class="ds-na">One size. Rows fill the column.</p></section>
+<section class="ds-section" id="states" data-na="Checkboxes, radios and the range are the standard &lt;a href=&quot;checkbox.html&quot;&gt;checkbox&lt;/a&gt;, &lt;a href=&quot;radio-group.html&quot;&gt;radio group&lt;/a&gt; and &lt;a href=&quot;slider.html&quot;&gt;slider&lt;/a&gt;."><h2><a href="#states">States</a></h2><p class="ds-na">Checkboxes, radios and the range are the standard <a href="checkbox.html">checkbox</a>, <a href="radio-group.html">radio group</a> and slider.</p></section>
+<section class="ds-section" id="responsive"><h2><a href="#responsive">Responsive behaviour</a></h2>
+<ul><li>Rows keep the checkbox, picture and tools on one line; the name and its line wrap beside the picture.</li><li>The two Combine options sit side by side when each has 224px, else stacked.</li></ul>
+</section>
+<section class="ds-section" id="theming"><h2><a href="#theming">Theming</a></h2>
+<p>A row’s picture fades to half strength when it cannot be chosen; the text keeps full contrast in both themes.</p><div class="ds-themes"><div data-theme="light"><div class="ds-example__canvas"><div class="adm ds-block ds-force" style="display: block; width: 100%"><div style="max-width: 40rem; display: grid; gap: var(--space-5)"><section class="adm-source" aria-labelledby="source-title-5">
+  <h2 id="source-title-5">Source</h2>
+  <p class="text-caption">Choose 1 to 5 published or scheduled collections. Chosen ones come first, in order.</p>
+  <ul class="adm-source__list"><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Summer by the Water" aria-describedby="src-summer-5" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/summer.jpg" alt="" data-focus="bottom"></span>
+  <span class="adm-summary"><a href="#">Summer by the Water</a><small id="src-summer-5">18 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Summer by the Water" title="Move up" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Summer by the Water" title="Move down"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Free This Summer" aria-describedby="src-free-5" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/free.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Free This Summer</a><small id="src-free-5">74 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Free This Summer" title="Move up"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Free This Summer" title="Move down" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Rainy Day Rescues" aria-describedby="src-rainy-5"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/rainy.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Rainy Day Rescues</a><small id="src-rainy-5">52 events · updates itself</small></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Little Ones" aria-describedby="src-little-5"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/little.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Little Ones</a><small id="src-little-5">6 events · live from Mon 15 Jun, 07:00</small></span>
+</li><li class="adm-source__row adm-source__row--off">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Dinosaur Days" aria-describedby="src-dinosaurs-5" disabled></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/dinosaurs.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Dinosaur Days</a><small id="src-dinosaurs-5">4 events · draft — publish it to use here</small></span>
+</li></ul>
+</section></div></div></div></div><div data-theme="dark"><div class="ds-example__canvas"><div class="adm ds-block ds-force" style="display: block; width: 100%"><div style="max-width: 40rem; display: grid; gap: var(--space-5)"><section class="adm-source" aria-labelledby="source-title-6">
+  <h2 id="source-title-6">Source</h2>
+  <p class="text-caption">Choose 1 to 5 published or scheduled collections. Chosen ones come first, in order.</p>
+  <ul class="adm-source__list"><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Summer by the Water" aria-describedby="src-summer-6" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/summer.jpg" alt="" data-focus="bottom"></span>
+  <span class="adm-summary"><a href="#">Summer by the Water</a><small id="src-summer-6">18 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Summer by the Water" title="Move up" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Summer by the Water" title="Move down"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Free This Summer" aria-describedby="src-free-6" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/free.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Free This Summer</a><small id="src-free-6">74 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Free This Summer" title="Move up"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Free This Summer" title="Move down" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Rainy Day Rescues" aria-describedby="src-rainy-6"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/rainy.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Rainy Day Rescues</a><small id="src-rainy-6">52 events · updates itself</small></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Little Ones" aria-describedby="src-little-6"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/little.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Little Ones</a><small id="src-little-6">6 events · live from Mon 15 Jun, 07:00</small></span>
+</li><li class="adm-source__row adm-source__row--off">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Dinosaur Days" aria-describedby="src-dinosaurs-6" disabled></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/dinosaurs.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Dinosaur Days</a><small id="src-dinosaurs-6">4 events · draft — publish it to use here</small></span>
+</li></ul>
+</section></div></div></div></div></div>
+</section>
+<section class="ds-section" id="accessibility"><h2><a href="#accessibility">Accessibility</a></h2>
+<h3>Role and pattern</h3><p>A list of rows, each with a checkbox; a fieldset of two radios; a range with a text value; an ordered list.</p><h3>Keyboard</h3><div class="ds-table-wrap"><table class="ds-table ds-keys"><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody><tr><td><kbd>Space</kbd> on a checkbox</td><td>Chooses or drops the collection.</td></tr><tr><td><kbd>↑</kbd> / <kbd>↓</kbd> in Combine</td><td>Moves between the radios.</td></tr><tr><td><kbd>←</kbd> / <kbd>→</kbd> on the range</td><td>Changes the number by one.</td></tr></tbody></table></div><h3>Focus</h3><p>A 2px <code>--color-focus-ring</code> outline with a 2px offset.</p><h3>Labelling</h3><p>Each checkbox is named “Use {name}” and described by its line, so a draft reads “draft — publish it to use here”. The range reads “20 events”. Move buttons name the collection.</p><h3>Contrast</h3><div class="ds-example__canvas ds-example__canvas--stack"><div class="ds-pair"><span>Text on surface</span><span class="ds-pair__ratio" data-contrast="--color-fg-default|--color-bg-surface" data-min="4.5"></span></div><div class="ds-pair"><span>Muted text on page</span><span class="ds-pair__ratio" data-contrast="--color-fg-muted|--color-bg-canvas" data-min="4.5"></span></div><div class="ds-pair"><span>Focus ring on page</span><span class="ds-pair__ratio" data-contrast="--color-focus-ring|--color-bg-canvas" data-min="3"></span></div></div><h3>Motion</h3><p>None.</p><h3>Touch</h3><p>Each checkbox has a 44 by 44px target; the move buttons are 44px tall.</p>
+</section>
+<section class="ds-section" id="content"><h2><a href="#content">Content</a></h2>
+<ul><li>Lines: “18 events · updates itself”, “6 events · live from Mon 15 Jun, 07:00”, “4 events · draft — publish it to use here”.</li><li>Combine: “Mix them · One from each in turn” and “One after another · All of the first, then the next”.</li><li>The range hint: “Repeats are skipped, and events that aren’t eligible never show.”</li></ul>
+</section>
+<section class="ds-section" id="do-dont"><h2><a href="#do-dont">Do and don't</a></h2>
+<div class="ds-dodont"><figure class="ds-do"><div class="ds-example__canvas"><div class="adm ds-block ds-force" style="display: block; width: 100%"><div style="max-width: 40rem; display: grid; gap: var(--space-5)"><section class="adm-source" aria-labelledby="source-title-7">
+  <h2 id="source-title-7">Source</h2>
+  <p class="text-caption">Choose 1 to 5 published or scheduled collections. Chosen ones come first, in order.</p>
+  <ul class="adm-source__list"><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Summer by the Water" aria-describedby="src-summer-7" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/summer.jpg" alt="" data-focus="bottom"></span>
+  <span class="adm-summary"><a href="#">Summer by the Water</a><small id="src-summer-7">18 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Summer by the Water" title="Move up" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Summer by the Water" title="Move down"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Free This Summer" aria-describedby="src-free-7" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/free.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Free This Summer</a><small id="src-free-7">74 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Free This Summer" title="Move up"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Free This Summer" title="Move down" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Rainy Day Rescues" aria-describedby="src-rainy-7"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/rainy.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Rainy Day Rescues</a><small id="src-rainy-7">52 events · updates itself</small></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Little Ones" aria-describedby="src-little-7"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/little.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Little Ones</a><small id="src-little-7">6 events · live from Mon 15 Jun, 07:00</small></span>
+</li><li class="adm-source__row adm-source__row--off">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Dinosaur Days" aria-describedby="src-dinosaurs-7" disabled></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/dinosaurs.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Dinosaur Days</a><small id="src-dinosaurs-7">4 events · draft — publish it to use here</small></span>
+</li></ul>
+</section></div></div></div><figcaption>Say why a collection cannot be chosen.</figcaption></figure><figure class="ds-dont"><div class="ds-example__canvas"><div class="adm ds-block ds-force" style="display: block; width: 100%"><div style="max-width: 40rem; display: grid; gap: var(--space-5)"><section class="adm-source" aria-labelledby="source-title-8">
+  <h2 id="source-title-8">Source</h2>
+  <p class="text-caption">Choose 1 to 5 published or scheduled collections. Chosen ones come first, in order.</p>
+  <ul class="adm-source__list"><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Summer by the Water" aria-describedby="src-summer-8" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/summer.jpg" alt="" data-focus="bottom"></span>
+  <span class="adm-summary"><a href="#">Summer by the Water</a><small id="src-summer-8">18 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Summer by the Water" title="Move up" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Summer by the Water" title="Move down"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Free This Summer" aria-describedby="src-free-8" checked></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/free.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Free This Summer</a><small id="src-free-8">74 events · updates itself</small></span>
+  <span class="adm-tools"><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move up: Free This Summer" title="Move up"><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></button><button type="button" class="btn btn--ghost btn--icon btn--sm" aria-label="Move down: Free This Summer" title="Move down" disabled><svg class="icon icon--sm" aria-hidden="true" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7M12 5v14"/></svg></button></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Rainy Day Rescues" aria-describedby="src-rainy-8"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/rainy.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Rainy Day Rescues</a><small id="src-rainy-8">52 events · updates itself</small></span>
+</li><li class="adm-source__row">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Little Ones" aria-describedby="src-little-8"></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/little.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Little Ones</a><small id="src-little-8">6 events · live from Mon 15 Jun, 07:00</small></span>
+</li><li class="adm-source__row adm-source__row--off">
+  <label class="adm-source__pick"><input type="checkbox" aria-label="Use Dinosaur Days" aria-describedby="src-dinosaurs-8" disabled></label>
+  <span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/collections/dinosaurs.jpg" alt="" data-focus="middle"></span>
+  <span class="adm-summary"><a href="#">Dinosaur Days</a><small id="src-dinosaurs-8">4 events</small></span>
+</li></ul>
+</section></div></div></div><figcaption>A greyed row with no reason looks like a fault.</figcaption></figure><figure class="ds-do"><div class="ds-example__canvas"><div class="adm ds-block ds-force" style="display: block; width: 100%"><div style="max-width: 40rem; display: grid; gap: var(--space-5)"><ol class="adm-picks adm-order-list" aria-labelledby="order-title"><li><span class="adm-order"><span class="sr-only">Position </span>1</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/swim.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Splash pad opening day</b></span><small class="adm-crop">Sat 13 Jun · 10:00 AM · Brewer Park</small>
+    <small>From Summer by the Water</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>2</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/outdoors.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Nature scavenger hunt</b></span><small class="adm-crop">Sat 13 Jun · 10:30 AM · Hog’s Back Park</small>
+    <small>From Free This Summer</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>3</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/outdoors.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Turtle talk at the pond</b></span><small class="adm-crop">Sat 13 Jun · 3:00 PM · Fletcher Wildlife Garden</small>
+    <small>From Summer by the Water</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>4</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/crafts.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Kite making and flying</b></span><small class="adm-crop">Sat 13 Jun · 1:30 PM · Major’s Hill Park</small>
+    <small>From Free This Summer</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>5</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/swim.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Wave pool family hour</b></span><small class="adm-crop">Sat 13 Jun · 4:30 PM · Splash Wave Pool</small>
+    <small>From Summer by the Water</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>6</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/outdoors.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Seed planting for kids</b></span><small class="adm-crop">Sat 13 Jun · 2:00 PM · Central Experimental Farm</small>
+    <small>From Free This Summer</small></span></li><li><span class="adm-order"><span class="sr-only">Position </span>7</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/music.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Drum circle in the park</b></span><small class="adm-crop">Sat 13 Jun · 5:00 PM · Strathcona Park</small>
+    <small>From Free This Summer</small></span></li></ol></div></div></div><figcaption>Show where each event comes from.</figcaption></figure><figure class="ds-dont"><div class="ds-example__canvas"><div class="adm ds-block ds-force" style="display: block; width: 100%"><div style="max-width: 40rem; display: grid; gap: var(--space-5)"><ol class="adm-picks adm-order-list" aria-labelledby="order-title"><li><span class="adm-order"><span class="sr-only">Position </span>1</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/swim.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Splash pad opening day</b></span><small class="adm-crop">Sat 13 Jun · 10:00 AM · Brewer Park</small>
+    </span></li><li><span class="adm-order"><span class="sr-only">Position </span>2</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/outdoors.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Nature scavenger hunt</b></span><small class="adm-crop">Sat 13 Jun · 10:30 AM · Hog’s Back Park</small>
+    </span></li><li><span class="adm-order"><span class="sr-only">Position </span>3</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/outdoors.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Turtle talk at the pond</b></span><small class="adm-crop">Sat 13 Jun · 3:00 PM · Fletcher Wildlife Garden</small>
+    </span></li><li><span class="adm-order"><span class="sr-only">Position </span>4</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/crafts.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Kite making and flying</b></span><small class="adm-crop">Sat 13 Jun · 1:30 PM · Major’s Hill Park</small>
+    </span></li><li><span class="adm-order"><span class="sr-only">Position </span>5</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/swim.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Wave pool family hour</b></span><small class="adm-crop">Sat 13 Jun · 4:30 PM · Splash Wave Pool</small>
+    </span></li><li><span class="adm-order"><span class="sr-only">Position </span>6</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/outdoors.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Seed planting for kids</b></span><small class="adm-crop">Sat 13 Jun · 2:00 PM · Central Experimental Farm</small>
+    </span></li><li><span class="adm-order"><span class="sr-only">Position </span>7</span><span class="adm-thumb"><img src="https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs/mocks/assets/carousels/music.jpg" alt="" loading="lazy"></span>
+  <span class="adm-summary"><span><b class="adm-crop">Drum circle in the park</b></span><small class="adm-crop">Sat 13 Jun · 5:00 PM · Strathcona Park</small>
+    </span></li></ol></div></div></div><figcaption>Without it the admin cannot tell whether the mix is fair.</figcaption></figure></div>
+</section>
+<section class="ds-section" id="tokens"><h2><a href="#tokens">Tokens</a></h2>
+<div class="ds-table-wrap"><table class="ds-table"><thead><tr><th scope="col">Token</th><th scope="col">Light</th><th scope="col">Dark</th></tr></thead><tbody><tr><td><code>--font-weight-semibold</code></td><td><span class="ds-swatch-cell" data-theme="light"><span data-token="--font-weight-semibold"></span></span></td><td><span class="ds-swatch-cell" data-theme="dark"><span data-token="--font-weight-semibold"></span></span></td></tr><tr><td><code>--color-brand-accent</code></td><td><span class="ds-swatch-cell" data-theme="light"><i data-token="--color-brand-accent" data-swatch></i><span data-token="--color-brand-accent"></span></span></td><td><span class="ds-swatch-cell" data-theme="dark"><i data-token="--color-brand-accent" data-swatch></i><span data-token="--color-brand-accent"></span></span></td></tr><tr><td><code>--space-1</code></td><td><span class="ds-swatch-cell" data-theme="light"><span data-token="--space-1"></span></span></td><td><span class="ds-swatch-cell" data-theme="dark"><span data-token="--space-1"></span></span></td></tr><tr><td><code>--space-2</code></td><td><span class="ds-swatch-cell" data-theme="light"><span data-token="--space-2"></span></span></td><td><span class="ds-swatch-cell" data-theme="dark"><span data-token="--space-2"></span></span></td></tr><tr><td><code>--space-3</code></td><td><span class="ds-swatch-cell" data-theme="light"><span data-token="--space-3"></span></span></td><td><span class="ds-swatch-cell" data-theme="dark"><span data-token="--space-3"></span></span></td></tr><tr><td><code>--space-5</code></td><td><span class="ds-swatch-cell" data-theme="light"><span data-token="--space-5"></span></span></td><td><span class="ds-swatch-cell" data-theme="dark"><span data-token="--space-5"></span></span></td></tr><tr><td><code>--space-6</code></td><td><span class="ds-swatch-cell" data-theme="light"><span data-token="--space-6"></span></span></td><td><span class="ds-swatch-cell" data-theme="dark"><span data-token="--space-6"></span></span></td></tr><tr><td><code>--space-10</code></td><td><span class="ds-swatch-cell" data-theme="light"><span data-token="--space-10"></span></span></td><td><span class="ds-swatch-cell" data-theme="dark"><span data-token="--space-10"></span></span></td></tr><tr><td><code>--space-16</code></td><td><span class="ds-swatch-cell" data-theme="light"><span data-token="--space-16"></span></span></td><td><span class="ds-swatch-cell" data-theme="dark"><span data-token="--space-16"></span></span></td></tr><tr><td><code>--target-comfortable</code></td><td><span class="ds-swatch-cell" data-theme="light"><span data-token="--target-comfortable"></span></span></td><td><span class="ds-swatch-cell" data-theme="dark"><span data-token="--target-comfortable"></span></span></td></tr></tbody></table></div>
+</section>
+<section class="ds-section" id="code"><h2><a href="#code">Code</a></h2>
+<pre><code>&lt;section class=&quot;adm-source&quot; aria-labelledby=&quot;source-title&quot;&gt;
+  &lt;h2 id=&quot;source-title&quot;&gt;Source&lt;/h2&gt;
+  &lt;p class=&quot;text-caption&quot;&gt;Choose 1 to 5 published or scheduled collections. Chosen ones come first, in order.&lt;/p&gt;
+  &lt;ul class=&quot;adm-source__list&quot;&gt;
+    &lt;li class=&quot;adm-source__row&quot;&gt;
+      &lt;label class=&quot;adm-source__pick&quot;&gt;&lt;input type=&quot;checkbox&quot; aria-label=&quot;Use Summer by the Water&quot; aria-describedby=&quot;src-summer&quot; checked&gt;&lt;/label&gt;
+      &lt;span class=&quot;adm-thumb&quot;&gt;&lt;img src=&quot;…&quot; alt=&quot;&quot;&gt;&lt;/span&gt;
+      &lt;span class=&quot;adm-summary&quot;&gt;&lt;a href=&quot;/collections/…&quot;&gt;Summer by the Water&lt;/a&gt;&lt;small id=&quot;src-summer&quot;&gt;18 events · updates itself&lt;/small&gt;&lt;/span&gt;
+      &lt;span class=&quot;adm-tools&quot;&gt;…Move up, Move down…&lt;/span&gt;
+    &lt;/li&gt;
+    &lt;li class=&quot;adm-source__row adm-source__row--off&quot;&gt;…&lt;input type=&quot;checkbox&quot; … disabled&gt;…&lt;small&gt;4 events · draft — publish it to use here&lt;/small&gt;&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/section&gt;</code></pre><div class="ds-table-wrap"><table class="ds-table"><thead><tr><th scope="col">Class / attribute</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>.adm-source / __list / __row</code></td><td>The panel, its list and a row.</td></tr><tr><td><code>.adm-source__pick</code></td><td>The 44px checkbox target.</td></tr><tr><td><code>.adm-source__row--off</code></td><td>A collection that cannot be chosen.</td></tr><tr><td><code>.adm-order-list</code></td><td>The Order list, numbered.</td></tr></tbody></table></div>
+</section>
+<section class="ds-section" id="sources"><h2><a href="#sources">Sources</a></h2>
+<p>Mocks it was extracted from:</p><ul><li><a href="https://github.com/QuinntyneBrown/oggio/blob/7a7a79b/docs/mocks/pages/admin-carousel/collections.html">pages/admin-carousel/collections</a></li><li><a href="https://github.com/QuinntyneBrown/oggio/blob/7a7a79b/docs/mocks/pages/admin-carousels/drafts.html">pages/admin-carousels/drafts</a></li></ul><p>Drift fixed during extraction: none.</p>
+</section>
+<footer class="ds-footer"><span>Oggio design system · extracted from <a href="../../mocks/index.html">docs/mocks</a></span><a href="#top">Back to top</a></footer>
+</main>
+</div>
+<script src="../assets/ds.js"></script>
+</body>
+</html>

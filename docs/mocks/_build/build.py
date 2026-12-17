@@ -193,10 +193,10 @@ def document(kind, screen, state, title, reqs, desc, body, states):
 <meta name="mock:state" content="{state}">
 <meta name="mock:requirements" content="{' '.join(reqs)}">
 <meta name="description" content="{desc}">
-<link rel="stylesheet" href="../../assets/base/tokens.css">
-<link rel="stylesheet" href="../../assets/base/components.css">
-<link rel="stylesheet" href="../../assets/base/admin.css">
-<link rel="stylesheet" href="../../assets/fonti.css">
+<link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
+<link rel="stylesheet" href="../../../design-system/assets/components.css">
+<link rel="stylesheet" href="../../../design-system/assets/admin.css">
+<link rel="stylesheet" href="../../../design-system/assets/fonti.css">
 <link rel="stylesheet" href="../../assets/mock.css">
 </head>
 <body>

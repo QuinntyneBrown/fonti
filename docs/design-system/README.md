@@ -1,0 +1,135 @@
+# Fonti design system
+
+Fonti's local web interface (`fonti serve`) looks and works like Oggio Admin, as the owner asked. This design system is Oggio's, extracted from Oggio's mocks, plus the components Fonti adds. It was set up on 17 December 2026 from [docs/mocks](../mocks/README.md). Open [index.html](index.html) locally.
+
+## Files
+
+| File | What it is |
+|---|---|
+| [tokens/tokens.css](tokens/tokens.css) | Every colour, type, space, radius, shadow, motion and layout value, light and dark. From Oggio. |
+| [tokens/tokens.json](tokens/tokens.json) | The same tokens in DTCG format. |
+| [tokens/contrast-pairs.json](tokens/contrast-pairs.json) | Every text and background pairing the components use, checked for WCAG 2.2 AA. |
+| [assets/components.css](assets/components.css) | Oggio's component styles. |
+| [assets/admin.css](assets/admin.css) | Oggio Admin's shell, lists, drawers and source styles. |
+| [assets/fonti.css](assets/fonti.css) | Fonti's additions. Tokens only. |
+| [src/build.py](src/build.py) | Writes Fonti's component pages, the navigation, this README and the index. |
+
+The mocks link these files directly, so a token change shows in every mock.
+
+## Foundations
+
+| Page | Covers |
+|---|---|
+| [Accessibility](foundations/accessibility.html) | WCAG 2.2 AA is the floor, not a feature. |
+| [Color](foundations/color.html) | Navy ink on pale lilac, a violet accent and one hot pink dot, in light and dark. |
+| [Content](foundations/content.html) | Plain, warm and specific: one good thing, and why it suits you. |
+| [Elevation](foundations/elevation.html) | Mostly flat paper: borders separate, shadows are for things that float. |
+| [Iconography](foundations/iconography.html) | Outline icons on a 24-unit grid, drawn in the text colour. |
+| [Layout](foundations/layout.html) | One readable column, three shells and four breakpoints. |
+| [Motion](foundations/motion.html) | Short, soft ease-out; nothing moves that does not explain something. |
+| [Responsive](foundations/responsive.html) | Mobile first: each breakpoint only adds. |
+| [Shape](foundations/shape.html) | Round and soft: pill controls, generous cards, soft inputs. |
+| [Spacing](foundations/spacing.html) | A 4px scale with half steps for tight pairs. |
+| [Theming](foundations/theming.html) | One set of roles, two themes, system preference respected. |
+| [Typography](foundations/typography.html) | Fredoka for the brand and headings, DM Sans for everything read. |
+
+## Fonti components
+
+| Component | Purpose | Source mocks |
+|---|---|---|
+| [Fonti logo](components/fonti-logo.html) | The fonti wordmark with its spring drop and a Local flag, so the page says what it is and where it runs. | pages/dashboard/default, pages/sign-in/default, pages/sources/default |
+| [Server line](components/server-line.html) | Where Fonti listens and whether this page is connected, at the foot of the side rail. | pages/dashboard/default, pages/jobs/default |
+| [Stat row](components/stat-row.html) | The four numbers that matter, under a page heading, each with one line of context. | pages/dashboard/default, pages/run/default, pages/campaign/default |
+| [Campaign card](components/campaign-card.html) | One campaign with its state, its time window, its plan progress and what it found. | pages/dashboard/default, pages/campaigns/default, pages/campaign/default |
+| [Coverage grid](components/coverage-grid.html) | Sources and events found for each category in each municipality, so gaps in a campaign show at a glance. | pages/campaign/default, pages/campaign/starting, pages/campaign/complete |
+| [Run log](components/run-log.html) | A run’s log lines with their times, shown as plain text in code type. | pages/run/default, pages/run/failed, pages/run/running |
+| [Event table](components/event-table.html) | The first events of an output file, in Oggio’s field names, with what the source didn’t state. | pages/run/default, pages/run/long |
+| [Left-out list](components/left-out-list.html) | Why items read from a source were not written, with a count for each reason. | pages/run/default |
+| [Generation steps](components/generation-steps.html) | The steps of generating and testing an adapter, each marked done, now, waiting or failed. | dialogs/generate-adapter/busy, dialogs/generate-adapter/failed, dialogs/generate-adapter/success |
+| [Sample and quote](components/sample-list.html) | A candidate’s sample items and the sentence of its terms the agent judged, shown as text. | dialogs/source-drawer/proposed |
+| [Settings form](components/settings-form.html) | One column of grouped fields on surfaces, with a save button and a saved note at the end. | pages/settings/default, pages/settings/invalid, pages/settings/success |
+| [Category list and chips](components/profile-lists.html) | A profile’s ordered categories with descriptions, and short values such as municipalities as chips. | pages/profile/default, pages/campaign/default |
+
+## Components from Oggio
+
+These pages are Oggio's, unchanged apart from navigation and links. Their examples show Oggio content; the classes are the ones Fonti's mocks use.
+
+| Component | Purpose |
+|---|---|
+| [Admin back link](components/back-link-admin.html) | The way back to the list a page was opened from. |
+| [Admin logo](components/admin-logo.html) | The Oggio wordmark with an Admin flag, so nobody mistakes the tool for the family app. |
+| [Alert](components/alert.html) | A boxed message that stays on the page: what happened and what is still safe. |
+| [App shell](components/app-shell.html) | The frame around Today, Ahead, Plans and Household: a top navigation from MD, bottom tabs on phones. |
+| [Appearance switch](components/appearance-switch.html) | Light, dark or follow the device, applied at once. |
+| [Auth page](components/auth-page.html) | Sign up and sign in on one split page: a short column with one Google button, and from LG today’s pick beside it. |
+| [Badge](components/badge.html) | A small non-interactive label for status or a count. |
+| [Bottom navigation](components/bottom-navigation.html) | Four tabs fixed to the foot of the phone screen: Today, Ahead, Plans, Household. |
+| [Button](components/button.html) | Pill-shaped actions: continue, save, add, delete. One ink primary per view. |
+| [Card](components/card.html) | A bordered surface that groups one thing and its actions. |
+| [Checkbox](components/checkbox.html) | A yes or no, or any number of picks from a short list. |
+| [Collection source](components/source-panel.html) | How a Today carousel takes its events from collections: which ones, how they combine, how many, and the order families will see. |
+| [Container, grid and stack](components/container-grid-stack.html) | Layout primitives: centre, stack, wrap and grid. |
+| [Description list](components/description-list.html) | Labels and their values, such as the facts Oggio holds about a household. |
+| [Dialog](components/dialog.html) | A modal for one short task or one decision: a sheet on phones, centred on larger screens. A yes or no question is a small card in the middle of any screen. |
+| [Divider](components/divider.html) | A hairline between groups, optionally labelled “or”. |
+| [Empty state](components/empty-state.html) | What shows when there is nothing yet: why, and what to do next. |
+| [Error page](components/error-page.html) | A view that could not load, with what is safe and one way to recover. |
+| [Form field](components/form-field.html) | The label, control, help and error that travel together. |
+| [Form layout](components/form-layout.html) | How fields, groups, errors and actions stack into a form. |
+| [Inline message](components/inline-message.html) | A short line of help or status right where it applies. |
+| [Link](components/link.html) | Underlined text that takes you somewhere: a listing, a licence, another page. |
+| [List](components/list.html) | A vertical run of similar items, each with a title and a line of detail. |
+| [Menu](components/menu.html) | A short list of actions that drops from a button. |
+| [More tab](components/more-tab.html) | The fifth place in Oggio Admin’s phone bar. It holds Sources and Admins in a small menu, so Collections fits beside Events, Carousels and Home page. |
+| [Pagination](components/pagination.html) | Moves between pages of a long list. |
+| [Panel](components/panel.html) | A subtle rounded fill behind a landmark, with no border or shadow. |
+| [Progress bar](components/progress-bar.html) | A thin bar showing how far a task has gone. |
+| [Radio group](components/radio-group.html) | Exactly one choice from a few, all visible. |
+| [Select](components/select.html) | One choice from a longer list, using the platform's own picker. |
+| [Sidebar navigation](components/sidebar-navigation.html) | The left rail from 768px: wordmark, four destinations and whose household this is. |
+| [Skeleton](components/skeleton.html) | Grey shapes that hold the place of content while it loads. |
+| [Skip link](components/skip-link.html) | The first thing Tab reaches: jump past navigation to the content. |
+| [Source attention](components/source-attention.html) | The sources a person should look at, worst first, each with its one action. |
+| [Source list](components/source-list.html) | Every source Oggio reads, with its schedule, last run, status, live events and health. |
+| [Spinner](components/spinner.html) | A turning ring for a short wait with no known length. |
+| [Status flag](components/status-flag.html) | One or two words that say the state or kind of the thing beside it. |
+| [Status pill](components/status-pill.html) | A green inline confirmation that something worked, placed where it happened. |
+| [Switch](components/switch.html) | An on or off setting that applies straight away. |
+| [Table](components/table.html) | Rows and columns for comparing the same facts across several items. |
+| [Tabs](components/tabs.html) | Underlined tabs that switch panels on one page. |
+| [Text field](components/text-field.html) | One line of typed text: a first name, an age, a place. |
+| [Textarea](components/textarea.html) | Several lines of text. |
+| [Toast](components/toast.html) | A short confirmation that floats above the page, with an optional way to act on it. |
+| [Tooltip](components/tooltip.html) | A few words that name or explain a control on hover or focus. |
+
+## Patterns
+
+| Pattern | Covers |
+|---|---|
+| [Content and tone](patterns/content.html) | Warm, plain and honest: short sentences, real reasons, no filler and no hype. |
+| [Data tables and lists](patterns/tables.html) | Oggio shows its data as lists: plan rows by week, a card per day ahead, and event and member rows in Admin. |
+| [Dialogs and overlays](patterns/dialogs.html) | A dialog for a short task or a confirmation: a bottom sheet on phones, centred from tablet up. |
+| [Empty and error states](patterns/empty-states.html) | Nothing to show is a normal day, not a failure. A failure says what is safe and how to try again. |
+| [Feedback and loading](patterns/feedback.html) | Say what is happening next to where it happens: skeletons while reading, a busy button while writing, a toast once it is done. |
+| [Forms](patterns/forms.html) | One group of related questions at a time in setup, one short sheet for a plan. Validation on submit, answers never lost. Changing an answer clears its error. |
+| [Navigation and page structure](patterns/navigation.html) | Four destinations, a rail on wide screens and tabs on phones. Setup is a straight line with Back. |
+| [Notifications](patterns/notifications.html) | Toasts confirm what just happened. A banner slot is reserved for lasting conditions; no mock uses it yet. |
+
+## Drift log
+
+| Mock | Issue | Resolution |
+|---|---|---|
+| All mocks | Linked a vendored copy of Oggio's files in `docs/mocks/assets/base`. | The mocks now link this design system; the copy is gone. |
+| pages/dashboard/default | Running jobs showed "…" for events written. | Shows "—" until the run ends. |
+| dialogs/source-drawer/* | The source address sat between the header and the body, which pushed the body down. | It sits inside the drawer header, as in Oggio. |
+
+## Verification
+
+- `python .claude/skills/extracting-design-systems/scripts/check_design_system.py docs/design-system`: 0 errors.
+- `python .claude/skills/extracting-design-systems/scripts/check_contrast.py docs/design-system/tokens/tokens.css`: every pair passes in both themes.
+- `python .claude/skills/writing-html-mocks/scripts/check_mocks.py docs/mocks`: 0 errors after the mocks were pointed here.
+- Screenshots reviewed: index, the color foundation and Fonti component pages at 360 and 1280 px, light and dark.
+
+## Changelog
+
+- 17 December 2026: adopted Oggio's design system at commit `7a7a79b`; kept the 45 components Fonti's mocks use; added 12 Fonti components.
