@@ -13,49 +13,53 @@ title Class structure — Run a campaign for days
 
 enum CampaignState {
   Running
-  Waiting
   Stopped
-  Complete
-  Failed
+  Finished
 }
 class Campaign {
   +string Id
   +string ProfileId
-  +DateTimeOffset StartedAt
-  +DateTimeOffset EndsAt
+  +IReadOnlyList<CampaignStep> Plan
+  +TimeSpan Duration
+  +long RunningSeconds
   +CampaignState State
-  +int StepIndex
-  +List<PlanStep> Plan
-  +CampaignCounters Counters
+  +string? Ended
+  +bool StopRequested
+  +DateTimeOffset CheckedInAt
+  +int StepsDone
+  +int StepsFailed
+  +counts: candidates, approved, waiting, adapters, jobs, events
+  +NextStep: CampaignStep?
+  +IsInterrupted(now): bool
+  +CheckIn(at)
+  +Checkpoint(outcome, at)
+  +RequestStop() / Stop(at) / Resume(at) / Finish(reason, at)
 }
-class PlanStep {
-  +int Index
-  +string Category
+class CampaignStep <<record>> {
   +string Municipality
+  +string Category
+  +string Organisation
   +string Query
-  +bool Done
+  +PlanFor(profile): CampaignStep[]
 }
-class CampaignCounters {
-  +int Candidates
-  +int ApprovedByRule
-  +int AwaitingReview
-  +int WorkingAdapters
-  +int JobsRun
-  +int EventsWritten
+class StepOutcome <<record>> {
+  +counts
+  +string? Failure
 }
-class CampaignBudget {
-  +int RequestsPerDay = 20000
-  +long TokensPerDay
-  +int RequestsToday
-  +long TokensToday
-  +IsSpent(): bool
+interface ICampaignStep {
+  +RunAsync(profile, step): StepOutcome
 }
-class CampaignPlanner {
-  +Plan(profile: Profile): List<PlanStep>
+class DiscoveryStep
+class RunCampaignHandler {
+  +CheckEvery = 5 s
+  +RunAsync(id, checkpoint): Campaign
 }
-Campaign "1" *-- "*" PlanStep
-Campaign *-- CampaignCounters
+interface ICampaignStore
+Campaign "1" *-- "*" CampaignStep
 Campaign --> CampaignState
-Campaign ..> CampaignBudget
-CampaignPlanner ..> PlanStep : creates
+Campaign ..> StepOutcome
+DiscoveryStep ..|> ICampaignStep
+RunCampaignHandler ..> ICampaignStep
+RunCampaignHandler ..> ICampaignStore
+ICampaignStore ..> Campaign
 @enduml

@@ -24,6 +24,9 @@ public sealed record DiscoverSources
     public int MaxRequests { get; init; } = 200;
 
     public int MaxMinutes { get; init; } = 15;
+
+    /// <summary>With a profile: only this search, as one step of a campaign does, instead of the profile's whole plan.</summary>
+    public DiscoverySearch? Search { get; init; }
 }
 
 /// <summary>What a discovery did. It is complete as far as it goes, also when the run failed.</summary>
@@ -39,7 +42,9 @@ public sealed partial class DiscoverSourcesHandler(
     {
         Check(command);
         var brief = command.ProfileId is { } id
-            ? DiscoveryBrief.For(await profiles.LoadAsync(id, cancellationToken))
+            ? DiscoveryBrief.For(await profiles.LoadAsync(id, cancellationToken)) is var planned && command.Search is { } search
+                ? planned with { Searches = [search] }
+                : planned
             : DiscoveryBrief.For(TopicNamed(command.Topic));
 
         // Asked here, so that no search is paid for when no page could be read.

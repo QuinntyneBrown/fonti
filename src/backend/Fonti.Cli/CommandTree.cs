@@ -44,13 +44,7 @@ internal static class CommandTree
         root.Subcommands.Add(TopicsCommand.Build(context));
         root.Subcommands.Add(ProfilesCommand.Build(context));
         root.Subcommands.Add(ProfileCommand.Build(context));
-        root.Subcommands.Add(Group("campaign", "Run discovery and collection for a profile unattended",
-            Leaf("start", "Start a campaign for a profile",
-                Arg("profile-id", "The profile's ID"),
-                Opt<string>("--for", "How long the campaign runs, such as 72h")),
-            Leaf("stop", "Stop a campaign", Arg("campaign-id", "The campaign's ID")),
-            Leaf("resume", "Resume a stopped campaign", Arg("campaign-id", "The campaign's ID")),
-            Leaf("status", "Show the progress of campaigns", Arg("campaign-id", "The campaign's ID", optional: true))));
+        root.Subcommands.Add(CampaignCommand.Build(context));
         root.Subcommands.Add(RunsCommand.Build(context));
         root.Subcommands.Add(Group("config", "Change Fonti's settings",
             ConfigSetCommand.Build(context)));

@@ -16,7 +16,7 @@ public sealed class SecretResolver(Func<string, string?> environment, SecretMask
         ? Path.Combine(environment("APPDATA") ?? string.Empty, "Microsoft", "UserSecrets", "fonti", "secrets.json")
         : Path.Combine(environment("HOME") ?? string.Empty, ".microsoft", "usersecrets", "fonti", "secrets.json");
 
-    public string Resolve(SecretRef secret) => TryResolve(secret) ?? throw new FontiException(
+    public string Resolve(SecretRef secret) => TryResolve(secret) ?? throw new SetupException(
         $"{secret.Name} is not set. Set it as an environment variable, or run: dotnet user-secrets set {secret.Name} <value> --id fonti");
 
     public string? TryResolve(SecretRef secret)

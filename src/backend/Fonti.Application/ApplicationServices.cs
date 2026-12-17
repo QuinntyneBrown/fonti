@@ -1,5 +1,6 @@
 using Fonti.Application.Adapters;
 using Fonti.Application.Discovery;
+using Fonti.Application.Campaigns;
 using Fonti.Application.Events;
 using Fonti.Application.Imports;
 using Fonti.Application.Profiles;
@@ -33,6 +34,11 @@ public static class ApplicationServices
         services.TryAddScoped<SetSettingHandler>();
         services.TryAddScoped<ListProfilesHandler>();
         services.TryAddScoped<AddTargetHandler>();
+        services.TryAddScoped<StartCampaignHandler>();
+        services.TryAddScoped<StopCampaignHandler>();
+        services.TryAddScoped<ResumeCampaignHandler>();
+        services.TryAddScoped<RunCampaignHandler>();
+        services.TryAddScoped<ICampaignStep, DiscoveryStep>();
         services.TryAddScoped<ImportEventsHandler>();
         return services;
     }

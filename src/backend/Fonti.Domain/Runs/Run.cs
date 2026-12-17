@@ -71,9 +71,16 @@ public sealed class Run(RunKind kind, string? sourceId, string? topic, DateTimeO
     }
 
     /// <summary>The error must have its secrets masked already.</summary>
-    public void Fail(string error, int requests, DateTimeOffset at)
+    /// <summary>
+    /// It failed because Fonti is not set up, such as a missing key, so the next run would fail the same
+    /// way. Known only to the process that ran it; not kept in the catalog.
+    /// </summary>
+    public bool NeedsSetup { get; private set; }
+
+    public void Fail(string error, int requests, DateTimeOffset at, bool needsSetup = false)
     {
         Error = error;
+        NeedsSetup = needsSetup;
         End(RunResult.Failed, requests, at);
     }
 

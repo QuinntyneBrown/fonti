@@ -44,7 +44,7 @@ public class SecretUseTests
     [Fact]
     public void A_secret_that_is_not_set_is_named_in_the_error()
     {
-        var failure = Assert.Throws<FontiException>(() => new SecretResolver(_ => null, masker).Resolve(new SecretRef("OPEN_DATA_KEY")));
+        var failure = Assert.Throws<SetupException>(() => new SecretResolver(_ => null, masker).Resolve(new SecretRef("OPEN_DATA_KEY")));
 
         Assert.Contains("OPEN_DATA_KEY", failure.Message);
     }

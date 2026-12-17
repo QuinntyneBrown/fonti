@@ -1,3 +1,4 @@
+using Fonti.Domain.Campaigns;
 using Fonti.Domain;
 using Fonti.Domain.Runs;
 using Fonti.Domain.Secrets;
@@ -18,6 +19,8 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
     public DbSet<Topic> Topics => Set<Topic>();
 
     public DbSet<Run> Runs => Set<Run>();
+
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
 
     public DbSet<RobotsFile> RobotsFiles => Set<RobotsFile>();
 
@@ -99,6 +102,7 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             run.HasKey(r => r.Number);
             run.Property(r => r.Number).ValueGeneratedOnAdd();
             run.Ignore(r => r.Id);
+            run.Ignore(r => r.NeedsSetup);
             run.Property(r => r.Kind).HasConversion<string>();
             run.Property(r => r.SourceId);
             run.Property(r => r.Topic);
@@ -122,6 +126,43 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
                     new ValueComparer<IReadOnlyList<string>>((a, b) => a!.SequenceEqual(b!), notes => notes.Aggregate(0, HashCode.Combine), notes => notes.ToList()));
             run.HasIndex(r => r.StartedAt);
             run.HasIndex(r => new { r.SourceId, r.StartedAt });
+        });
+
+        modelBuilder.Entity<Campaign>(campaign =>
+        {
+            campaign.HasKey(c => c.Number);
+            campaign.Property(c => c.Number).ValueGeneratedOnAdd();
+            campaign.Ignore(c => c.Id);
+            campaign.Ignore(c => c.Duration);
+            campaign.Ignore(c => c.TimeLeft);
+            campaign.Ignore(c => c.NextStep);
+            campaign.Property(c => c.ProfileId);
+            campaign.Property(c => c.State).HasConversion<string>().IsConcurrencyToken();
+            campaign.Property(c => c.Plan)
+                .HasConversion(
+                    plan => JsonSerializer.Serialize(plan, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<List<CampaignStep>>(json, (JsonSerializerOptions?)null)!,
+                    new ValueComparer<IReadOnlyList<CampaignStep>>((a, b) => a!.SequenceEqual(b!), plan => plan.Count, plan => plan.ToList()));
+            foreach (var time in new[] { nameof(Campaign.StartedAt), nameof(Campaign.CheckedInAt) })
+            {
+                campaign.Property<DateTimeOffset>(time).HasConversion(t => t.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+            }
+
+            campaign.Property(c => c.EndedAt).HasConversion(t => t!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+            foreach (var count in new[]
+            {
+                nameof(Campaign.DurationMinutes), nameof(Campaign.RunningSeconds), nameof(Campaign.StepsDone), nameof(Campaign.StepsFailed),
+                nameof(Campaign.CandidatesFound), nameof(Campaign.ApprovedByRule), nameof(Campaign.AwaitingReview),
+                nameof(Campaign.WorkingAdapters), nameof(Campaign.JobsRun), nameof(Campaign.EventsWritten),
+            })
+            {
+                campaign.Property(count);
+            }
+
+            campaign.Property(c => c.StepsDone).IsConcurrencyToken();
+            campaign.Property(c => c.StopRequested);
+            campaign.Property(c => c.Ended);
+            campaign.HasIndex(c => c.ProfileId);
         });
 
         modelBuilder.Entity<RobotsFile>(file =>
