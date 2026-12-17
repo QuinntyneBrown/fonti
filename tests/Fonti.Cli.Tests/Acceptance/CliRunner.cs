@@ -16,7 +16,7 @@ internal static class CliRunner
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        var exitCode = FontiCli.RunAsync(args, output, error, home.Variable, home.Catalog.Replace).GetAwaiter().GetResult();
+        var exitCode = FontiCli.RunAsync(args, output, error, home.Variable, home.Replace).GetAwaiter().GetResult();
         return new CliResult(exitCode, output.ToString(), error.ToString());
     }
 }

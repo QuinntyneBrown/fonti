@@ -17,22 +17,22 @@ public class NoCircumventionTests
     private readonly FakeWeb web = new(new FakeClock());
 
     [Theory]
-    [InlineData(401, "")]
+    [InlineData(401, "", true)]
     [InlineData(402, "")]
     [InlineData(403, "<title>Just a moment...</title><div id='challenge-platform'></div>")]
     [InlineData(503, "<title>Just a moment...</title>")]
     [InlineData(429, "<div class='g-recaptcha'></div>")]
     [InlineData(200, "<html><head><title>Attention Required! | Cloudflare</title></head></html>")]
-    [InlineData(200, "<html><title>Sign in - City Portal</title><form><input name=p type=\"password\"></form></html>")]
+    [InlineData(200, "<html><title>Sign in - City Portal</title><form><input name=p type=\"password\"></form></html>", true)]
     [InlineData(200, "<html><script type='application/ld+json'>{\"isAccessibleForFree\": false}</script></html>")]
-    public async Task A_sign_in_a_paywall_or_a_bot_check_ends_the_request(int status, string body)
+    public async Task A_sign_in_a_paywall_or_a_bot_check_ends_the_request(int status, string body, bool needsSignIn = false)
     {
         web.Answers(Page, () => FakeWeb.Page(body, status: (HttpStatusCode)status));
 
         var failure = await Assert.ThrowsAsync<FetchException>(() => Fetch());
 
         Assert.Equal("The source asked for a sign-in or a bot check", failure.Message);
-        Assert.Equal(FetchFailure.Challenged, failure.Failure);
+        Assert.Equal((FetchFailure.Challenged, needsSignIn), (failure.Failure, failure.NeedsSignIn));
         Assert.Single(web.PageVisits);
     }
 
@@ -44,7 +44,7 @@ public class NoCircumventionTests
 
         var failure = await Assert.ThrowsAsync<FetchException>(() => Fetch());
 
-        Assert.Equal(FetchFailure.Challenged, failure.Failure);
+        Assert.Equal((FetchFailure.Challenged, true), (failure.Failure, failure.NeedsSignIn));
         Assert.Single(web.PageVisits);
     }
 

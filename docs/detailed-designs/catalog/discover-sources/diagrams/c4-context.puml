@@ -5,11 +5,9 @@ title System Context — Discover sources for a topic
 
 Person(owner, "Owner", "Runs Fonti on their own computer")
 System(fonti, "Fonti", "Local data mining tool: discovers sources, runs adapters, writes Oggio event files")
-System_Ext(search, "Web search", "Finds candidate pages for a query")
 System_Ext(sites, "Public sources", "Feeds, APIs and web pages of GTA organisations")
-System_Ext(llm, "Language model", "Chosen in settings; key from an environment variable")
+System_Ext(llm, "Claude", "Language model and web search; key from an environment variable")
 Rel(owner, fonti, "Starts discovery for a topic")
-Rel(fonti, search, "Searches", "HTTPS")
 Rel(fonti, sites, "Samples candidates", "HTTPS")
-Rel(fonti, llm, "Judges pages", "HTTPS")
+Rel(fonti, llm, "Searches the web and judges pages", "HTTPS")
 @enduml

@@ -26,6 +26,7 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.HasKey(s => s.Number);
             source.Property(s => s.Number).ValueGeneratedOnAdd();
             source.Ignore(s => s.Id);
+            source.Ignore(s => s.SampleNote);
             source.HasIndex(s => s.CanonicalUrl).IsUnique();
             source.Property(s => s.Name);
             source.Property(s => s.EntryUrl);

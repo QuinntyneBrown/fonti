@@ -36,6 +36,7 @@ internal static class SourceCommand
         url = source.EntryUrl,
         type = source.Type.KebabName(),
         state = source.State.ToString(),
+        rejectedReason = source.RejectedReason,
         topics = source.Topics.Select(t => t.Slug),
         description = source.Description,
         reason = source.Reason,
@@ -47,6 +48,7 @@ internal static class SourceCommand
         origin = source.Origin,
         sampledAt = source.SampledAt,
         sample = source.Sample,
+        sampleNote = source.SampleNote,
         runs = runs.Select(RunsCommand.View),
     };
 
@@ -56,6 +58,7 @@ internal static class SourceCommand
         [
             ("Address", source.EntryUrl.AbsoluteUri),
             ("State", source.State.ToString()),
+            ("Rejected for", source.RejectedReason),
             ("Type", source.Type.KebabName()),
             ("Topics", string.Join(", ", source.Topics.Select(t => t.Slug))),
             ("Description", source.Description),
@@ -70,7 +73,7 @@ internal static class SourceCommand
         ];
         var lines = new List<string> { $"{source.Id}  {TextTable.OneLine(source.Name)}", string.Empty };
         lines.AddRange(details.Where(d => !string.IsNullOrEmpty(d.Value)).Select(d => $"{d.Label,-14}{TextTable.OneLine(d.Value!)}"));
-        lines.AddRange([string.Empty, source.Sample.Count == 0 ? "No sample items." : "Sample items"]);
+        lines.AddRange([string.Empty, source.SampleNote ?? (source.Sample.Count == 0 ? "No sample items." : "Sample items")]);
         lines.AddRange(source.Sample.Select(i => "  " + TextTable.OneLine(string.Join(" · ",
             new[] { i.Title, i.Start is { } start ? Time(start) : null, i.Venue, i.Url }.Where(part => !string.IsNullOrEmpty(part))))));
         lines.AddRange([string.Empty, runs.Count == 0 ? "No runs yet." : RunsCommand.Table(runs)]);

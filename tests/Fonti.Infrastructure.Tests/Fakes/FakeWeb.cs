@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using Fonti.Application.Settings;
 using Fonti.Infrastructure.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Fonti.Infrastructure.Tests.Fakes;
 
@@ -21,7 +22,10 @@ internal sealed class FakeWeb(FakeClock clock) : HttpMessageHandler, IHostResolv
     {
         var store = new FixedSettings(settings ?? new FontiSettings { Contact = "you@example.com" });
         return new PoliteHttpClient(
-            new HttpTransport(new IdentityHandler(store) { InnerHandler = this }),
+            new HttpTransport(new IdentityHandler(store)
+            {
+                InnerHandler = new RequestLogHandler(NullLogger<RequestLogHandler>.Instance, clock) { InnerHandler = this },
+            }),
             store, new AddressGuard(this), robots ?? new MemoryRobotsStore(), new HostGate(clock, clock), clock, clock, options ?? new PoliteHttpOptions());
     }
 

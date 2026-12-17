@@ -143,7 +143,7 @@ The first command you run creates the data folder and the catalog (`fonti.db`).
 | Data folder | `FONTI_HOME` environment variable | Defaults to `~/.fonti`. Holds the catalog, settings, profiles, output, adapters and logs. |
 | Contact | `fonti config set contact <email-or-url>` | **Required.** Fonti makes no request until a contact is set. Every request identifies itself as `Fonti/<version> (+<contact>)`. |
 | Request limits | `fonti config set delay <seconds>` and `fonti config set max-requests-per-day <number>` | At least 1 second between requests to one host, and 20,000 requests a day for a campaign by default. |
-| Language model | `fonti config set model <name>` and `fonti config set max-tokens-per-day <number>` | |
+| Language model | `fonti config set model <name>` and `fonti config set max-tokens-per-day <number>` | A Claude model, version 4.6 or later. `claude-sonnet-5-5` by default. Discovery also uses Claude’s web search, which Anthropic charges for separately. |
 | Language model API key | An environment variable, named with `fonti config set model-key-env <NAME>` | `ANTHROPIC_API_KEY` by default. Used for discovery, terms verdicts and adapter generation. It is never stored in the catalog, output or logs. |
 | Source API keys | Environment variables, or `dotnet user-secrets set <NAME> <value> --id fonti` | The catalog stores only the name, never the key. |
 | Import targets | `fonti target add <name> --kind sqlite --path <file>` | Connection strings for PostgreSQL and SQL Server come from environment variables. |
@@ -175,6 +175,7 @@ To stop Fonti, press <kbd>Ctrl</kbd>+<kbd>C</kbd>. Running jobs stop cleanly, an
 # Discover sources for a topic, or for a profile
 fonti discover "Toronto public library events"
 fonti discover --profile gta-pregnancy-early-years --limit 20
+fonti discover "Prenatal yoga in Peel" --max-requests 50 --max-minutes 5
 
 # Review the catalog
 fonti topics

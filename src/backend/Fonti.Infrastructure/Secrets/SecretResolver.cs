@@ -9,7 +9,7 @@ namespace Fonti.Infrastructure.Secrets;
 /// Reads a secret at the moment it is needed, from an environment variable or from .NET user
 /// secrets with the ID "fonti", and masks it from then on (L2-031).
 /// </summary>
-public sealed class SecretResolver(Func<string, string?> environment, SecretMasker masker)
+public sealed class SecretResolver(Func<string, string?> environment, SecretMasker masker) : ISecretResolver
 {
     /// <summary>Where `dotnet user-secrets set NAME value --id fonti` keeps its values.</summary>
     public string UserSecretsFile { get; } = OperatingSystem.IsWindows()

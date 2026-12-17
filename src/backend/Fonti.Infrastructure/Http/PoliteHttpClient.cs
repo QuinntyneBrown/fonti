@@ -59,7 +59,7 @@ public sealed class PoliteHttpClient(
 
             if (ChallengeDetector.IsSignIn(answer.Redirect!) && !ChallengeDetector.IsSignIn(request.Url))
             {
-                throw Challenged();
+                throw Challenged(Challenge.SignIn);
             }
 
             url = answer.Redirect!;
@@ -126,9 +126,10 @@ public sealed class PoliteHttpClient(
         var body = await BodyReader.ReadAsync(response.Content, request.MaxBytes, options.Timeout, cancellationToken);
         try
         {
-            if (await ChallengeDetector.DetectAsync(status, response.Headers, response.Content.Headers.ContentType?.MediaType, body, cancellationToken))
+            var challenge = await ChallengeDetector.DetectAsync(status, response.Headers, response.Content.Headers.ContentType?.MediaType, body, cancellationToken);
+            if (challenge != Challenge.None)
             {
-                throw Challenged(status);
+                throw Challenged(challenge, status);
             }
 
             if (!response.IsSuccessStatusCode && status != 304)
@@ -164,7 +165,8 @@ public sealed class PoliteHttpClient(
         return new FetchException(FetchFailure.Refused, $"{url.IdnHost} answered {status}.", status);
     }
 
-    private static FetchException Challenged(int? status = null) => new(FetchFailure.Challenged, ChallengeDetector.Message, status);
+    private static FetchException Challenged(Challenge challenge, int? status = null) =>
+        new(FetchFailure.Challenged, ChallengeDetector.Message, status) { NeedsSignIn = challenge == Challenge.SignIn };
 
     private static TimeSpan Longest(params TimeSpan[] times) => times.Max();
 

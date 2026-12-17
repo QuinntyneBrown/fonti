@@ -1,10 +1,14 @@
+using Fonti.Agent;
+using Fonti.Application.Fetching;
 using Fonti.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Fonti.Cli.Tests.Acceptance;
 
 /// <summary>
 /// A data folder for one test, named by FONTI_HOME, so that no test reaches the real ~/.fonti.
-/// The folder does not exist until a command creates it. The catalog is a fake, never a file.
+/// The folder does not exist until a command creates it. The catalog, the web and the language model are fakes.
 /// </summary>
 internal sealed class TemporaryHome : IDisposable
 {
@@ -12,12 +16,26 @@ internal sealed class TemporaryHome : IDisposable
 
     public FakeCatalog Catalog { get; } = new();
 
+    public FakeSites Sites { get; } = new();
+
+    public FakeLanguageModel Model { get; } = new();
+
+    public MovableClock Clock { get; } = new();
+
     public string Config => System.IO.Path.Combine(Path, "config.json");
 
     /// <summary>Other environment variables the command sees. It sees none of the real ones.</summary>
     public Dictionary<string, string> Variables { get; } = [];
 
     public string? Variable(string name) => name == "FONTI_HOME" ? Path : Variables.GetValueOrDefault(name);
+
+    public void Replace(IServiceCollection services)
+    {
+        Catalog.Replace(services);
+        services.Replace(ServiceDescriptor.Singleton<IPoliteHttpClient>(Sites));
+        services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
+        services.Replace(ServiceDescriptor.Singleton<ILanguageModel>(Model));
+    }
 
     public void Dispose()
     {

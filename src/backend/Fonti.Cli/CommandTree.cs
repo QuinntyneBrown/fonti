@@ -27,10 +27,7 @@ internal static class CommandTree
         root.Options.Add(Json);
         root.Options.Add(Verbose);
 
-        root.Subcommands.Add(Leaf("discover", "Find sources for a topic or a profile and propose them",
-            Arg("topic", "The topic to search for", optional: true),
-            Opt<string>("--profile", "The profile whose seed queries guide the search"),
-            Opt<int>("--limit", "The most sources to propose")));
+        root.Subcommands.Add(DiscoverCommand.Build(context));
         root.Subcommands.Add(SourcesCommand.Build(context));
         root.Subcommands.Add(SourceCommand.Build(context, SourceId()));
         root.Subcommands.Add(Leaf("approve", "Approve a proposed source so that it can run", SourceId()));

@@ -102,6 +102,9 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<string>("Reason")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("RejectedReason")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("RobotsVerdict")
                         .HasColumnType("TEXT");
 

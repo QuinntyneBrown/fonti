@@ -29,6 +29,7 @@ public static class InfrastructureServices
     {
         services.AddSingleton<SecretMasker>();
         services.AddSingleton(provider => new SecretResolver(environment, provider.GetRequiredService<SecretMasker>()));
+        services.AddSingleton<ISecretResolver>(provider => provider.GetRequiredService<SecretResolver>());
         services.AddSingleton<KnownSecrets>();
         services.AddSingleton<FixtureScrubber>();
         services.AddSingleton<ILoggerFactory>(provider => new Serilog.Extensions.Logging.SerilogLoggerFactory(
@@ -55,12 +56,15 @@ public static class InfrastructureServices
         services.AddSingleton<IRobotsStore, CatalogRobotsStore>();
         services.AddSingleton(provider => new HttpTransport(new IdentityHandler(provider.GetRequiredService<ISettingsStore>())
         {
-            InnerHandler = new RequestLogHandler(provider.GetRequiredService<ILogger<RequestLogHandler>>(), provider.GetRequiredService<TimeProvider>())
-            {
-                InnerHandler = HttpTransport.CreateHandler(provider.GetRequiredService<AddressGuard>()),
-            },
+            InnerHandler = Logged(provider, HttpTransport.CreateHandler(provider.GetRequiredService<AddressGuard>())),
         }));
         services.AddSingleton<IPoliteHttpClient, PoliteHttpClient>();
         return services;
     }
+
+    /// <summary>Sends requests to the language model's service. They are logged and counted like any other.</summary>
+    public static HttpMessageHandler CreateServiceTransport(IServiceProvider provider) => Logged(provider, new SocketsHttpHandler());
+
+    private static RequestLogHandler Logged(IServiceProvider provider, HttpMessageHandler inner) =>
+        new(provider.GetRequiredService<ILogger<RequestLogHandler>>(), provider.GetRequiredService<TimeProvider>()) { InnerHandler = inner };
 }
