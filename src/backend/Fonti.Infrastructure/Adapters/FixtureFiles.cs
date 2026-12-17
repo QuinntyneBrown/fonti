@@ -52,6 +52,22 @@ public sealed class FixtureFiles(DataFolder folder) : IFixtureStore
         return path;
     }
 
+    public async Task<string?> LoadCodeAsync(string sourceId, CancellationToken cancellationToken)
+    {
+        var path = CodeOf(sourceId);
+        return File.Exists(path) ? await File.ReadAllTextAsync(path, cancellationToken) : null;
+    }
+
+    public async Task<string> SaveCodeAsync(string sourceId, string code, CancellationToken cancellationToken)
+    {
+        var path = CodeOf(sourceId);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await AtomicFile.WriteAsync(path, file => file.WriteAsync(new UTF8Encoding(false).GetBytes(code), cancellationToken).AsTask());
+        return path;
+    }
+
+    private string CodeOf(string sourceId) => Path.Combine(Path.GetDirectoryName(PathOf(sourceId))!, "Adapter.cs");
+
     private static string? TryUtf8(byte[] body)
     {
         try

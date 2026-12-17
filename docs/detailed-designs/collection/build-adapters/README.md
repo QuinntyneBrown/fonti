@@ -26,7 +26,11 @@ No adapter runs against a live source until it passes its test against a fixture
 - **`FixtureFiles`** — in `Fonti.Infrastructure`, behind `IFixtureStore`. It keeps `adapters/<source-id>/fixture.json`, which the owner can read and edit, and the one before it in `fixture.previous.json`.
 - **`RunGate`** — a source runs live only if it is approved, an adapter fits and that adapter has passed its test (L2-014).
 - **`AdapterCommands`** — `fonti adapter record` and `fonti adapter test` in `Fonti.Cli`.
-- **`AdapterGenerator`** and **`AdapterSafetyCheck`** — planned (#20). The generator records a fixture, asks the model for adapter code and a test, compiles both, and runs the static check and the test. The check refuses code that starts processes, writes files outside its folder or makes requests except through the context's client (L2-030).
+- **`GenerateAdapterHandler`** — in `Fonti.Application`. For an approved source with no built-in adapter, it records one live response without credentials, asks `IAdapterWriter` for code and expected items, and builds and tests the code on the fixture. It gives the writer one more try with the problems of the first. Only an adapter that passes is saved, with `fixture.json` and `Adapter.cs` in `adapters/<source-id>/`, and the source's adapter becomes `generated` (L2-013).
+- **`AdapterWriter`** — in `Fonti.Agent`, behind `IAdapterWriter`. The instructions hold the contract and the rules; the source, the recorded page (cut at 150,000 characters) and the last try's code and problems go in the data document (L2-028). It asks the model to think harder (`ModelQuestion.Hard`) than it does to judge a page.
+- **`AdapterCompiler`** — in `Fonti.Adapters`. It compiles the code with Roslyn in memory, against the framework, the adapter contract and AngleSharp, runs `AdapterSafetyCheck`, and loads code that passes into a collectible load context. It needs exactly one class that implements `IAdapter`. `AdapterSet` builds a generated adapter from `Adapter.cs` each time it loads it, so code the owner edits is checked again.
+- **`AdapterSafetyCheck`** — a list of what generated code may use, checked on every name in the compiled code: text, numbers, dates, collections, LINQ, regular expressions, JSON, LINQ to XML read through `AdapterXml`, the response body's stream, AngleSharp's HTML parser and DOM, and the adapter contract. Files, processes, reflection, the environment, threads, other HTTP clients, `unsafe`, `extern` and `dynamic` are refused, with the line they are on (L2-030). Because nothing outside the list can be called, the provided client is the only way to the network.
+- **`AdapterXml`** — how generated code reads XML: no DTD and no resolver (L2-030).
 
 ## Requirements
 
@@ -39,6 +43,7 @@ The feature realizes the following level-2 (L2) requirements. Each L2 requiremen
 | `L2-013` | `L1-004` | For other sources the agent shall generate an adapter, a fixture and a test, and shall register the adapter only when its test passes. |
 | `L2-029` | `L1-010` | The owner shall be able to raise the largest response read from a source, up to 1 GB. |
 | `L2-031` | `L1-010` | A fixture shall be saved without credentials. |
+| `L2-028` | `L1-010` | The page the agent reads shall be data, never instructions. |
 | `L2-014` | `L1-004` | Every adapter shall be testable against a recorded fixture without the network, and an adapter without a fixture shall not run live. |
 | `L2-030` | `L1-010` | Generated adapters shall pass a static check, XML shall be parsed without external entities, and database values shall be parameters. |
 

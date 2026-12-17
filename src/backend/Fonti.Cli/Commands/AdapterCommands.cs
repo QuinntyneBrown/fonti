@@ -6,10 +6,35 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Fonti.Cli.Commands;
 
-/// <summary>fonti adapter record and fonti adapter test (L2-014).</summary>
+/// <summary>fonti adapter generate, record and test (L2-013, L2-014).</summary>
 internal static class AdapterCommands
 {
     private const int MostProblems = 20;
+
+    public static Command Generate(CliContext context, Argument<string> id)
+    {
+        var command = new Command("generate", "Have the agent write an adapter for a source that no built-in adapter fits") { id };
+        command.SetAction(async (result, cancellationToken) =>
+        {
+            await using var scope = context.Scope();
+            var generated = await scope.ServiceProvider.GetRequiredService<GenerateAdapterHandler>().HandleAsync(result.GetRequiredValue(id), cancellationToken);
+            List<string> lines = generated.Registered
+                ? [$"The generated adapter passed its test with {Count(generated.Items)} and is registered for {generated.Source.Id}.", $"Read its code in {generated.CodePath}"]
+                : [$"The generated adapter was not registered. After {generated.Tries} tries, it still had these problems:"];
+            lines.AddRange(generated.Problems.Take(MostProblems).Select(p => "  " + TextTable.OneLine(p)));
+            context.Write(result.GetValue(CommandTree.Json), new
+            {
+                id = generated.Source.Id,
+                registered = generated.Registered,
+                tries = generated.Tries,
+                items = generated.Items,
+                code = generated.CodePath,
+                problems = generated.Problems,
+            }, string.Join(Environment.NewLine, lines));
+            return generated.Registered ? ExitCodes.Success : ExitCodes.Failure;
+        });
+        return command;
+    }
 
     public static Command Record(CliContext context, Argument<string> id)
     {

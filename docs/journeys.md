@@ -1,6 +1,6 @@
 # Fonti User Journeys
 
-**Overall: 38%** by effort · 2 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
+**Overall: 43%** by effort · 2 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
 
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
@@ -13,7 +13,7 @@
 | Review a source | Inspect a candidate, then approve, reject or retire it | 3 | 65% |
 | Approve sources by rule | Approve candidates automatically when every rule passes | 2 | 85% |
 | Use a built-in adapter | Read RSS, Atom, JSON API, CSV and sitemap sources | 4 | 85% |
-| Generate an adapter | Agent writes, checks and tests an adapter for a page | 5 | 0% |
+| Generate an adapter | Agent writes, checks and tests an adapter for a page | 5 | 70% |
 | Record and test fixtures | Save a source sample and test its adapter offline | 2 | 80% |
 | Fetch politely | Honour robots.txt, rate limits and terms; never circumvent | 3 | 95% |
 | Run a job | Run one source and write its events file | 4 | 0% |

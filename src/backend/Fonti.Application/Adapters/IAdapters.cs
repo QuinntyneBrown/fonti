@@ -15,5 +15,8 @@ public interface IAdapters
     /// <param name="http">The only way the adapter reaches the network.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
     /// <exception cref="AdapterException">No adapter fits, or the adapter could not read the source.</exception>
+    /// <summary>Compiles adapter code and checks what it calls, without running it (L2-030).</summary>
+    BuiltAdapter Build(string code);
+
     IAsyncEnumerable<SourceItem> ReadAsync(Source source, string? cursor, IPoliteHttpClient http, CancellationToken cancellationToken);
 }

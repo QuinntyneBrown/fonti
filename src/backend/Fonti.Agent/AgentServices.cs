@@ -1,4 +1,6 @@
+using Fonti.Agent.Adapters;
 using Fonti.Agent.Claude;
+using Fonti.Application.Adapters;
 using Fonti.Agent.Discovery;
 using Fonti.Application.Discovery;
 using Fonti.Application.Secrets;
@@ -23,6 +25,7 @@ public static class AgentServices
             provider.GetRequiredService<ILogger<ClaudeModel>>()));
         services.AddSingleton<ITermsReader, TermsReader>();
         services.AddSingleton<IDiscoveryAgent, DiscoveryAgent>();
+        services.AddSingleton<IAdapterWriter, AdapterWriter>();
         return services;
     }
 }

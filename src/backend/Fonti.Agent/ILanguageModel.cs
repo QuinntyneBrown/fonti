@@ -21,7 +21,11 @@ public interface ILanguageModel
 /// <param name="Instructions">What Fonti tells the model to do. It never holds text from the web.</param>
 /// <param name="Data">A JSON document with everything the instructions are about, text from the web included.</param>
 /// <param name="Schema">The JSON Schema of the answer.</param>
-public sealed record ModelQuestion(string Instructions, string Data, string? Schema = null);
+public sealed record ModelQuestion(string Instructions, string Data, string? Schema = null)
+{
+    /// <summary>The model should think harder than it does to judge a page, as it must to write code.</summary>
+    public bool Hard { get; init; }
+}
 
 /// <summary>A page that a web search found.</summary>
 public sealed record SearchHit(Uri Url, string Title);

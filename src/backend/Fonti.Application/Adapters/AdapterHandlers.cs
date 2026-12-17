@@ -53,13 +53,30 @@ public sealed class TestAdapterHandler(ISourceStore sources, IAdapters adapters,
         var adapter = RunGate.AdapterOf(source, adapters);
         var fixture = await fixtures.LoadAsync(source.Id, cancellationToken)
             ?? throw new InvalidInputException($"Record a fixture first: fonti adapter record {source.Id}");
+        var (found, problems) = await AdapterRun.TestAsync(
+            () => adapters.ReadAsync(source, null, new ReplayClient(fixture, scrubber), cancellationToken), fixture);
+        var passed = problems.Count == 0;
+        source = await sources.ChangeAsync(source.Id, s => s.TestedAdapter(passed, clock.GetUtcNow()), cancellationToken) ?? source;
+        return new AdapterTest(source, adapter, fixture.Expected.Count, found.Count, problems);
+    }
+}
+
+internal static class AdapterRun
+{
+    /// <summary>Every item, up to where a fixture ends.</summary>
+    public static Task<IReadOnlyList<SourceItem>> ReadAsync(IAdapters adapters, Source source, IPoliteHttpClient http, CancellationToken cancellationToken) =>
+        ReadAsync(adapters.ReadAsync(source, null, http, cancellationToken));
+
+    /// <summary>Runs the reading on a fixture with no network, and says what went wrong (L2-011, L2-014).</summary>
+    public static async Task<(IReadOnlyList<SourceItem> Found, List<string> Problems)> TestAsync(Func<IAsyncEnumerable<SourceItem>> read, Fixture fixture)
+    {
         List<string> problems = [];
         IReadOnlyList<SourceItem> found = [];
         using (var watch = NetworkWatch.Begin())
         {
             try
             {
-                found = await AdapterRun.ReadAsync(adapters, source, new ReplayClient(fixture, scrubber), cancellationToken);
+                found = await ReadAsync(read());
             }
             catch (Exception failure) when (failure is not OperationCanceledException)
             {
@@ -77,21 +94,15 @@ public sealed class TestAdapterHandler(ISourceStore sources, IAdapters adapters,
             problems.AddRange(ItemComparison.Differences(fixture.Expected, found));
         }
 
-        var passed = problems.Count == 0;
-        source = await sources.ChangeAsync(source.Id, s => s.TestedAdapter(passed, clock.GetUtcNow()), cancellationToken) ?? source;
-        return new AdapterTest(source, adapter, fixture.Expected.Count, found.Count, problems);
+        return (found, problems);
     }
-}
 
-internal static class AdapterRun
-{
-    /// <summary>Every item, up to where a fixture ends.</summary>
-    public static async Task<IReadOnlyList<SourceItem>> ReadAsync(IAdapters adapters, Source source, IPoliteHttpClient http, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<SourceItem>> ReadAsync(IAsyncEnumerable<SourceItem> reading)
     {
         List<SourceItem> items = [];
         try
         {
-            await foreach (var item in adapters.ReadAsync(source, null, http, cancellationToken))
+            await foreach (var item in reading)
             {
                 items.Add(item);
             }

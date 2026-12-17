@@ -7,7 +7,7 @@ namespace Fonti.Application.Adapters;
 public sealed record Fixture(
     Uri Url, DateTimeOffset RecordedAt, int Status, IReadOnlyDictionary<string, string> Headers, byte[] Body, IReadOnlyList<SourceItem> Expected);
 
-/// <summary>Keeps each source's fixture, and the one before it.</summary>
+/// <summary>Keeps each source's fixture, the one before it, and the code of its generated adapter.</summary>
 public interface IFixtureStore
 {
     Task<Fixture?> LoadAsync(string sourceId, CancellationToken cancellationToken);
@@ -15,4 +15,11 @@ public interface IFixtureStore
     /// <summary>Saves the fixture and keeps the one it replaces as a backup.</summary>
     /// <returns>Where it was saved.</returns>
     Task<string> SaveAsync(string sourceId, Fixture fixture, CancellationToken cancellationToken);
+
+    /// <summary>The code of the source's generated adapter, or null if it has none.</summary>
+    Task<string?> LoadCodeAsync(string sourceId, CancellationToken cancellationToken);
+
+    /// <summary>Saves the code of the source's generated adapter, where the owner can read it.</summary>
+    /// <returns>Where it was saved.</returns>
+    Task<string> SaveCodeAsync(string sourceId, string code, CancellationToken cancellationToken);
 }

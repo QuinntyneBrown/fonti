@@ -34,7 +34,7 @@ internal static class CommandTree
         root.Subcommands.Add(ReviewCommands.Reject(context, SourceId()));
         root.Subcommands.Add(ReviewCommands.Retire(context, SourceId()));
         root.Subcommands.Add(Group("adapter", "Generate, record and test a source's adapter",
-            Leaf("generate", "Generate an adapter for a source", SourceId()),
+            AdapterCommands.Generate(context, SourceId()),
             AdapterCommands.Record(context, SourceId()),
             AdapterCommands.Test(context, SourceId())));
         root.Subcommands.Add(RunCommand.Build(context));
