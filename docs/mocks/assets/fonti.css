@@ -1,0 +1,130 @@
+/* Fonti. Load after base/tokens.css, base/components.css and base/admin.css.
+   The shell, spacing, headings, lists, dialogs and toasts are Oggio Admin's (vendored in base/).
+   This file adds only what Fonti has and Oggio Admin does not. Tokens only. */
+
+/* == component: fonti-wordmark == "fonti" with its spring drop */
+.wordmark .fonti-drop { fill: var(--color-brand-accent); }
+.adm-flag .dot--live { width: var(--space-1-5); height: var(--space-1-5); border-radius: var(--radius-full); background: var(--color-success-fg); }
+
+/* == component: server-line == where the local server listens, at the foot of the rail */
+.server-line { display: grid; gap: var(--space-0-5); font: var(--text-caption); color: var(--color-fg-muted); }
+.server-line code { padding: 0; background: none; color: var(--color-fg-default); }
+
+/* == component: stat-row == the numbers that matter, under a heading */
+.stat-row { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-6); }
+@media (min-width: 48rem) { .stat-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stat-row .stat { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-bg-surface); box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default); }
+.stat-row .stat__value { font: var(--font-weight-semibold) var(--font-size-2xl)/1.2 var(--font-family-brand); }
+.stat-row .stat small { color: var(--color-fg-muted); font: var(--text-caption); }
+.stat-row .stat[data-level="bad"] .stat__value { color: var(--color-danger-fg); }
+
+/* == component: campaign-card == one campaign with its progress */
+.camp { display: grid; gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-xl); background: var(--color-bg-surface); box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default); }
+.camp h2, .camp h3 { font: var(--font-weight-semibold) var(--font-size-lg)/1.4 var(--font-family-brand); }
+.camp h2 a, .camp h3 a { color: inherit; text-decoration: none; }
+.camp h2 a:hover, .camp h3 a:hover { text-decoration: underline; }
+.camp p { color: var(--color-fg-muted); font: var(--text-body-compact); }
+.camp-progress { display: grid; gap: var(--space-1-5); }
+.camp-progress p { display: flex; justify-content: space-between; gap: var(--space-3); }
+.camp-progress b { color: var(--color-fg-default); font-variant-numeric: tabular-nums; }
+.camp .progress__bar { background: var(--color-brand-accent); }
+.camp-list { display: grid; gap: var(--space-4); margin-top: var(--space-6); }
+@media (min-width: 62rem) { .camp-list--two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* == component: coverage-grid == categories by municipality, so gaps show (L2-056) */
+.coverage { margin-top: var(--space-3); overflow-x: auto; border-radius: var(--radius-lg); box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default); }
+.coverage table { width: 100%; border-collapse: collapse; font: var(--text-body-compact); font-variant-numeric: tabular-nums; }
+.coverage th, .coverage td { padding: var(--space-2) var(--space-3); border-bottom: var(--admin-line); text-align: center; white-space: nowrap; }
+.coverage thead th { font: var(--text-caption); font-weight: var(--font-weight-semibold); color: var(--color-fg-muted); background: var(--color-bg-subtle); }
+.coverage tbody th { position: sticky; left: 0; text-align: left; font-weight: var(--font-weight-semibold); background: var(--color-bg-surface); }
+.coverage tr:last-child > * { border-bottom: 0; }
+.coverage td span { display: block; font: var(--text-caption); color: var(--color-fg-muted); }
+.coverage [data-cov="none"] { color: var(--color-fg-subtle); }
+.coverage [data-cov="low"] { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.coverage [data-cov="ok"] { background: var(--color-success-bg); color: var(--color-success-fg); }
+.coverage [data-cov="now"] { box-shadow: inset 0 0 0 var(--border-width-thick) var(--color-brand-accent); }
+.legend-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-2); color: var(--color-fg-muted); font: var(--text-caption); }
+.legend-row i { display: inline-block; width: var(--space-3); height: var(--space-3); margin-right: var(--space-1-5); border-radius: var(--radius-xs); vertical-align: -1px; }
+
+/* == component: run-log == a run's log lines, shown as text (L2-054) */
+.run-log { display: grid; gap: var(--space-1); margin: var(--space-3) 0 0; padding: var(--space-3) var(--space-4); list-style: none; border-radius: var(--radius-lg); background: var(--color-bg-subtle); font: var(--text-code); font-size: var(--font-size-xs); overflow-x: auto; }
+.run-log li { white-space: pre-wrap; overflow-wrap: anywhere; }
+.run-log time { color: var(--color-fg-muted); margin-right: var(--space-2); }
+.run-log [data-level="warn"] { color: var(--color-fg-accent); }
+.run-log [data-level="error"] { color: var(--color-danger-fg); }
+
+/* == component: section-card == a titled block inside a page */
+.sec { margin-top: var(--space-8); }
+.sec > h2 { font: var(--font-weight-semibold) var(--font-size-xl)/1.375 var(--font-family-brand); }
+.sec > h2 + p { margin-top: var(--space-1); color: var(--color-fg-muted); font: var(--text-body-compact); }
+.sec-line { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-3); }
+.box { margin-top: var(--space-3); padding: var(--space-5); border-radius: var(--radius-xl); background: var(--color-bg-surface); box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default); }
+.box--quiet { background: var(--color-bg-subtle); box-shadow: none; }
+.facts { display: grid; gap: var(--space-3) var(--space-6); grid-template-columns: minmax(0, 1fr); margin: 0; }
+@media (min-width: 36rem) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 62rem) { .facts--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.facts dt { color: var(--color-fg-muted); font: var(--text-caption); font-weight: var(--font-weight-semibold); }
+.facts dd { margin: var(--space-0-5) 0 0; font: var(--text-body-compact); overflow-wrap: anywhere; }
+.page-grid-2 { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 62rem) { .page-grid-2 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+
+/* == component: event-table == the first events of an output file, in Oggio's fields */
+.ev-table { width: 100%; border-collapse: collapse; font: var(--text-body-compact); }
+.ev-table th { text-align: left; font: var(--text-caption); font-weight: var(--font-weight-semibold); color: var(--color-fg-muted); padding: var(--space-2) var(--space-3); border-bottom: var(--admin-line); white-space: nowrap; }
+.ev-table td { padding: var(--space-3); border-bottom: var(--admin-line); vertical-align: top; }
+.ev-table tr:last-child td { border-bottom: 0; }
+.ev-table small { display: block; color: var(--color-fg-muted); font: var(--text-caption); }
+.ev-table .missing { color: var(--color-fg-subtle); font-style: italic; }
+@media (max-width: 47.99rem) {
+  .ev-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ev-table, .ev-table tbody, .ev-table tr, .ev-table td { display: block; }
+  .ev-table tr { padding: var(--space-3) 0; border-bottom: var(--admin-line); }
+  .ev-table td { padding: var(--space-0-5) var(--space-3); border: 0; }
+  .ev-table td[data-label]::before { content: attr(data-label) " · "; color: var(--color-fg-muted); font: var(--text-caption); }
+}
+
+/* == component: left-out == why items were not written (L2-050) */
+.left-out { display: grid; gap: var(--space-2); margin-top: var(--space-3); padding: 0; list-style: none; }
+.left-out li { display: flex; justify-content: space-between; gap: var(--space-3); font: var(--text-body-compact); }
+.left-out b { font-variant-numeric: tabular-nums; }
+
+/* == component: steps-live == generation and test steps with their state */
+.steps-live { display: grid; gap: var(--space-2); margin-top: var(--space-3); padding: 0; list-style: none; }
+.steps-live li { display: flex; align-items: center; gap: var(--space-2); font: var(--text-body-compact); }
+.steps-live [data-step="done"] .icon { color: var(--color-success-fg); }
+.steps-live [data-step="now"] { font-weight: var(--font-weight-semibold); }
+.steps-live [data-step="wait"] { color: var(--color-fg-subtle); }
+.steps-live [data-step="failed"] { color: var(--color-danger-fg); }
+
+/* == component: sample-list == a candidate's sample items */
+.sample-list { display: grid; gap: var(--space-2); margin-top: var(--space-2); padding: 0; list-style: none; }
+.sample-list li { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-bg-subtle); font: var(--text-body-compact); }
+.sample-list small { display: block; color: var(--color-fg-muted); font: var(--text-caption); }
+.quote { margin: var(--space-2) 0 0; padding-left: var(--space-3); border-left: var(--border-width-thick) solid var(--color-border-strong); color: var(--color-fg-muted); font: var(--text-body-compact); }
+
+/* == component: settings-form == one column of fields with sections */
+.form-col { display: grid; gap: var(--space-6); max-width: 40rem; margin-top: var(--space-6); }
+.form-col fieldset { display: grid; gap: var(--space-4); margin: 0; padding: var(--space-5); border: 0; border-radius: var(--radius-xl); background: var(--color-bg-surface); box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default); }
+.form-col legend { float: left; width: 100%; font: var(--font-weight-semibold) var(--font-size-lg)/1.4 var(--font-family-brand); }
+.form-col legend + * { clear: both; }
+.form-col .form-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.saved-note { display: inline-flex; align-items: center; gap: var(--space-1-5); color: var(--color-success-fg); font: var(--text-body-compact); }
+
+/* == component: entry-card == the sign-in link page and errors outside the shell */
+.adm-entry .entry-aside { display: grid; place-content: center; gap: var(--space-2); padding: var(--space-8); background: var(--color-bg-rail); color: var(--color-fg-muted); }
+.adm-entry .entry-aside code { color: var(--color-fg-default); }
+
+/* == layout: list of categories in a profile == */
+.cat-list { display: grid; gap: var(--space-2); margin-top: var(--space-3); padding: 0; list-style: none; counter-reset: cat; }
+.cat-list li { display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr); gap: var(--space-1) var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-bg-subtle); font: var(--text-body-compact); }
+.cat-list li::before { counter-increment: cat; content: counter(cat); grid-row: span 2; color: var(--color-fg-muted); font-weight: var(--font-weight-semibold); }
+.cat-list small { color: var(--color-fg-muted); font: var(--text-caption); }
+.chips-inline { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin-top: var(--space-2); padding: 0; list-style: none; }
+.chips-inline li { padding: var(--space-0-5) var(--space-2); border-radius: var(--radius-full); background: var(--color-bg-subtle); font: var(--text-caption); }
+
+/* Phone: the heading's actions sit full width under the title (L2-058). */
+@media (max-width: 35.99rem) { .src-actions { width: 100%; } .src-actions > .btn { flex: 1; } }
+.src-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+@media (max-width: 35.99rem) { .src-actions { flex-direction: column; } .src-actions > .btn { width: 100%; } }
+.src-heading + .src-overview { margin-top: var(--space-6); }
+.coverage thead th:first-child { text-align: left; }

@@ -1,0 +1,88 @@
+# Fonti mocks
+
+Static HTML mocks of Fonti's local web interface (`fonti serve`): every page, dialog and notification, in every state, in light and dark, from 320 px phones to wide desktops. Open [index.html](index.html) from disk to browse them. Add `?theme=dark` to force the dark theme and `?chrome=0` to hide the mock bar and notes. Press `t` to switch themes.
+
+## Layout: Oggio Admin
+
+The layout follows Oggio Admin closely, as the owner asked. The shell, spacing, headings, filters, lists, drawers, dialogs and toasts are Oggio's own. Oggio's design system is vendored, unchanged, in [assets/base](assets/base) (tokens, components, admin styles and fonts, from QuinntyneBrown/oggio at commit `7a7a79b`). [assets/fonti.css](assets/fonti.css) adds only what Fonti has and Oggio Admin does not: the Fonti wordmark, the stat row, campaign cards, the coverage grid, run logs, the event table and the settings form.
+
+- **From MD (768 px):** a side rail on the left with the wordmark and a "Local" flag, the six sections, the appearance switch and the address Fonti listens on.
+- **Below MD:** a header with the wordmark and a "Live" flag, and Oggio's bottom bar with Dashboard, Sources, Jobs, Campaigns and More (Profiles, Settings, appearance).
+- **One source** opens in a drawer from the right, as Oggio's sources do, full screen on a phone.
+- **Lists** are Oggio's source table: stacked rows on a phone, columns with labels from about 900 px of content width.
+
+## Cast and catalog
+
+Every mock tells one story. Today is Thu Dec 17, 2026, about 10:42 a.m. EST.
+
+- **Profile:** `gta-pregnancy-early-years`, "Pregnancy and the early years in the GTA". 8 categories, 25 municipalities, automatic approval on.
+- **Campaign 3:** started Mon Dec 15, 9:00 a.m., for 72 h. Step 412 of 1,184, now on Prenatal classes and workshops in Brampton. 233 candidates, 96 approved by rule, 21 awaiting review, 89 working adapters, 9,412 events written. 13,208 of 20,000 requests used today.
+- **Catalog:** 148 sources: 89 approved, 7 needing attention, 21 awaiting review, 25 rejected, 6 retired. 1,284 events written today.
+- **Sources:** `src_0001` Mississauga Library · events (RSS), `src_0002` Toronto Public Library · programs (JSON API), `src_0003` EarlyON Peel · calendar (generated adapter), `src_0004` Peel Public Health · prenatal classes (needs attention: returned no items), `src_0005` Trillium Health · prenatal classes (awaiting review), `src_0006` City of Mississauga · drop-in programs, `src_0007` Little Steps kids' consignment sale, `src_0008` GTA Baby & Kids Show (rejected: terms forbid it), `src_0009` Credit Valley stroller walks (needs attention: bot check), `src_0010` Brampton Library · events, `src_0011` Halton Region · breastfeeding clinics, `src_0012` York Region · childcare open houses (retired), `src_0013` OntarioKids events API (needs a key), `src_0014` Toronto Public Health · breastfeeding drop-ins.
+- **Runs:** `run_4821` (Mississauga Library, 12 events written, 31 left out), `run_4822` and `run_4823` running, `run_4818` failed, `run_4816` nothing new, `run_4809` cancelled.
+- Every site uses an `.example` address. Organisation names are illustrative.
+
+<!-- coverage:start -->
+
+Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missing
+
+### Pages
+
+| Screen | default | loading | empty | error | partial | no-results | review | attention | long | edge | running | failed | cancelled | nothing-new | starting | waiting | stopped | complete | invalid | submitting | success | first-run | used | missing | Requirements |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Dashboard (`dashboard`) | [✅](pages/dashboard/default.html) | [✅](pages/dashboard/loading.html) | [✅](pages/dashboard/empty.html) | [✅](pages/dashboard/error.html) | [✅](pages/dashboard/partial.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-053`, `L2-045`, `L2-057`, `L2-058`, `L2-059` |
+| Sources (`sources`) | [✅](pages/sources/default.html) | [✅](pages/sources/loading.html) | [✅](pages/sources/empty.html) | [✅](pages/sources/error.html) |  | [✅](pages/sources/no-results.html) | [✅](pages/sources/review.html) | [✅](pages/sources/attention.html) | [✅](pages/sources/long.html) | [✅](pages/sources/edge.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-008`, `L2-055`, `L2-009`, `L2-035`, `L2-058` |
+| Jobs (`jobs`) | [✅](pages/jobs/default.html) | [✅](pages/jobs/loading.html) | [✅](pages/jobs/empty.html) | [✅](pages/jobs/error.html) |  | [✅](pages/jobs/no-results.html) |  |  | [✅](pages/jobs/long.html) |  | [✅](pages/jobs/running.html) |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-054`, `L2-016`, `L2-036`, `L2-058` |
+| Run (`run`) | [✅](pages/run/default.html) | [✅](pages/run/loading.html) | ➖ | [✅](pages/run/error.html) |  |  |  |  | [✅](pages/run/long.html) |  | [✅](pages/run/running.html) | [✅](pages/run/failed.html) | [✅](pages/run/cancelled.html) | [✅](pages/run/nothing-new.html) |  |  |  |  |  |  |  |  |  |  | `L2-054`, `L2-020`, `L2-036`, `L2-049`, `L2-050`, `L2-034`, `L2-035` |
+| Campaigns (`campaigns`) | [✅](pages/campaigns/default.html) | [✅](pages/campaigns/loading.html) | [✅](pages/campaigns/empty.html) | [✅](pages/campaigns/error.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-044`, `L2-045`, `L2-056` |
+| Campaign (`campaign`) | [✅](pages/campaign/default.html) | [✅](pages/campaign/loading.html) | ➖ | [✅](pages/campaign/error.html) |  |  |  |  |  |  |  |  |  |  | [✅](pages/campaign/starting.html) | [✅](pages/campaign/waiting.html) | [✅](pages/campaign/stopped.html) | [✅](pages/campaign/complete.html) |  |  |  |  |  |  | `L2-044`, `L2-045`, `L2-046`, `L2-047`, `L2-056` |
+| Profiles (`profiles`) | [✅](pages/profiles/default.html) | [✅](pages/profiles/loading.html) | [✅](pages/profiles/empty.html) | [✅](pages/profiles/error.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-038` |
+| Profile (`profile`) | [✅](pages/profile/default.html) | [✅](pages/profile/loading.html) | ➖ | [✅](pages/profile/error.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](pages/profile/invalid.html) | [✅](pages/profile/submitting.html) | [✅](pages/profile/success.html) |  |  |  | `L2-038`, `L2-039`, `L2-040`, `L2-041`, `L2-042`, `L2-043`, `L2-048` |
+| Settings (`settings`) | [✅](pages/settings/default.html) | [✅](pages/settings/loading.html) | ➖ | [✅](pages/settings/error.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](pages/settings/invalid.html) | [✅](pages/settings/submitting.html) | [✅](pages/settings/success.html) | [✅](pages/settings/first-run.html) |  |  | `L2-024`, `L2-046`, `L2-027`, `L2-031`, `L2-051` |
+| Sign in (`sign-in`) | [✅](pages/sign-in/default.html) | ➖ | ➖ | [✅](pages/sign-in/error.html) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [✅](pages/sign-in/used.html) | [✅](pages/sign-in/missing.html) | `L2-051`, `L2-052` |
+| Wrong address (`forbidden`) | [✅](pages/forbidden/default.html) | ➖ | ➖ | ➖ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-052` |
+| Page not found (`not-found`) | [✅](pages/not-found/default.html) | ➖ | ➖ | ➖ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-057` |
+| Something went wrong (`server-error`) | [✅](pages/server-error/default.html) | ➖ | ➖ | ➖ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | `L2-036` |
+
+### Dialogs
+
+| Screen | default | busy | invalid | loading | proposed | attention | no-adapter | rejected | retired | failed | forbids | success | Requirements |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| One source (`source-drawer`) | [✅](dialogs/source-drawer/default.html) | [✅](dialogs/source-drawer/busy.html) | ➖ | [✅](dialogs/source-drawer/loading.html) | [✅](dialogs/source-drawer/proposed.html) | [✅](dialogs/source-drawer/attention.html) | [✅](dialogs/source-drawer/no-adapter.html) | [✅](dialogs/source-drawer/rejected.html) | [✅](dialogs/source-drawer/retired.html) | [✅](dialogs/source-drawer/failed.html) |  |  | `L2-055`, `L2-002`, `L2-035`, `L2-014`, `L2-013` |
+| Approve source (`approve-source`) | [✅](dialogs/approve-source/default.html) | [✅](dialogs/approve-source/busy.html) | [✅](dialogs/approve-source/invalid.html) |  |  |  |  |  |  | [✅](dialogs/approve-source/failed.html) | [✅](dialogs/approve-source/forbids.html) |  | `L2-009`, `L2-010`, `L2-025` |
+| Reject source (`reject-source`) | [✅](dialogs/reject-source/default.html) | [✅](dialogs/reject-source/busy.html) | [✅](dialogs/reject-source/invalid.html) |  |  |  |  |  |  | [✅](dialogs/reject-source/failed.html) |  |  | `L2-009` |
+| Retire source (`retire-source`) | [✅](dialogs/retire-source/default.html) | [✅](dialogs/retire-source/busy.html) | ➖ |  |  |  |  |  |  | [✅](dialogs/retire-source/failed.html) |  |  | `L2-009` |
+| Generate adapter (`generate-adapter`) | [✅](dialogs/generate-adapter/default.html) | [✅](dialogs/generate-adapter/busy.html) | ➖ |  |  |  |  |  |  | [✅](dialogs/generate-adapter/failed.html) |  | [✅](dialogs/generate-adapter/success.html) | `L2-013`, `L2-014`, `L2-030` |
+| Schedule source (`schedule-source`) | [✅](dialogs/schedule-source/default.html) | [✅](dialogs/schedule-source/busy.html) | [✅](dialogs/schedule-source/invalid.html) |  |  |  |  |  |  | [✅](dialogs/schedule-source/failed.html) |  |  | `L2-018` |
+| Run all due (`run-due`) | [✅](dialogs/run-due/default.html) | [✅](dialogs/run-due/busy.html) | ➖ |  |  |  |  |  |  | [✅](dialogs/run-due/failed.html) |  |  | `L2-016`, `L2-054` |
+| Cancel run (`cancel-job`) | [✅](dialogs/cancel-job/default.html) | [✅](dialogs/cancel-job/busy.html) | ➖ |  |  |  |  |  |  | [✅](dialogs/cancel-job/failed.html) |  |  | `L2-054`, `L2-034` |
+| Start a campaign (`start-campaign`) | [✅](dialogs/start-campaign/default.html) | [✅](dialogs/start-campaign/busy.html) | [✅](dialogs/start-campaign/invalid.html) |  |  |  |  |  |  | [✅](dialogs/start-campaign/failed.html) |  |  | `L2-044`, `L2-056` |
+| Stop campaign (`stop-campaign`) | [✅](dialogs/stop-campaign/default.html) | [✅](dialogs/stop-campaign/busy.html) | ➖ |  |  |  |  |  |  | [✅](dialogs/stop-campaign/failed.html) |  |  | `L2-044` |
+
+### Notifications
+
+| Screen | info | success | warning | danger | stacked | Requirements |
+|---|---|---|---|---|---|---|
+| Job feedback (`job-toast`) | [✅](notifications/job-toast/info.html) | [✅](notifications/job-toast/success.html) | [✅](notifications/job-toast/warning.html) | [✅](notifications/job-toast/danger.html) | [✅](notifications/job-toast/stacked.html) | `L2-054`, `L2-057`, `L2-016` |
+| Source feedback (`source-toast`) | [✅](notifications/source-toast/info.html) | [✅](notifications/source-toast/success.html) | [✅](notifications/source-toast/warning.html) | [✅](notifications/source-toast/danger.html) |  | `L2-009`, `L2-035`, `L2-018` |
+| Campaign feedback (`campaign-toast`) | [✅](notifications/campaign-toast/info.html) | [✅](notifications/campaign-toast/success.html) | [✅](notifications/campaign-toast/warning.html) | [✅](notifications/campaign-toast/danger.html) |  | `L2-044`, `L2-045`, `L2-046` |
+| Connection (`connection-banner`) | [✅](notifications/connection-banner/info.html) | [✅](notifications/connection-banner/success.html) | [✅](notifications/connection-banner/warning.html) | [✅](notifications/connection-banner/danger.html) | ➖ | `L2-057`, `L2-051` |
+
+<!-- coverage:end -->
+
+## Open questions and assumptions
+
+- **No Magic Patterns designs yet.** Step 3 of the definition of done asks for them before mocks. These mocks were drawn from the specs and Oggio Admin's layout; confirm or replace them with designs.
+- **Layout change in the specs.** L2-055 and L2-058 first described a top navigation bar and a side panel. They now follow Oggio Admin: a side rail from MD, a bottom bar below it, and a drawer for one source.
+- **Sign-in link.** A used link sends the owner back to the terminal to restart `fonti serve`. A command that prints a fresh link without a restart would be friendlier; it is not specified.
+- **Brand colour.** Fonti uses Oggio's tokens, including its violet accent, so the two read as one family. A Fonti accent would be a token change in `fonti.css`.
+- **Model choice.** Settings lists Anthropic models as the language model. The specs say only that it is chosen in configuration.
+
+## Checking and screenshots
+
+```sh
+python .claude/skills/writing-html-mocks/scripts/check_mocks.py docs/mocks --write
+python .claude/skills/writing-html-mocks/scripts/screenshot_mocks.py docs/mocks
+```
+
+The first regenerates the gallery and the coverage section above and checks every file. The second writes screenshots at 360, 768 and 1280 px in both themes to `docs/mocks/.cache/` (never commit it).

@@ -1,0 +1,646 @@
+/* ==========================================================================
+   Oggio design tokens — the source of truth for colour, size and time.
+
+   Light and dark use the values of the Magic Patterns design; design-parity.md
+   lists where they differ. They follow the Docebo palette
+   (www.docebo.com/brand-center): navy #002B80 is ink, violet #7E2EE9 is the
+   accent "sun", hot pink #FF5DD8 is the dot in the logo, and lavender #DCB7FF,
+   cobalt, light blue, neon green, lime and stone colour the art.
+   Primitive names (cream, paper, ink, sun, leaf) are kept from the original
+   extraction so semantic and component tokens did not move.
+
+   Three tiers:
+     1. Primitives  (--palette-*, --font-*)   raw values, never used by components.
+     2. Semantic    (--color-*, --text-*, --space-*, --radius-*, --shadow-*,
+                    --duration-*, --ease-*, --z-*, --layout-*, --size-*).
+     3. Component   declared in ../assets/components.css, alias a semantic token.
+
+   Light is the default. Dark applies with [data-theme="dark"], or when the OS
+   prefers dark and the page has not forced [data-theme="light"]; the two dark
+   blocks are identical. Fonts are named, not downloaded, so the system rounded
+   and sans stacks stand in when Fredoka and DM Sans are not installed.
+   ========================================================================== */
+
+:root, [data-theme="light"] {
+  /* ---------- Primitives: colour (from the design) --------------------- */
+  --palette-white: #ffffff;
+  --palette-cream: #f8f6ff;      /* canvas */
+  --palette-paper: #efebfc;      /* quiet panels, nav rail */
+  --palette-paper-deep: #e2d8f6; /* pressed paper */
+  --palette-card: #ffffff;       /* cards, inputs */
+  --palette-line: #e0daf3;       /* dividers */
+  --palette-ink: #002b80;        /* text, primary actions */
+  --palette-ink-hover: #0a3da3;
+  --palette-ink-active: #0047bd;
+  --palette-ink-soft: #46557e;   /* secondary text (6.9:1 on cream) */
+  --palette-ink-subtle: #5a6488; /* metadata (5.4:1 on cream; the design's #6b7699 is 4.2:1) */
+  --palette-ink-edge: #7880a3;   /* control edges (3.6:1 on cream) */
+  --palette-ink-faint: #9aa0bb;  /* disabled text and decoration */
+  --palette-sun: #7e2ee9;        /* the accent: buttons, progress, the current step, focus (5.7:1 on cream) */
+  --palette-sun-deep: #6519c9;   /* accent text (7.7:1 on cream, 6.7:1 on sun-wash) */
+  --palette-sun-wash: #eee3ff;
+  --palette-leaf: #127a45;       /* success text and marks (5.0:1 on cream, 4.8:1 on leaf-wash) */
+  --palette-leaf-wash: #dcf8e3;
+  --palette-amber: #8a5300;
+  --palette-amber-wash: #fbecd0;
+  --palette-amber-edge: #e2b86a;
+  --palette-danger: #b3261e;
+  --palette-danger-hover: #962019;
+  --palette-danger-wash: #f9dedb;
+  --palette-danger-edge: #eba49d;
+
+  /* Dark primitives: the same roles at night. Each surface is lighter than the one behind it. */
+  --palette-night-900: #001033;  /* cream at night: the page, sheets and dialogs */
+  --palette-night-850: #071a47;  /* paper at night: quiet panels, nav rail */
+  --palette-night-800: #0c2255;  /* card at night: cards, inputs, menus */
+  --palette-night-700: #142e70;  /* pressed paper */
+  --palette-night-600: #243d84;  /* disabled text */
+  --palette-night-line: #1d3570;
+  --palette-night-edge: #7f8cc0; /* control edges (4.7:1 on a card) */
+  --palette-night-fg: #f5f2ff;
+  --palette-night-muted: #b4bedd;  /* 8.3:1 on a card */
+  --palette-night-subtle: #8794bc; /* 5.1:1 on a card */
+  --palette-sun-light: #dcb7ff;
+  --palette-sun-light-deep: #e8cfff;
+  --palette-sun-night: #2a1d5e;
+  --palette-sun-night-deep: #3a2a78;
+  --palette-leaf-light: #54fa77;
+  --palette-leaf-night: #0b3a3a;
+  --palette-amber-light: #f2c46b;
+  --palette-amber-night: #33240a;
+  --palette-danger-light: #ff8c8c;
+  --palette-danger-light-deep: #ffb0b0;
+  --palette-danger-night: #3d1433;
+
+  /* Illustration colours (the landscape art from the Angular app). */
+  --palette-illo-sun: #ff5dd8;
+  --palette-illo-orange: #b627c6;
+  --palette-illo-bark: #002b80;
+  --palette-illo-blush: #dcb7ff;
+  --palette-illo-cloud: #a4dfff;
+  --palette-illo-pine: #7e2ee9;
+  --palette-illo-meadow: #54fa77;
+  --palette-illo-trail: #e6dacb;
+  --palette-illo-lime: #e3ffab;
+
+  /* ---------- Primitives: typography ----------------------------------- */
+  --font-family-brand: "Fredoka", ui-rounded, "SF Pro Rounded", "Nunito", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-family-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-family-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --font-size-2xs: 0.6875rem; /* 11px  tabs on pages using the sidebar */
+  --font-size-xs: 0.75rem;    /* 12px  captions */
+  --font-size-tab: 0.8125rem; /* 13px  bottom tabs with the new header (L2-082) */
+  --font-size-sm: 0.875rem;   /* 14px  secondary text */
+  --font-size-compact: 0.9375rem; /* 15px supporting copy and button labels */
+  --font-size-md: 1rem;       /* 16px  body */
+  --font-size-title-sm: 1.0625rem; /* 17px titles in a list of cards, such as the days on Ahead */
+  --font-size-lg: 1.125rem;   /* 18px  lead */
+  --font-size-xl: 1.25rem;    /* 20px  sheet titles */
+  --font-size-2xl: 1.5rem;    /* 24px  pick titles */
+  --font-size-3xl: 2rem;      /* 32px  page titles on phones */
+  --font-size-4xl: 2.5rem;    /* 40px  setup questions from MD, welcome */
+  --font-size-5xl: 2.875rem;  /* 46px  film titles on desktop */
+  --font-size-6xl: 3.25rem;   /* 52px  welcome title, LG */
+  --font-size-7xl: 4rem;      /* 64px  welcome title, XL */
+  --font-size-landing-event: 1.375rem;   /* 22px featured event title on phones */
+  --font-size-landing-event-md: 1.75rem; /* 28px featured event title from MD */
+  --font-size-landing-title: 1.875rem; /* 30px resume welcome title on phones */
+  --font-size-landing-title-md: 2.75rem; /* 44px resume welcome title from MD, setup questions from XL */
+  --font-size-page-md: 2.625rem; /* 42px page titles from MD: Ahead, Plans, Household, Personalisation */
+  --font-size-question-sm: 1.75rem; /* 28px setup questions on phones, 32px from SM */
+  --font-size-auth-title: 2.125rem; /* 34px sign-in heading on phones (L2-166) */
+  --font-size-wordmark: 1.625rem;
+  --font-size-wordmark-lg: 1.875rem;
+  --font-size-wordmark-xl: 2.125rem;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.08;
+  --line-height-snug: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.65;
+
+  --letter-spacing-brand: -0.03em; /* wordmark */
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-display: -0.015em; /* welcome title */
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.04em;
+
+  /* ---------- Semantic: colour (light) --------------------------------- */
+  --color-bg-canvas: var(--palette-cream);
+  --color-bg-surface: var(--palette-card);
+  --color-bg-surface-raised: var(--palette-cream);   /* sheets and dialogs sit on cream, as designed */
+  --color-bg-surface-sunken: var(--palette-paper);
+  --color-bg-subtle: var(--palette-paper);
+  --color-bg-subtle-hover: var(--palette-paper-deep);
+  --color-bg-inverse: var(--palette-ink);
+  --color-bg-backdrop: rgb(0 16 51 / 0.45);
+  --color-bg-rail: rgb(239 235 252 / 0.5);        /* tablet and desktop side rail */
+  --color-bg-rail-hover: rgb(255 255 255 / 0.6);  /* hovered rail link */
+  --color-bg-row-hover: rgb(239 235 252 / 0.6);   /* hovered answer row */
+  --color-bg-bar: rgb(248 246 255 / 0.95);        /* bottom tab bar */
+
+  --color-fg-default: var(--palette-ink);
+  --color-fg-muted: var(--palette-ink-soft);
+  --color-fg-subtle: var(--palette-ink-subtle);
+  --color-fg-disabled: var(--palette-ink-faint);
+  --color-fg-inverse: var(--palette-cream);
+  --color-fg-link: var(--palette-ink);
+  --color-fg-link-hover: var(--palette-sun-deep);
+
+  --color-border-default: var(--palette-line);
+  --color-border-strong: var(--palette-ink-edge);
+  --color-border-control: var(--palette-line);
+  --color-border-inverse: var(--palette-ink-soft);
+
+  --color-accent: var(--palette-ink);                /* primary actions and selected choices are ink */
+  --color-accent-hover: var(--palette-ink-hover);
+  --color-accent-active: var(--palette-ink-active);
+  --color-accent-subtle: var(--palette-sun-wash);
+  --color-accent-subtle-hover: var(--palette-paper-deep);
+  --color-fg-on-accent: var(--palette-cream);
+  --color-fg-accent: var(--palette-sun-deep);        /* "More…", slider, accent text */
+
+  --color-brand-dot: var(--palette-illo-sun);        /* decoration: the hot pink dot in the logo and the score marks */
+  --color-brand-ring: var(--palette-ink);            /* the ring of the mark */
+  --color-fg-on-brand: var(--palette-white);         /* text on violet (6.1:1) */
+  --color-brand-accent: var(--palette-sun);          /* violet accent CTA button (Find events) */
+  --color-brand-accent-hover: var(--palette-sun-deep);
+  --color-fg-on-brand-accent: var(--palette-white);
+
+  --color-focus-ring: var(--palette-sun);
+  --color-focus-ring-offset: var(--palette-cream);
+
+  --color-info-bg: var(--palette-paper);
+  --color-info-fg: var(--palette-ink);
+  --color-info-border: var(--palette-line);
+  --color-info-icon: var(--palette-ink-soft);
+  --color-info-solid: var(--palette-ink);
+
+  --color-success-bg: var(--palette-leaf-wash);
+  --color-success-fg: var(--palette-leaf);
+  --color-success-border: var(--palette-leaf);
+  --color-success-icon: var(--palette-leaf);
+  --color-success-solid: var(--palette-leaf);
+
+  --color-warning-bg: var(--palette-amber-wash);
+  --color-warning-fg: var(--palette-amber);
+  --color-warning-border: var(--palette-amber-edge);
+  --color-warning-icon: var(--palette-amber);
+  --color-warning-solid: var(--palette-amber);
+
+  --color-danger-bg: var(--palette-danger-wash);
+  --color-danger-fg: var(--palette-danger);
+  --color-danger-border: var(--palette-danger-edge);
+  --color-danger-border-control: var(--palette-danger-edge);
+  --color-danger-icon: var(--palette-danger);
+  --color-danger-solid: var(--palette-danger);
+  --color-danger-solid-hover: var(--palette-danger-hover);
+  --color-fg-on-danger: var(--palette-cream);
+
+  /* Toasts are ink on every theme's opposite; their accents need their own pair. */
+  --color-toast-action: var(--palette-sun-wash);
+  --color-toast-success-icon: var(--palette-leaf-light);
+  --color-toast-warning-icon: var(--palette-amber-light);
+  --color-toast-danger-icon: var(--palette-danger-light);
+
+  --color-illo-sun: var(--palette-illo-sun);
+  --color-illo-orange: var(--palette-illo-orange);
+  --color-illo-bark: var(--palette-illo-bark);
+  --color-illo-blush: var(--palette-illo-blush);
+  --color-illo-cloud: var(--palette-illo-cloud);
+  --color-illo-pine: var(--palette-illo-pine);
+  --color-illo-meadow: var(--palette-illo-meadow);
+  --color-illo-trail: var(--palette-illo-trail);
+  --color-illo-lime: var(--palette-illo-lime);
+  --color-illo-reach: var(--palette-illo-cloud);      /* how far a family travels */
+  --color-illo-reach-edge: var(--palette-illo-orange);
+  --color-illo-ink: var(--palette-ink);
+  --color-illo-sky-1: var(--palette-sun-wash);
+  --color-illo-sky-2: var(--palette-leaf-wash);
+  --color-illo-sky-3: var(--palette-paper);
+
+  /* ---------- Semantic: typography roles ------------------------------- */
+  --text-display: var(--font-weight-semibold) var(--font-size-4xl) / 1.05 var(--font-family-brand);
+  --text-h1: var(--font-weight-semibold) var(--font-size-3xl) / var(--line-height-tight) var(--font-family-brand);
+  --text-h2: var(--font-weight-semibold) var(--font-size-2xl) / var(--line-height-snug) var(--font-family-brand);
+  --text-h3: var(--font-weight-semibold) var(--font-size-xl) / var(--line-height-snug) var(--font-family-brand);
+  --text-h4: var(--font-weight-semibold) var(--font-size-lg) / var(--line-height-snug) var(--font-family-brand);
+  --text-question: var(--font-weight-semibold) var(--font-size-question-sm) / 1.1 var(--font-family-brand);
+  --text-body-lg: var(--font-weight-regular) var(--font-size-lg) / var(--line-height-relaxed) var(--font-family-sans);
+  --text-body: var(--font-weight-regular) var(--font-size-md) / var(--line-height-normal) var(--font-family-sans);
+  --text-body-sm: var(--font-weight-regular) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans);
+  --text-caption: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+  --text-label: var(--font-weight-medium) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans);
+  --text-button: var(--font-weight-semibold) var(--font-size-compact) / 1 var(--font-family-sans);
+  --text-body-compact: var(--font-weight-regular) var(--font-size-compact) / var(--line-height-relaxed) var(--font-family-sans);
+  --text-overline: var(--font-weight-semibold) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+  --text-code: var(--font-weight-regular) var(--font-size-sm) / var(--line-height-normal) var(--font-family-mono);
+
+  /* ---------- Semantic: spacing (4px base) ----------------------------- */
+  --space-0: 0;
+  --space-0-5: 0.125rem;
+  --space-1: 0.25rem;
+  --space-1-5: 0.375rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-9: 2.25rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-14: 3.5rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* ---------- Semantic: layout ----------------------------------------- */
+  /* Viewport classes from docs/specs/L2.md: XS < 576, SM ≥ 576, MD ≥ 768, LG ≥ 992, XL ≥ 1200. */
+  --layout-breakpoint-sm: 36rem;
+  --layout-breakpoint-md: 48rem;
+  --layout-breakpoint-lg: 62rem;
+  --layout-breakpoint-xl: 75rem;
+
+  --layout-columns: 4;
+  --layout-gutter: var(--space-4);
+  --layout-margin: var(--space-5);
+  --layout-container-max: 85rem;
+  --layout-content-max: 44rem;      /* app pages: one readable column */
+  --layout-content-wide: 72rem;     /* Today and Ahead with a side column */
+  --layout-question-max: 55rem;     /* 880px setup's question and answers */
+  --layout-measure: 36rem;
+  --layout-sidebar-width: 14rem;
+  --layout-onboard-aside: 38%;
+  --layout-onboard-aside-max: 32.5rem; /* 520px */
+  --layout-topbar-height: 3.5rem;
+  --layout-bottom-nav-height: 4.25rem;
+  --layout-toast-offset-xs: 6rem;   /* messages sit 96px above the bottom on phones */
+  --layout-toast-offset-md: 2rem;
+  --layout-toast-max: 28rem;        /* 448px */
+  --layout-narrow: 24rem;           /* narrow field, small dialog */
+  --layout-dialog-max: 28rem;
+  --layout-drawer: 32.5rem;         /* one item beside its list */
+  --layout-dialog-lg: 48rem;
+  --layout-nav-max: 28rem;          /* bottom tabs */
+  --layout-nav-item: 5rem;
+  --layout-welcome-max: 32rem;
+  --layout-welcome-wide: 36rem;
+  --layout-landing-max: 80rem;      /* 1280px landing content container */
+  --layout-landing-action: 12.5rem; /* 200px landing primary button from MD */
+  --layout-auth: 26.25rem;          /* 420px sign-up and sign-in column */
+  --layout-auth-aside: 45rem;       /* 720px most the sign-in pick aside takes from LG */
+  --layout-card-max: 26rem;
+  --layout-popover-max: 20rem;
+  --layout-action-min: 13.75rem;    /* onboarding primary button */
+  --layout-col-age: 7.5rem;
+  --layout-col-day: 6rem;
+  --layout-col-date: 4.5rem;
+  --layout-col-confidence: 6.5rem;
+  --layout-sidebar-width-xl: 16rem;
+  --layout-region-main: 8;          /* main region of the 12-column app grid from LG */
+  --layout-region-side: 4;          /* side region beside it */
+  /* Space rules (issue #23). Checked with playwright-cli, not applied by CSS. */
+  --layout-gutter-max-share: 20%;   /* from LG: widest blank side gutter, as a share of the viewport */
+  --layout-content-min-share: 60%;  /* from LG: narrowest content (panel plus pane), as a share of the viewport */
+
+  /* ---------- Semantic: shape ------------------------------------------ */
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;   /* inputs, day buttons (rounded-xl) */
+  --radius-lg: 1rem;      /* option cards, wells (rounded-2xl) */
+  --radius-xl: 1.5rem;    /* cards, art, sheets (rounded-3xl) */
+  --radius-2xl: 1.75rem;  /* 28px landing featured photo */
+  --radius-full: 9999px;  /* buttons, chips */
+
+  --border-width-hairline: 1px;
+  --border-width-thick: 2px;
+  --border-width-dashed: 1.5px;
+  --border-width-accent: 4px;      /* alert and error-summary edge */
+
+  /* ---------- Semantic: elevation -------------------------------------- */
+  --shadow-color: 0 43 128;
+  --shadow-1: 0 1px 2px rgb(var(--shadow-color) / 0.12);
+  --shadow-2: 0 2px 6px rgb(var(--shadow-color) / 0.1), 0 1px 2px rgb(var(--shadow-color) / 0.06);
+  --shadow-3: 0 8px 24px rgb(var(--shadow-color) / 0.18);
+  --shadow-4: 0 20px 48px rgb(var(--shadow-color) / 0.22), 0 4px 12px rgb(var(--shadow-color) / 0.1);
+  --shadow-focus: 0 0 0 2px var(--color-focus-ring-offset), 0 0 0 4px var(--color-focus-ring);
+
+  /* ---------- Semantic: motion ----------------------------------------- */
+  --duration-instant: 0ms;
+  --duration-fast: 150ms;      /* hover, colour, press */
+  --duration-reach: 200ms;    /* travel radius */
+  --duration-base: 220ms;      /* toasts, menus, panels */
+  --duration-slow: 260ms;      /* sheets and dialogs */
+  --duration-deliberate: 300ms;/* progress bar width */
+  --duration-spin: 800ms;      /* one spinner turn */
+  --duration-shimmer: 1400ms;  /* skeleton and indeterminate loop */
+  --duration-pulse: 1600ms;    /* live dot */
+  --ease-standard: cubic-bezier(0.23, 1, 0.32, 1); /* the design's ease-out-strong */
+  --ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --press-scale: 0.98;
+
+  /* ---------- Semantic: z-order ---------------------------------------- */
+  --z-base: 0;
+  --z-raised: 1;
+  --z-sticky: 100;
+  --z-dropdown: 1000;
+  --z-overlay: 1200;
+  --z-modal: 1300;
+  --z-popover: 1400;
+  --z-toast: 1500;
+  --z-tooltip: 1600;
+
+  /* ---------- Semantic: interaction ------------------------------------ */
+  --target-min: 1.5rem;
+  --size-mark: 1.75rem;            /* brand mark */
+  --size-mark-lg: 2.75rem;         /* quiet-day mark */
+  --size-meter-mid: 0.5625rem;     /* middle confidence bar */
+  --size-switch-width: 2.75rem;
+  --size-progress: 0.375rem;       /* onboarding progress bar */
+  --size-avatar-top: 2.125rem;     /* 34px account avatar in the phone top bar */
+  --size-avatar-rail: 2.25rem;     /* 36px account avatar in the sidebar entry */
+  --size-avatar-profile: 4.5rem;   /* 72px account avatar on My Account */
+  --icon-size-xs: 0.875rem;
+  --target-comfortable: 2.75rem;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --control-height-sm: 2.75rem;  /* 44px  segmented tabs, icon buttons (L2-089) */
+  --control-height-md: 2.75rem;  /* 44px  chips, small buttons (L2-089) */
+  --control-height-lg: 3rem;     /* 48px  buttons and inputs */
+  --control-height-xl: 3.5rem;   /* 56px  option cards */
+  --icon-size-sm: 1rem;
+  --icon-size-md: 1.25rem;
+  --icon-size-nav: 1.375rem;
+  --art-ratio: 16 / 10;
+  --thumb-size: 5rem;
+  --thumb-size-sm: 4rem;
+  --carousel-card: 9.25rem;          /* 148px  standard event card */
+  --carousel-card-sm: 10.75rem;      /* 172px  standard card from SM */
+  --carousel-card-wide: 15.5rem;     /* 248px  wide event card */
+  --carousel-card-wide-sm: 17.5rem;  /* 280px  wide card from SM */
+  --carousel-card-similar: 15rem;    /* 240px  card of You may also like */
+  --carousel-card-similar-sm: 16.25rem;  /* 260px  the same from SM */
+  --carousel-card-end: 7.5rem;       /* 120px  the "See all" card */
+  --carousel-ratio: 4 / 3;           /* standard card image; wide cards use --art-ratio */
+
+  color-scheme: light;
+}
+
+@media (min-width: 36rem) {
+  :root {
+    --text-question: var(--font-weight-semibold) var(--font-size-3xl) / 1.1 var(--font-family-brand);
+  }
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --layout-columns: 8;
+    --layout-gutter: var(--space-6);
+    --layout-margin: var(--space-10);
+    --text-question: var(--font-weight-semibold) var(--font-size-4xl) / 1.1 var(--font-family-brand);
+  }
+}
+
+@media (min-width: 62rem) {
+  :root {
+    --layout-columns: 12;
+    --layout-gutter: var(--space-8);
+    --layout-margin: var(--space-14);
+  }
+}
+
+@media (min-width: 75rem) {
+  :root {
+    --text-question: var(--font-weight-semibold) var(--font-size-landing-title-md) / 1.1 var(--font-family-brand);
+  }
+}
+
+/* ---------- Dark theme ----------------------------------------------------- */
+[data-theme="dark"] {
+  --color-bg-canvas: var(--palette-night-900);
+  --color-bg-surface: var(--palette-night-800);
+  --color-bg-surface-raised: var(--palette-night-900);
+  --color-bg-surface-sunken: var(--palette-night-850);
+  --color-bg-subtle: var(--palette-night-850);
+  --color-bg-subtle-hover: var(--palette-night-700);
+  --color-bg-inverse: var(--palette-night-fg);
+  --color-bg-backdrop: rgb(0 6 22 / 0.66);
+  --color-bg-rail: rgb(7 26 71 / 0.5);
+  --color-bg-rail-hover: rgb(12 34 85 / 0.6);
+  --color-bg-row-hover: rgb(7 26 71 / 0.6);
+  --color-bg-bar: rgb(0 16 51 / 0.95);
+
+  --color-fg-default: var(--palette-night-fg);
+  --color-fg-muted: var(--palette-night-muted);
+  --color-fg-subtle: var(--palette-night-subtle);
+  --color-fg-disabled: var(--palette-night-600);
+  --color-fg-inverse: var(--palette-night-900);
+  --color-fg-link: var(--palette-night-fg);
+  --color-fg-link-hover: var(--palette-sun-light-deep);
+
+  --color-border-default: var(--palette-night-line);
+  --color-border-strong: var(--palette-night-edge);
+  --color-border-control: var(--palette-night-edge);
+  --color-border-inverse: var(--palette-ink-edge);
+
+  --color-accent: var(--palette-night-fg);
+  --color-accent-hover: var(--palette-sun-light);
+  --color-accent-active: var(--palette-sun-light-deep);
+  --color-accent-subtle: var(--palette-sun-night);
+  --color-accent-subtle-hover: var(--palette-sun-night-deep);
+  --color-fg-on-accent: var(--palette-night-900);
+  --color-fg-accent: var(--palette-sun-light-deep);
+
+  --color-brand-dot: var(--palette-illo-sun);
+  --color-brand-ring: var(--palette-night-fg);
+  --color-fg-on-brand: var(--palette-white);
+  --color-brand-accent: var(--palette-sun-light);
+  --color-brand-accent-hover: var(--palette-sun-light-deep);
+  --color-fg-on-brand-accent: var(--palette-night-900);
+
+  --color-focus-ring: var(--palette-sun-light);
+  --color-focus-ring-offset: var(--palette-night-900);
+
+  --color-info-bg: var(--palette-night-850);
+  --color-info-fg: var(--palette-night-fg);
+  --color-info-border: var(--palette-night-line);
+  --color-info-icon: var(--palette-night-muted);
+  --color-info-solid: var(--palette-night-fg);
+
+  --color-success-bg: var(--palette-leaf-night);
+  --color-success-fg: var(--palette-leaf-light);
+  --color-success-border: var(--palette-leaf-light);
+  --color-success-icon: var(--palette-leaf-light);
+  --color-success-solid: var(--palette-leaf-light);
+
+  --color-warning-bg: var(--palette-amber-night);
+  --color-warning-fg: var(--palette-amber-light);
+  --color-warning-border: var(--palette-amber);
+  --color-warning-icon: var(--palette-amber-light);
+  --color-warning-solid: var(--palette-amber-light);
+
+  --color-danger-bg: var(--palette-danger-night);
+  --color-danger-fg: var(--palette-danger-light);
+  --color-danger-border: var(--palette-danger);
+  --color-danger-border-control: var(--palette-danger-light);
+  --color-danger-icon: var(--palette-danger-light);
+  --color-danger-solid: var(--palette-danger-light);
+  --color-danger-solid-hover: var(--palette-danger-light-deep);
+  --color-fg-on-danger: var(--palette-night-900);
+
+  --color-toast-action: var(--palette-sun-deep);
+  --color-toast-success-icon: var(--palette-leaf);
+  --color-toast-warning-icon: var(--palette-amber);
+  --color-toast-danger-icon: var(--palette-danger);
+
+  --color-illo-cloud: var(--palette-night-edge);
+  --color-illo-reach: var(--palette-illo-cloud);
+  --color-illo-reach-edge: var(--palette-illo-orange);
+  --color-illo-ink: var(--palette-night-fg);
+  --color-illo-sky-1: var(--palette-night-800);
+  --color-illo-sky-2: var(--palette-leaf-night);
+  --color-illo-sky-3: var(--palette-night-850);
+
+  --shadow-color: 0 0 0;
+  --shadow-1: 0 1px 2px rgb(var(--shadow-color) / 0.4);
+  --shadow-2: 0 2px 6px rgb(var(--shadow-color) / 0.45), 0 1px 2px rgb(var(--shadow-color) / 0.3);
+  --shadow-3: 0 8px 24px rgb(var(--shadow-color) / 0.5);
+  --shadow-4: 0 20px 48px rgb(var(--shadow-color) / 0.6), 0 4px 12px rgb(var(--shadow-color) / 0.4);
+
+  color-scheme: dark;
+}
+
+/* Follow the OS preference unless the page has explicitly chosen light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg-canvas: var(--palette-night-900);
+    --color-bg-surface: var(--palette-night-800);
+    --color-bg-surface-raised: var(--palette-night-900);
+    --color-bg-surface-sunken: var(--palette-night-850);
+    --color-bg-subtle: var(--palette-night-850);
+    --color-bg-subtle-hover: var(--palette-night-700);
+    --color-bg-inverse: var(--palette-night-fg);
+    --color-bg-backdrop: rgb(0 6 22 / 0.66);
+    --color-bg-rail: rgb(7 26 71 / 0.5);
+    --color-bg-rail-hover: rgb(12 34 85 / 0.6);
+    --color-bg-row-hover: rgb(7 26 71 / 0.6);
+    --color-bg-bar: rgb(0 16 51 / 0.95);
+
+    --color-fg-default: var(--palette-night-fg);
+    --color-fg-muted: var(--palette-night-muted);
+    --color-fg-subtle: var(--palette-night-subtle);
+    --color-fg-disabled: var(--palette-night-600);
+    --color-fg-inverse: var(--palette-night-900);
+    --color-fg-link: var(--palette-night-fg);
+    --color-fg-link-hover: var(--palette-sun-light-deep);
+
+    --color-border-default: var(--palette-night-line);
+    --color-border-strong: var(--palette-night-edge);
+    --color-border-control: var(--palette-night-edge);
+    --color-border-inverse: var(--palette-ink-edge);
+
+    --color-accent: var(--palette-night-fg);
+    --color-accent-hover: var(--palette-sun-light);
+    --color-accent-active: var(--palette-sun-light-deep);
+    --color-accent-subtle: var(--palette-sun-night);
+    --color-accent-subtle-hover: var(--palette-sun-night-deep);
+    --color-fg-on-accent: var(--palette-night-900);
+    --color-fg-accent: var(--palette-sun-light-deep);
+
+    --color-brand-dot: var(--palette-illo-sun);
+    --color-brand-ring: var(--palette-night-fg);
+    --color-fg-on-brand: var(--palette-white);
+    --color-brand-accent: var(--palette-sun-light);
+    --color-brand-accent-hover: var(--palette-sun-light-deep);
+    --color-fg-on-brand-accent: var(--palette-night-900);
+
+    --color-focus-ring: var(--palette-sun-light);
+    --color-focus-ring-offset: var(--palette-night-900);
+
+    --color-info-bg: var(--palette-night-850);
+    --color-info-fg: var(--palette-night-fg);
+    --color-info-border: var(--palette-night-line);
+    --color-info-icon: var(--palette-night-muted);
+    --color-info-solid: var(--palette-night-fg);
+
+    --color-success-bg: var(--palette-leaf-night);
+    --color-success-fg: var(--palette-leaf-light);
+    --color-success-border: var(--palette-leaf-light);
+    --color-success-icon: var(--palette-leaf-light);
+    --color-success-solid: var(--palette-leaf-light);
+
+    --color-warning-bg: var(--palette-amber-night);
+    --color-warning-fg: var(--palette-amber-light);
+    --color-warning-border: var(--palette-amber);
+    --color-warning-icon: var(--palette-amber-light);
+    --color-warning-solid: var(--palette-amber-light);
+
+    --color-danger-bg: var(--palette-danger-night);
+    --color-danger-fg: var(--palette-danger-light);
+    --color-danger-border: var(--palette-danger);
+    --color-danger-border-control: var(--palette-danger-light);
+    --color-danger-icon: var(--palette-danger-light);
+    --color-danger-solid: var(--palette-danger-light);
+    --color-danger-solid-hover: var(--palette-danger-light-deep);
+    --color-fg-on-danger: var(--palette-night-900);
+
+    --color-toast-action: var(--palette-sun-deep);
+    --color-toast-success-icon: var(--palette-leaf);
+    --color-toast-warning-icon: var(--palette-amber);
+    --color-toast-danger-icon: var(--palette-danger);
+
+    --color-illo-cloud: var(--palette-night-edge);
+    --color-illo-reach: var(--palette-illo-cloud);
+    --color-illo-reach-edge: var(--palette-illo-orange);
+    --color-illo-ink: var(--palette-night-fg);
+    --color-illo-sky-1: var(--palette-night-800);
+    --color-illo-sky-2: var(--palette-leaf-night);
+    --color-illo-sky-3: var(--palette-night-850);
+
+    --shadow-color: 0 0 0;
+    --shadow-1: 0 1px 2px rgb(var(--shadow-color) / 0.4);
+    --shadow-2: 0 2px 6px rgb(var(--shadow-color) / 0.45), 0 1px 2px rgb(var(--shadow-color) / 0.3);
+    --shadow-3: 0 8px 24px rgb(var(--shadow-color) / 0.5);
+    --shadow-4: 0 20px 48px rgb(var(--shadow-color) / 0.6), 0 4px 12px rgb(var(--shadow-color) / 0.4);
+
+    color-scheme: dark;
+  }
+}
+
+/* ---------- Preference overrides ------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0.01ms;
+    --duration-reach: 0ms;
+    --duration-base: 0.01ms;
+    --duration-slow: 0.01ms;
+    --duration-deliberate: 0.01ms;
+    --press-scale: 1;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-border-default: var(--color-border-strong);
+    --color-border-control: var(--color-border-strong);
+    --color-fg-muted: var(--color-fg-default);
+    --color-fg-subtle: var(--color-fg-muted);
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --color-focus-ring: Highlight;
+    --color-border-default: CanvasText;
+    --color-border-strong: CanvasText;
+    --color-border-control: CanvasText;
+  }
+}

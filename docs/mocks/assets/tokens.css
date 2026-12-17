@@ -1,0 +1,2 @@
+/* Gallery entry point: check_mocks.py links assets/tokens.css. The tokens are Oggio's, vendored in base/. */
+@import url("base/tokens.css");

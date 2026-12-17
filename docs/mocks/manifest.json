@@ -1,0 +1,560 @@
+{
+  "project": "Fonti",
+  "required_states": {
+    "page": [
+      "default",
+      "loading",
+      "empty",
+      "error"
+    ],
+    "dialog": [
+      "default",
+      "busy",
+      "invalid"
+    ],
+    "notification": [
+      "info",
+      "success",
+      "warning",
+      "danger"
+    ]
+  },
+  "screens": [
+    {
+      "id": "dashboard",
+      "kind": "page",
+      "title": "Dashboard",
+      "route": "/",
+      "requirements": [
+        "L2-053",
+        "L2-045",
+        "L2-057",
+        "L2-058",
+        "L2-059"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "partial"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "sources",
+      "kind": "page",
+      "title": "Sources",
+      "route": "/sources",
+      "requirements": [
+        "L2-008",
+        "L2-055",
+        "L2-009",
+        "L2-035",
+        "L2-058"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "no-results",
+        "review",
+        "attention",
+        "long",
+        "edge"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "jobs",
+      "kind": "page",
+      "title": "Jobs",
+      "route": "/jobs",
+      "requirements": [
+        "L2-054",
+        "L2-016",
+        "L2-036",
+        "L2-058"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "no-results",
+        "running",
+        "long"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "run",
+      "kind": "page",
+      "title": "Run",
+      "route": "/jobs/run_4821",
+      "requirements": [
+        "L2-054",
+        "L2-020",
+        "L2-036",
+        "L2-049",
+        "L2-050",
+        "L2-034",
+        "L2-035"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "error",
+        "running",
+        "failed",
+        "cancelled",
+        "nothing-new",
+        "long"
+      ],
+      "not_applicable": {
+        "empty": "A run always has a record; a run that wrote nothing is the nothing-new state."
+      }
+    },
+    {
+      "id": "campaigns",
+      "kind": "page",
+      "title": "Campaigns",
+      "route": "/campaigns",
+      "requirements": [
+        "L2-044",
+        "L2-045",
+        "L2-056"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "campaign",
+      "kind": "page",
+      "title": "Campaign",
+      "route": "/campaigns/cmp_0003",
+      "requirements": [
+        "L2-044",
+        "L2-045",
+        "L2-046",
+        "L2-047",
+        "L2-056"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "error",
+        "starting",
+        "waiting",
+        "stopped",
+        "complete"
+      ],
+      "not_applicable": {
+        "empty": "A campaign has a plan from its first second; just started is the starting state."
+      }
+    },
+    {
+      "id": "profiles",
+      "kind": "page",
+      "title": "Profiles",
+      "route": "/profiles",
+      "requirements": [
+        "L2-038"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "profile",
+      "kind": "page",
+      "title": "Profile",
+      "route": "/profiles/gta-pregnancy-early-years",
+      "requirements": [
+        "L2-038",
+        "L2-039",
+        "L2-040",
+        "L2-041",
+        "L2-042",
+        "L2-043",
+        "L2-048"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "error",
+        "invalid",
+        "submitting",
+        "success"
+      ],
+      "not_applicable": {
+        "empty": "A profile file always has its fields; a broken one is the invalid state."
+      }
+    },
+    {
+      "id": "settings",
+      "kind": "page",
+      "title": "Settings",
+      "route": "/settings",
+      "requirements": [
+        "L2-024",
+        "L2-046",
+        "L2-027",
+        "L2-031",
+        "L2-051"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "error",
+        "first-run",
+        "invalid",
+        "submitting",
+        "success"
+      ],
+      "not_applicable": {
+        "empty": "Settings always have values; before a contact is set is the first-run state."
+      }
+    },
+    {
+      "id": "sign-in",
+      "kind": "page",
+      "title": "Sign in",
+      "route": "/sign-in",
+      "requirements": [
+        "L2-051",
+        "L2-052"
+      ],
+      "states": [
+        "default",
+        "used",
+        "missing",
+        "error"
+      ],
+      "not_applicable": {
+        "loading": "The default state is the exchange in progress.",
+        "empty": "There is no collection on this page."
+      }
+    },
+    {
+      "id": "forbidden",
+      "kind": "page",
+      "title": "Wrong address",
+      "route": "(any host other than 127.0.0.1, localhost or [::1])",
+      "requirements": [
+        "L2-052"
+      ],
+      "states": [
+        "default"
+      ],
+      "not_applicable": {
+        "loading": "Served at once by the server.",
+        "empty": "No collection.",
+        "error": "This page is itself the error."
+      }
+    },
+    {
+      "id": "not-found",
+      "kind": "page",
+      "title": "Page not found",
+      "route": "/*",
+      "requirements": [
+        "L2-057"
+      ],
+      "states": [
+        "default"
+      ],
+      "not_applicable": {
+        "loading": "Served at once by the server.",
+        "empty": "No collection.",
+        "error": "This page is itself the error."
+      }
+    },
+    {
+      "id": "server-error",
+      "kind": "page",
+      "title": "Something went wrong",
+      "route": "(any route)",
+      "requirements": [
+        "L2-036"
+      ],
+      "states": [
+        "default"
+      ],
+      "not_applicable": {
+        "loading": "Served at once by the server.",
+        "empty": "No collection.",
+        "error": "This page is itself the error."
+      }
+    },
+    {
+      "id": "source-drawer",
+      "kind": "dialog",
+      "title": "One source",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-055",
+        "L2-002",
+        "L2-035",
+        "L2-014",
+        "L2-013"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "proposed",
+        "attention",
+        "no-adapter",
+        "rejected",
+        "retired",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "The drawer has no inputs; its actions open their own dialogs."
+      }
+    },
+    {
+      "id": "approve-source",
+      "kind": "dialog",
+      "title": "Approve source",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-009",
+        "L2-010",
+        "L2-025"
+      ],
+      "states": [
+        "default",
+        "invalid",
+        "busy",
+        "failed",
+        "forbids"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "reject-source",
+      "kind": "dialog",
+      "title": "Reject source",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-009"
+      ],
+      "states": [
+        "default",
+        "invalid",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "retire-source",
+      "kind": "dialog",
+      "title": "Retire source",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-009"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "A confirmation with no inputs."
+      }
+    },
+    {
+      "id": "generate-adapter",
+      "kind": "dialog",
+      "title": "Generate adapter",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-013",
+        "L2-014",
+        "L2-030"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "failed",
+        "success"
+      ],
+      "not_applicable": {
+        "invalid": "No inputs."
+      }
+    },
+    {
+      "id": "schedule-source",
+      "kind": "dialog",
+      "title": "Schedule source",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-018"
+      ],
+      "states": [
+        "default",
+        "invalid",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "run-due",
+      "kind": "dialog",
+      "title": "Run all due",
+      "opens_from": "jobs",
+      "requirements": [
+        "L2-016",
+        "L2-054"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "A confirmation with no inputs."
+      }
+    },
+    {
+      "id": "cancel-job",
+      "kind": "dialog",
+      "title": "Cancel run",
+      "opens_from": "run",
+      "requirements": [
+        "L2-054",
+        "L2-034"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "A confirmation with no inputs."
+      }
+    },
+    {
+      "id": "start-campaign",
+      "kind": "dialog",
+      "title": "Start a campaign",
+      "opens_from": "campaigns",
+      "requirements": [
+        "L2-044",
+        "L2-056"
+      ],
+      "states": [
+        "default",
+        "invalid",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "stop-campaign",
+      "kind": "dialog",
+      "title": "Stop campaign",
+      "opens_from": "campaign",
+      "requirements": [
+        "L2-044"
+      ],
+      "states": [
+        "default",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "A confirmation with no inputs."
+      }
+    },
+    {
+      "id": "job-toast",
+      "kind": "notification",
+      "title": "Job feedback",
+      "opens_from": "jobs",
+      "requirements": [
+        "L2-054",
+        "L2-057",
+        "L2-016"
+      ],
+      "states": [
+        "info",
+        "success",
+        "warning",
+        "danger",
+        "stacked"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "source-toast",
+      "kind": "notification",
+      "title": "Source feedback",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-009",
+        "L2-035",
+        "L2-018"
+      ],
+      "states": [
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "campaign-toast",
+      "kind": "notification",
+      "title": "Campaign feedback",
+      "opens_from": "campaign",
+      "requirements": [
+        "L2-044",
+        "L2-045",
+        "L2-046"
+      ],
+      "states": [
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "connection-banner",
+      "kind": "notification",
+      "title": "Connection",
+      "opens_from": "dashboard",
+      "requirements": [
+        "L2-057",
+        "L2-051"
+      ],
+      "states": [
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ],
+      "not_applicable": {
+        "stacked": "A banner, not a toast; only one shows at a time."
+      }
+    }
+  ]
+}
