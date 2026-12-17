@@ -27,6 +27,9 @@ public interface ISourceStore
 
     /// <summary>Every topic, by its slug.</summary>
     Task<IReadOnlyList<TopicSummary>> ListTopicsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Every approved source, or those in one topic, in the order they were found.</summary>
+    Task<IReadOnlyList<Source>> ListApprovedAsync(string? topic, CancellationToken cancellationToken);
 }
 
 /// <param name="Source">The source as the catalog has it.</param>

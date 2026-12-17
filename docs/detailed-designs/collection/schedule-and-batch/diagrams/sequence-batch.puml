@@ -6,26 +6,38 @@ skinparam roundcorner 12
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
 actor "Owner" as actor
-box "Backend — Fonti CLI application" #D1FADF
+box "Backend — Fonti CLI and worker" #D1FADF
   participant "RunCommand" as cmd
+  participant "Scheduler" as sched
 end box
-box "Backend — Fonti Application and Worker" #ECFDF3
-  participant "JobQueue" as queue
-  participant "JobDispatcher" as disp
-  participant "JobRunner" as runner
+box "Backend — Fonti Application" #ECFDF3
+  participant "RunBatchHandler" as handler
+  participant "Batch" as batch
+  participant "ScopedJobRunner" as runner
 end box
 box "Backend — Fonti Infrastructure" #FFF4E5
   database "Catalog" as db
 end box
-actor -> cmd : fonti run --topic gta-pregnancy-early-years
-cmd -> db : Approved sources in topic, not Needs attention
-cmd -> queue : Enqueue each with BatchId (L2-016)
-loop until queue is empty
-  disp -> queue : Next job whose host is free
-  disp -> runner : Run (at most 4 at once)
-  runner --> disp : Run result
-  note right of disp : A failure does not stop the batch
+alt fonti run with a topic, or the due sources
+  actor -> cmd : fonti run, topic gta-pregnancy-early-years
+  cmd -> handler : RunBatch(topic or due)
+else fonti serve running
+  sched -> sched : Every minute (L2-018)
+  sched -> handler : RunBatch(Due)
 end
-disp --> cmd : BatchSummary
-cmd --> actor : Table of results, exit 0, 3 or 1
+handler -> db : Approved sources, in the topic or due (L2-016, L2-018)
+handler -> batch : RunAsync(sources, host of each)
+loop each source, up to 4 at once, 1 per host (L2-016)
+  batch -> runner : RunJob(source)
+  runner -> runner : New scope, RunJobHandler
+  runner -> db : Run record; source's last run
+  alt job failed or refused
+    runner --> batch : Failed with the reason; the others go on (L2-016)
+  else succeeded
+    runner --> batch : Succeeded or Nothing new, event count
+  end
+end
+batch --> handler : Outcomes in the sources' order
+handler --> cmd : BatchReport
+cmd --> actor : Summary table; exit 0 all, 3 some, 1 none succeeded (L2-016)
 @enduml

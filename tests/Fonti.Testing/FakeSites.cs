@@ -4,7 +4,10 @@ using Fonti.Application.Runs;
 
 namespace Fonti.Testing;
 
-/// <summary>A polite client for sites that answer from memory. Any other address answers 404. Each request counts for its run.</summary>
+/// <summary>
+/// A polite client for sites that answer from memory. Any other address answers 404. Each request
+/// counts for its run. Set the pages up before the command runs.
+/// </summary>
 public sealed class FakeSites : IPoliteHttpClient
 {
     private readonly Dictionary<string, Func<FetchResult>> pages = [];
@@ -59,8 +62,14 @@ public sealed class FakeSites : IPoliteHttpClient
     {
         cancellationToken.ThrowIfCancellationRequested();
         RunScope.Current?.CountRequest();
-        Visits.Add(request.Url.AbsoluteUri);
-        Requests.Add(request);
+
+        // A batch runs jobs together, so requests can arrive at the same time.
+        lock (pages)
+        {
+            Visits.Add(request.Url.AbsoluteUri);
+            Requests.Add(request);
+        }
+
         OnFetch(request);
         cancellationToken.ThrowIfCancellationRequested();
         if (conditional.TryGetValue(request.Url.AbsoluteUri, out var version)

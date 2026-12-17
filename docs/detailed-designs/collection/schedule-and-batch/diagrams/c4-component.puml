@@ -3,16 +3,21 @@
 LAYOUT_WITH_LEGEND()
 title Components — Schedule and batch jobs
 
-Container_Boundary(b, "Fonti.Worker and Fonti.Application") {
-  Component(sched, "Scheduler", "Hosted service", "Queues due sources every minute")
-  Component(queue, "JobQueue", "Bounded channel", "Queued jobs")
-  Component(disp, "JobDispatcher", "Hosted service", "4 at once, 1 per host")
-  Component(runner, "JobRunner", "Application", "Runs one job")
-  ComponentDb(db, "Catalog", "SQLite", "Intervals and runs")
+Container_Boundary(b, "Fonti backend") {
+  Component(cmd, "RunCommand", "Fonti.Cli", "fonti run with a topic, or the due sources")
+  Component(sched, "Scheduler", "Fonti.Worker", "Every minute, the due sources")
+  Component(handler, "RunBatchHandler", "Application", "Chooses the sources")
+  Component(batch, "Batch", "Application", "4 at once, 1 per host")
+  Component(runner, "ScopedJobRunner", "Application", "One scope per job")
+  Component(job, "RunJobHandler", "Application", "One source's job")
+  ComponentDb(db, "Catalog", "SQLite", "Sources, schedules, runs")
 }
 
-Rel(sched, db, "Due sources")
-Rel(sched, queue, "Enqueue")
-Rel(disp, queue, "Dequeue")
-Rel(disp, runner, "Run")
+Rel(cmd, handler, "RunBatch")
+Rel(sched, handler, "RunBatch(Due)")
+Rel(handler, db, "Approved sources")
+Rel(handler, batch, "Jobs and hosts")
+Rel(batch, runner, "Each job")
+Rel(runner, job, "RunJob")
+Rel(job, db, "Run record, last run")
 @enduml

@@ -125,11 +125,20 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("EveryMinutes")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Fingerprints")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("'{}'");
+
+                    b.Property<long?>("LastRunAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("LastSucceededAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("MaxSize")
                         .HasColumnType("INTEGER");

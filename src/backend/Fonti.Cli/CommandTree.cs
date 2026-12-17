@@ -38,8 +38,7 @@ internal static class CommandTree
             AdapterCommands.Record(context, SourceId()),
             AdapterCommands.Test(context, SourceId())));
         root.Subcommands.Add(RunCommand.Build(context));
-        root.Subcommands.Add(Leaf("schedule", "Run a source on an interval", SourceId(),
-            Opt<string>("--every", "The interval, such as 6h; at least 15m")));
+        root.Subcommands.Add(ScheduleCommand.Build(context, SourceId()));
         root.Subcommands.Add(Leaf("import", "Import an output file or folder into a database",
             Arg("path", "The output file or folder"),
             Opt<string>("--target", "The import target's name")));

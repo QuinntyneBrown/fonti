@@ -202,9 +202,9 @@ fonti run src_0001                 # writes output/<topic>/src_0001/<time>.json 
 fonti run src_0001 --dry-run       # reads as usual, shows the first 3 events, writes nothing
 fonti run src_0001 --limit 100     # stops after 100 events and marks the run truncated
 fonti run src_0001 --full          # reads everything again and writes every event, not only what changed
-fonti run --topic gta-pregnancy-early-years
-fonti schedule src_0001 --every 6h
-fonti run --due
+fonti run --topic gta-pregnancy-early-years   # runs every approved source in the topic, 4 at once and 1 per site
+fonti schedule src_0001 --every 6h  # runs the source every 6 hours while fonti serve runs; --every off stops it
+fonti run --due                     # runs every scheduled source that is due, without the web interface
 
 # Campaigns
 fonti campaign start gta-pregnancy-early-years --for 72h
