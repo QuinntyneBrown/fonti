@@ -16,17 +16,21 @@ enum SourceState {
   Approved
   Rejected
   Retired
-  NeedsAttention
 }
 enum SourceType {
   Rss
   Atom
   JsonApi
-  GraphQl
+  Graphql
   Sitemap
   Csv
   Download
   Html
+}
+enum SourceAccess {
+  Open
+  ApiKey
+  SignIn
 }
 class Source {
   +string Id
@@ -34,17 +38,35 @@ class Source {
   +Uri EntryUrl
   +string CanonicalUrl
   +SourceType Type
-  +string Access
-  +Uri TermsUrl
-  +string RobotsVerdict
-  +string Reason
   +SourceState State
-  +List<SampleItem> Sample
+  +string? Description
+  +string? Reason
+  +SourceAccess Access
+  +Uri? TermsUrl
+  +string? RobotsVerdict
+  +string? RateLimit
+  +Uri? Origin
+  +DateTimeOffset? SampledAt
+  +AddTo(topic: Topic): bool
+}
+class SampleItem {
+  +string Title
+  +DateTimeOffset? Start
+  +string? Venue
+  +string? Url
 }
 class Topic {
   +string Slug
   +string Name
+  +{static} Named(name: string): Topic
 }
+interface ISourceStore {
+  +SaveAsync(found: Source, topic: Topic): Task<SavedSource>
+  +FindAsync(id: string): Task<Source?>
+  +ListAsync(filter: SourceFilter): Task<IReadOnlyList<SourceSummary>>
+  +ListTopicsAsync(): Task<IReadOnlyList<TopicSummary>>
+}
+class CatalogSourceStore
 class DiscoveryAgent {
   +Discover(topic: Topic, budget: DiscoveryBudget): IAsyncEnumerable<CandidateFinding>
 }
@@ -66,7 +88,11 @@ class UrlNormalizer {
 Source "*" o-- "*" Topic : belongs to
 Source --> SourceState
 Source --> SourceType
+Source --> SourceAccess
+Source "1" *-- "0..5" SampleItem : Sample
+Source ..> UrlNormalizer : uses
+CatalogSourceStore ..|> ISourceStore
+ISourceStore ..> Source
 DiscoveryAgent ..> CandidateFinding : yields
 DiscoveryAgent ..> DiscoveryBudget : respects
-DiscoveryAgent ..> UrlNormalizer : uses
 @enduml

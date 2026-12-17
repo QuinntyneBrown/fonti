@@ -31,10 +31,8 @@ internal static class CommandTree
             Arg("topic", "The topic to search for", optional: true),
             Opt<string>("--profile", "The profile whose seed queries guide the search"),
             Opt<int>("--limit", "The most sources to propose")));
-        root.Subcommands.Add(Leaf("sources", "List the sources in the catalog",
-            Opt<string>("--topic", "Only sources in this topic"),
-            Opt<string>("--state", "Only sources in this state")));
-        root.Subcommands.Add(Leaf("source", "Show one source", SourceId()));
+        root.Subcommands.Add(SourcesCommand.Build(context));
+        root.Subcommands.Add(SourceCommand.Build(context, SourceId()));
         root.Subcommands.Add(Leaf("approve", "Approve a proposed source so that it can run", SourceId()));
         root.Subcommands.Add(Leaf("reject", "Reject a proposed source, with a reason", SourceId(),
             Opt<string>("--reason", "Why the source is rejected")));
@@ -59,7 +57,7 @@ internal static class CommandTree
                 Opt<string>("--kind", "sqlite, postgres or sqlserver"),
                 Opt<string>("--path", "The SQLite file"),
                 Opt<string>("--connection-env", "The environment variable holding the connection string"))));
-        root.Subcommands.Add(Leaf("topics", "List the topics with their sources in each state"));
+        root.Subcommands.Add(TopicsCommand.Build(context));
         root.Subcommands.Add(ProfilesCommand.Build(context));
         root.Subcommands.Add(Leaf("profile", "Show one topic profile", Arg("profile-id", "The profile's ID")));
         root.Subcommands.Add(Group("campaign", "Run discovery and collection for a profile unattended",

@@ -63,7 +63,7 @@ public class ProfilesCommandTests
 
     private static Source Source(int number, params Topic[] topics)
     {
-        var source = new Source($"src_{number:0000}", $"Source {number}", new Uri($"https://library.example/{number}"));
+        var source = new Source($"Source {number}", new Uri($"https://library.example/{number}"), SourceType.Rss);
         foreach (var topic in topics)
         {
             source.AddTo(topic);

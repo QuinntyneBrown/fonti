@@ -11,7 +11,7 @@ public sealed class ListProfilesHandler(IProfileStore profiles, ISourceStore sou
     public async Task<IReadOnlyList<ProfileSummary>> HandleAsync(CancellationToken cancellationToken)
     {
         var all = await profiles.ListAsync(cancellationToken);
-        var counts = await sources.CountByTopicAsync(cancellationToken);
-        return [.. all.Select(p => new ProfileSummary(p, counts.GetValueOrDefault(p.Id)))];
+        var topics = await sources.ListTopicsAsync(cancellationToken);
+        return [.. all.Select(p => new ProfileSummary(p, topics.FirstOrDefault(t => t.Topic.Slug == p.Id)?.Total ?? 0))];
     }
 }

@@ -27,7 +27,22 @@ internal static class RunsCommand
         return command;
     }
 
-    private static object View(Run run) => new
+    /// <summary>The runs as a table, with each error under its run.</summary>
+    internal static string Table(IEnumerable<Run> runs) => TextTable.Format(Headings, runs.Select(run => (new[]
+    {
+        run.Id,
+        run.Kind.ToString(),
+        run.SourceId ?? run.Topic ?? "—",
+        run.StartedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+        run.EndedAt is { } ended ? Duration(ended - run.StartedAt) : "—",
+        Words(run.Result),
+        run.Count.ToString(CultureInfo.InvariantCulture),
+        run.Requests.ToString(CultureInfo.InvariantCulture),
+    }, run.Error)));
+
+    internal static string Words(RunResult result) => result == RunResult.NothingNew ? "Nothing new" : result.ToString();
+
+    internal static object View(Run run) => new
     {
         id = run.Id,
         kind = run.Kind.ToString(),
@@ -49,17 +64,7 @@ internal static class RunsCommand
             return filter is { SourceId: null, FailedOnly: false } ? "No runs yet." : "No runs match.";
         }
 
-        return TextTable.Format(Headings, runs.Select(run => (new[]
-        {
-            run.Id,
-            run.Kind.ToString(),
-            run.SourceId ?? run.Topic ?? "—",
-            run.StartedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
-            run.EndedAt is { } ended ? Duration(ended - run.StartedAt) : "—",
-            run.Result == RunResult.NothingNew ? "Nothing new" : run.Result.ToString(),
-            run.Count.ToString(CultureInfo.InvariantCulture),
-            run.Requests.ToString(CultureInfo.InvariantCulture),
-        }, run.Error)));
+        return Table(runs);
     }
 
     /// <summary>Such as "38 s", "1 min 4 s" or "2 h 5 min", as the web interface shows it.</summary>
