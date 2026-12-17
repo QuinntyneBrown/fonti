@@ -1,0 +1,50 @@
+@startuml
+title UML sequence behaviour — Generate an adapter
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "GenerateAdapterDialog" as page
+  participant "SourcesApi" as client
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "SourcesEndpoints" as ep
+end box
+box "Backend — Fonti Agent and Adapters" #ECFDF3
+  participant "AdapterGenerator" as gen
+  participant "AdapterSafetyCheck" as check
+  participant "AdapterTester" as test
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  participant "FixtureRecorder" as rec
+  participant "AdapterRegistry" as reg
+end box
+participant "Language model" as llm
+actor -> page : Generate
+page -> client : generateAdapter(id)
+client -> ep : POST /api/sources/{id}/adapter
+ep -> gen : GenerateAsync(source)
+gen -> rec : Record one live response (L2-014)
+rec --> gen : Fixture with secrets removed (L2-031)
+gen -> llm : Fixture excerpt and adapter contract
+llm --> gen : Adapter code and test
+gen -> check : Check(code) (L2-030)
+alt check fails
+  check --> gen : Refused calls
+  gen --> ep : Not registered
+else check passes
+  gen -> test : Run test offline against fixture (L2-014)
+  alt test fails
+    test --> gen : Expected 11 events, found 9
+    gen --> ep : Not registered (L2-013)
+  else test passes
+    gen -> reg : Register generated adapter
+    gen --> ep : Registered
+  end
+end
+ep --> client : Progress over server-sent events (L2-057)
+client --> page : Show each step and the result
+@enduml

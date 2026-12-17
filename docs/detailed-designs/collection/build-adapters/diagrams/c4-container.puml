@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Build and test adapters
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System_Boundary(fonti, "Fonti") {
+  Container(spa, "Fonti web interface", "Angular 22", "Dashboard, sources, jobs, campaigns, profiles, settings")
+  Container(api, "Fonti.Api", "ASP.NET Core minimal API", "Local API and static host on 127.0.0.1:4590")
+  Container(cli, "fonti CLI", "Fonti.Cli, System.CommandLine", "Discover, run, import, serve, campaign")
+  Container(worker, "Fonti.Worker", ".NET hosted service", "Runs campaigns and scheduled jobs")
+  ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources, topics, runs, campaigns, settings")
+  ContainerDb(files, "Data folder", "File system", "profiles/, adapters/, output/, logs/")
+}
+System_Ext(llm, "Language model", "Chosen in settings; key from an environment variable")
+Rel(owner, spa, "Generate adapter")
+Rel(spa, api, "POST /api/sources/{id}/adapter", "JSON over loopback")
+Rel(api, files, "Writes adapters/<source-id>/")
+Rel(api, db, "Records adapter version")
+Rel(api, llm, "Code and test", "HTTPS")
+Rel(cli, files, "fonti adapter test")
+Rel(worker, files, "Generates during campaigns")
+@enduml

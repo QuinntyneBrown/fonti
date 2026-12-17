@@ -1,0 +1,28 @@
+@startuml
+title UML sequence behaviour — Evaluate a run
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+box "Backend — Fonti Application and Domain" #ECFDF3
+  participant "JobRunner" as runner
+  participant "HealthEvaluator" as eval
+  participant "Source" as src
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  database "Catalog" as db
+end box
+runner -> eval : Evaluate(source, run)
+eval -> db : Last runs of the source
+alt full run returned 0 items after 3 good runs
+  eval -> src : MarkNeedsAttention("Returned no items") (L2-035)
+else over 10% of items failed parsing
+  eval -> src : MarkNeedsAttention(share failed) (L2-035)
+else third failed run in a row
+  eval -> src : MarkNeedsAttention(last error) (L2-035)
+else healthy
+  eval --> runner : No change
+end
+runner -> db : Save source and run
+@enduml

@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Command-line interface and catalog set-up
+
+class CommandResult {
+  +int ExitCode
+  +object? Value
+  +List<string> Messages
+}
+enum ExitCode {
+  Success = 0
+  Failure = 1
+  InvalidInput = 2
+  PartialBatch = 3
+}
+class OutputFormatter {
+  +Write(result: CommandResult, json: bool): void
+}
+class DataFolder {
+  +string Root
+  +string Catalog
+  +string Profiles
+  +string Adapters
+  +string Output
+  +string Logs
+}
+class CatalogMigrator {
+  +MigrateAsync(): Task<Result>
+}
+CommandResult --> ExitCode
+OutputFormatter ..> CommandResult
+@enduml

@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Load and apply topic profiles
+
+Container_Boundary(b, "Fonti.Infrastructure and Fonti.Domain") {
+  Component(store, "ProfileStore", "Fonti.Infrastructure", "Reads, validates, watches")
+  Component(schema, "ProfileSchema", "JSON Schema", "profile.schema.json")
+  Component(cat, "Categorizer", "Domain", "First matching category")
+  Component(scope, "ScopeFilter", "Domain", "Area, life stages, audience")
+  Component(area, "AreaResolver", "Domain", "Municipality or Online")
+  ComponentDb(files, "profiles/", "File system", "JSON files")
+}
+
+Rel(store, files, "Reads")
+Rel(store, schema, "Validates against")
+Rel(scope, area, "Uses")
+Rel(cat, store, "Gets categories from")
+@enduml

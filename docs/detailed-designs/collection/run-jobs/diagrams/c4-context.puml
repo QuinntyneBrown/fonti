@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Run a job against a source
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System(fonti, "Fonti", "Local data mining tool: discovers sources, runs adapters, writes Oggio event files")
+System_Ext(sites, "Public sources", "Feeds, APIs and web pages of GTA organisations")
+Rel(owner, fonti, "Runs a source")
+Rel(fonti, sites, "Reads politely", "HTTPS")
+@enduml

@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Import event files
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System_Boundary(fonti, "Fonti") {
+  Container(cli, "fonti CLI", "Fonti.Cli, System.CommandLine", "Discover, run, import, serve, campaign")
+  ContainerDb(files, "Data folder", "File system", "profiles/, adapters/, output/, logs/")
+  ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources, topics, runs, campaigns, settings")
+}
+SystemDb_Ext(target, "Import target", "SQLite, PostgreSQL or SQL Server")
+Rel(owner, cli, "fonti import <file> --target <name>")
+Rel(cli, files, "Reads output/")
+Rel(cli, db, "Reads target settings, writes run record")
+Rel(cli, target, "Writes in one transaction")
+@enduml

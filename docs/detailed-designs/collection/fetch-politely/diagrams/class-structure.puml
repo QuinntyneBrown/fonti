@@ -1,0 +1,50 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Fetch politely
+
+class PoliteHttpClient {
+  +GetAsync(url: Uri, ct: CancellationToken): Task<FetchResult>
+}
+class RobotsHandler {
+  -RobotsCache cache
+  +IsAllowed(url: Uri, agent: string): bool
+}
+class RobotsRules {
+  +string Host
+  +DateTimeOffset FetchedAt
+  +TimeSpan? CrawlDelay
+  +List<string> Disallow
+}
+class HostDelayHandler {
+  +TimeSpan MinimumDelay = 1 s
+  +TimeSpan MaxRetryAfter = 10 min
+}
+class LimitsHandler {
+  +long MaxBodyBytes = 50 MB
+  +TimeSpan Timeout = 30 s
+  +int MaxRedirects = 5
+}
+class ChallengeDetector {
+  +Detect(response: HttpResponseMessage, body: string): ChallengeKind?
+}
+enum ChallengeKind {
+  SignIn
+  Paywall
+  BotCheck
+}
+PoliteHttpClient *-- RobotsHandler
+PoliteHttpClient *-- HostDelayHandler
+PoliteHttpClient *-- LimitsHandler
+PoliteHttpClient *-- ChallengeDetector
+RobotsHandler ..> RobotsRules
+ChallengeDetector ..> ChallengeKind
+@enduml

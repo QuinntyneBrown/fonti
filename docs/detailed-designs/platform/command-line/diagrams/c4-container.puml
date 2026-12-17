@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Command-line interface and catalog set-up
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System_Boundary(fonti, "Fonti") {
+  Container(cli, "fonti CLI", "Fonti.Cli, System.CommandLine", "Discover, run, import, serve, campaign")
+  ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources, topics, runs, campaigns, settings")
+  ContainerDb(files, "Data folder", "File system", "profiles/, adapters/, output/, logs/")
+}
+
+Rel(owner, cli, "Commands")
+Rel(cli, db, "Migrates, reads, writes")
+Rel(cli, files, "Creates and uses")
+@enduml

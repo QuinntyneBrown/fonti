@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Track source health
+
+class HealthEvaluator {
+  +Evaluate(source: Source, run: Run, history: IReadOnlyList<Run>): HealthVerdict
+}
+class HealthVerdict {
+  +bool NeedsAttention
+  +string? Reason
+}
+class Source {
+  +MarkNeedsAttention(reason: string): void
+  +ClearAttention(): Result
+}
+class HealthStats {
+  +decimal Last30Days
+}
+HealthEvaluator ..> HealthVerdict
+HealthEvaluator ..> Source : marks
+HealthEvaluator ..> Run : reads history
+@enduml

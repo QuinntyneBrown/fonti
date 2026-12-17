@@ -1,0 +1,49 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Write events in Oggio's format
+
+class OggioEvent {
+  +string ExternalId
+  +string? Title
+  +DateTimeOffset? Start
+  +DateTimeOffset? End
+  +string? Venue
+  +string? Area
+  +string? Organiser
+  +int? AgeMin
+  +int? AgeMax
+  +decimal? Price
+  +string? Category
+  +Uri? Url
+  +Uri? Image
+}
+class OggioEventMapper {
+  +Map(item: SourceItem, source: Source, profile: Profile): OggioEvent
+  +ExternalId(sourceId: string, key: string): string
+}
+class OggioEventRules {
+  +Apply(e: OggioEvent): List<FieldNote>
+}
+class ItemSelector {
+  +Select(item: SourceItem, now: DateTimeOffset): LeftOutReason?
+}
+enum LeftOutReason {
+  Undated
+  Ended
+  OutOfScope
+  OutsideArea
+  Duplicate
+}
+OggioEventMapper ..> OggioEvent : creates
+OggioEventRules ..> OggioEvent : checks
+ItemSelector ..> LeftOutReason
+@enduml

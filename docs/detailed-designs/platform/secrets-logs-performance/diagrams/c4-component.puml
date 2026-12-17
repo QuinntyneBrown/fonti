@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Secrets, logs and performance
+
+Container_Boundary(b, "Fonti.Infrastructure") {
+  Component(ref, "SecretResolver", "Infrastructure", "Environment or user secrets")
+  Component(mask, "SecretMasker", "Serilog enricher", "*** for secret values")
+  Component(scrub, "FixtureScrubber", "Infrastructure", "Strips auth headers and keys")
+  Component(rec, "RunRecorder", "Infrastructure", "Run records")
+  ComponentDb(logs, "logs/", "JSON lines", "30 days")
+}
+
+Rel(ref, mask, "Registers values to mask")
+Rel(rec, mask, "Writes through")
+Rel(mask, logs, "Writes")
+@enduml

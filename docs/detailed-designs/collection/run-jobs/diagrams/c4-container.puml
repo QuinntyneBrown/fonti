@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Run a job against a source
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System_Boundary(fonti, "Fonti") {
+  Container(spa, "Fonti web interface", "Angular 22", "Dashboard, sources, jobs, campaigns, profiles, settings")
+  Container(api, "Fonti.Api", "ASP.NET Core minimal API", "Local API and static host on 127.0.0.1:4590")
+  Container(cli, "fonti CLI", "Fonti.Cli, System.CommandLine", "Discover, run, import, serve, campaign")
+  Container(worker, "Fonti.Worker", ".NET hosted service", "Runs campaigns and scheduled jobs")
+  ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources, topics, runs, campaigns, settings")
+  ContainerDb(files, "Data folder", "File system", "profiles/, adapters/, output/, logs/")
+}
+System_Ext(sites, "Public sources", "Feeds, APIs and web pages of GTA organisations")
+Rel(owner, cli, "fonti run <source-id>")
+Rel(owner, spa, "Run now")
+Rel(spa, api, "POST /api/sources/{id}/run", "JSON over loopback")
+Rel(api, worker, "Queues the job")
+Rel(worker, sites, "Reads", "HTTPS")
+Rel(worker, db, "Writes run records")
+Rel(worker, files, "Writes output/")
+@enduml

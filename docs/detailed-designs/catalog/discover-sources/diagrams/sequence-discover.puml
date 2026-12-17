@@ -1,0 +1,48 @@
+@startuml
+title UML sequence behaviour — Discover sources for a topic
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Backend — Fonti CLI application" #D1FADF
+  participant "DiscoverCommand" as cmd
+end box
+box "Backend — Fonti Application and Agent" #ECFDF3
+  participant "DiscoverSourcesHandler" as handler
+  participant "DiscoveryAgent" as agent
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  participant "AddressGuard" as guard
+  participant "PoliteHttpClient" as http
+  database "Catalog" as db
+end box
+participant "Language model" as llm
+actor -> cmd : fonti discover "Toronto public library events"
+cmd -> cmd : Validate topic length (L2-001)
+cmd -> handler : Send DiscoverSources
+handler -> db : Create run record and topic slug (L2-006)
+handler -> agent : Discover(topic, budget)
+loop until limit reached (L2-004)
+  agent -> guard : Check candidate URL (L2-028)
+  alt public http or https
+    agent -> http : Fetch one sample (L2-003)
+    http --> agent : Items or error
+    agent -> llm : Judge page text as quoted data (L2-028)
+    llm --> agent : Type, description, reason
+    agent --> handler : CandidateFinding
+    handler -> db : Find by canonical URL (L2-007)
+    alt new source
+      handler -> db : Save as Proposed with sample (L2-002)
+    else already in catalog
+      handler -> db : Link to topic (L2-006)
+    end
+  else refused
+    agent --> handler : Rejected finding
+  end
+end
+handler -> db : Close run record
+handler --> cmd : Added, existing, rejected
+cmd --> actor : Summary and exit code 0
+@enduml

@@ -1,0 +1,59 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Run a job against a source
+
+enum RunResult {
+  Queued
+  Running
+  Succeeded
+  NothingNew
+  Failed
+  Cancelled
+}
+class Run {
+  +string Id
+  +string SourceId
+  +string AdapterVersion
+  +DateTimeOffset StartedAt
+  +DateTimeOffset? EndedAt
+  +RunResult Result
+  +int EventsWritten
+  +Dictionary<string,int> LeftOut
+  +int Requests
+  +string? OutputPath
+  +bool Truncated
+  +string? Error
+}
+class JobOptions {
+  +int? Limit
+  +bool DryRun
+  +bool Full
+}
+class JobRunner {
+  +RunAsync(source: Source, options: JobOptions, ct: CancellationToken): Task<Run>
+}
+class RetryPolicy {
+  +int MaxRetries = 3
+  +ShouldRetry(response: HttpResponseMessage): bool
+}
+class EventFileWriter {
+  +OpenAsync(path: string): Task
+  +WriteAsync(e: OggioEvent): Task
+  +CommitAsync(): Task<string>
+  +Abandon(): void
+}
+Run --> RunResult
+JobRunner ..> JobOptions
+JobRunner ..> Run : records
+JobRunner ..> EventFileWriter : writes through
+JobRunner ..> RetryPolicy : uses
+@enduml

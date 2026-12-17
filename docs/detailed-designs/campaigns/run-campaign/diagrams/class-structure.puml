@@ -1,0 +1,61 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Run a campaign for days
+
+enum CampaignState {
+  Running
+  Waiting
+  Stopped
+  Complete
+  Failed
+}
+class Campaign {
+  +string Id
+  +string ProfileId
+  +DateTimeOffset StartedAt
+  +DateTimeOffset EndsAt
+  +CampaignState State
+  +int StepIndex
+  +List<PlanStep> Plan
+  +CampaignCounters Counters
+}
+class PlanStep {
+  +int Index
+  +string Category
+  +string Municipality
+  +string Query
+  +bool Done
+}
+class CampaignCounters {
+  +int Candidates
+  +int ApprovedByRule
+  +int AwaitingReview
+  +int WorkingAdapters
+  +int JobsRun
+  +int EventsWritten
+}
+class CampaignBudget {
+  +int RequestsPerDay = 20000
+  +long TokensPerDay
+  +int RequestsToday
+  +long TokensToday
+  +IsSpent(): bool
+}
+class CampaignPlanner {
+  +Plan(profile: Profile): List<PlanStep>
+}
+Campaign "1" *-- "*" PlanStep
+Campaign *-- CampaignCounters
+Campaign --> CampaignState
+Campaign ..> CampaignBudget
+CampaignPlanner ..> PlanStep : creates
+@enduml

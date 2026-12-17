@@ -1,0 +1,32 @@
+@startuml
+title UML sequence behaviour — Run any command
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Backend — Fonti CLI application" #D1FADF
+  participant "Program" as prog
+  participant "OutputFormatter" as fmt
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  participant "DataFolder" as folder
+  participant "CatalogMigrator" as mig
+  database "Catalog" as db
+end box
+actor -> prog : fonti sources --state Approved --json
+prog -> folder : Resolve FONTI_HOME or ~/.fonti
+folder --> prog : Paths, created if missing
+prog -> mig : Migrate (L2-005)
+mig -> db : Apply pending migrations in one transaction
+alt migration fails
+  mig --> prog : Failure, database unchanged
+  prog --> actor : Error and exit code 1
+else up to date
+  prog -> db : Run the command's query
+  db --> prog : Result
+  prog -> fmt : Write(result, json) (L2-037)
+  fmt --> actor : JSON on stdout, exit code 0
+end
+@enduml

@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Run a job against a source
+
+Container_Boundary(b, "Fonti.Application and Fonti.Infrastructure") {
+  Component(handler, "RunJobHandler", "Application handler", "Gate, run record, runner")
+  Component(gate, "RunGate", "Application", "Approved and terms not forbidding")
+  Component(runner, "JobRunner", "Application", "Streams items, saves cursor")
+  Component(retry, "RetryPolicy", "Infrastructure", "3 retries with backoff")
+  Component(writer, "EventFileWriter", "Infrastructure", "Temporary file, then rename")
+  ComponentDb(db, "Catalog", "SQLite", "Runs and cursors")
+}
+
+Rel(handler, gate, "CanRun")
+Rel(handler, runner, "Run(source)")
+Rel(runner, retry, "Wraps requests")
+Rel(runner, writer, "Writes events")
+Rel(runner, db, "Saves cursor on success")
+@enduml

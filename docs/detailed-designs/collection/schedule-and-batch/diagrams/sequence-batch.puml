@@ -1,0 +1,31 @@
+@startuml
+title UML sequence behaviour — Run a batch
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Backend — Fonti CLI application" #D1FADF
+  participant "RunCommand" as cmd
+end box
+box "Backend — Fonti Application and Worker" #ECFDF3
+  participant "JobQueue" as queue
+  participant "JobDispatcher" as disp
+  participant "JobRunner" as runner
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  database "Catalog" as db
+end box
+actor -> cmd : fonti run --topic gta-pregnancy-early-years
+cmd -> db : Approved sources in topic, not Needs attention
+cmd -> queue : Enqueue each with BatchId (L2-016)
+loop until queue is empty
+  disp -> queue : Next job whose host is free
+  disp -> runner : Run (at most 4 at once)
+  runner --> disp : Run result
+  note right of disp : A failure does not stop the batch
+end
+disp --> cmd : BatchSummary
+cmd --> actor : Table of results, exit 0, 3 or 1
+@enduml

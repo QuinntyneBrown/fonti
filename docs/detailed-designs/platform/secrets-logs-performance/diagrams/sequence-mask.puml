@@ -1,0 +1,26 @@
+@startuml
+title UML sequence behaviour — Use a secret and log the request
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+box "Backend — Fonti Application" #ECFDF3
+  participant "JobRunner" as runner
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  participant "SecretResolver" as res
+  participant "SecretMasker" as mask
+  participant "RunRecorder" as rec
+end box
+database "logs/" as logs
+runner -> res : Resolve ONTARIOKIDS_API_KEY (L2-031)
+res -> mask : Register value
+res --> runner : Key, held in memory only
+runner -> runner : Request with key in query
+runner -> mask : Log "GET .../events?key=..."
+mask -> logs : "GET .../events?key=***" (L2-031)
+runner -> rec : Run record with error text
+rec -> mask : Mask error text
+rec -> rec : Save run record (L2-036)
+@enduml

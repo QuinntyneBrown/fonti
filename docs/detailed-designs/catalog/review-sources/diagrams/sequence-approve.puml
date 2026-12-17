@@ -1,0 +1,41 @@
+@startuml
+title UML sequence behaviour — Approve a source
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "ApproveSourceDialog" as page
+  participant "SourcesApi" as client
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "SourcesEndpoints" as ep
+end box
+box "Backend — Fonti Application and Domain" #ECFDF3
+  participant "ApproveSourceHandler" as handler
+  participant "Source" as entity
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  database "Catalog" as db
+end box
+actor -> page : Choose verdict and Approve
+page -> client : approve(id, verdict)
+client -> ep : POST /api/sources/{id}/approve with CSRF token
+ep -> ep : Check session, Host and CSRF (L2-052)
+ep -> handler : Send ApproveSource
+handler -> db : Load source
+alt verdict is forbids
+  handler --> ep : Refused (L2-025)
+  ep --> client : 409 ProblemDetails
+  client --> page : Show "This source's terms forbid automated access."
+else allows or silent
+  handler -> entity : Approve(verdict, Owner) (L2-009)
+  entity --> handler : Approved
+  handler -> db : Save in one unit of work
+  handler --> ep : Approved
+  ep --> client : 200
+  client --> page : Close dialog, show success toast
+end
+@enduml

@@ -1,0 +1,72 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Discover sources for a topic
+
+enum SourceState {
+  Proposed
+  Approved
+  Rejected
+  Retired
+  NeedsAttention
+}
+enum SourceType {
+  Rss
+  Atom
+  JsonApi
+  GraphQl
+  Sitemap
+  Csv
+  Download
+  Html
+}
+class Source {
+  +string Id
+  +string Name
+  +Uri EntryUrl
+  +string CanonicalUrl
+  +SourceType Type
+  +string Access
+  +Uri TermsUrl
+  +string RobotsVerdict
+  +string Reason
+  +SourceState State
+  +List<SampleItem> Sample
+}
+class Topic {
+  +string Slug
+  +string Name
+}
+class DiscoveryAgent {
+  +Discover(topic: Topic, budget: DiscoveryBudget): IAsyncEnumerable<CandidateFinding>
+}
+class CandidateFinding {
+  +Uri EntryUrl
+  +SourceType Type
+  +string Description
+  +string Reason
+  +List<SampleItem> Sample
+}
+class DiscoveryBudget {
+  +int MaxRequests
+  +TimeSpan MaxTime
+  +bool IsSpent()
+}
+class UrlNormalizer {
+  +Canonicalize(url: Uri): string
+}
+Source "*" o-- "*" Topic : belongs to
+Source --> SourceState
+Source --> SourceType
+DiscoveryAgent ..> CandidateFinding : yields
+DiscoveryAgent ..> DiscoveryBudget : respects
+DiscoveryAgent ..> UrlNormalizer : uses
+@enduml

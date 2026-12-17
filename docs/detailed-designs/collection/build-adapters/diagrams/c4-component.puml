@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Build and test adapters
+
+Container_Boundary(b, "Fonti.Agent, Fonti.Adapters and Fonti.Infrastructure") {
+  Component(gen, "AdapterGenerator", "Fonti.Agent", "Writes adapter and test")
+  Component(rec, "FixtureRecorder", "Fonti.Infrastructure", "One live response, secrets removed")
+  Component(check, "AdapterSafetyCheck", "Roslyn analyzer", "Allowed calls only")
+  Component(test, "AdapterTester", "Fonti.Infrastructure", "Offline test against fixture")
+  Component(reg, "AdapterRegistry", "Fonti.Infrastructure", "Built-in and generated adapters")
+  Component(builtin, "Built-in adapters", "Fonti.Adapters", "Feed, JSON API, CSV, sitemap")
+}
+System_Ext(llm, "Language model", "")
+Rel(gen, rec, "Record fixture")
+Rel(gen, llm, "Request code and test")
+Rel(gen, check, "Static check")
+Rel(gen, test, "Run test")
+Rel(gen, reg, "Register if passed")
+Rel(reg, builtin, "Assigns")
+@enduml

@@ -1,0 +1,64 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Build and test adapters
+
+interface IAdapter {
+  +Describe(): AdapterInfo
+  +ReadAsync(context: AdapterContext): IAsyncEnumerable<SourceItem>
+}
+class AdapterInfo {
+  +string Id
+  +string Version
+  +List<SourceType> Types
+  +List<string> RequiredConfig
+}
+class AdapterContext {
+  +SourceConfig Config
+  +string? Cursor
+  +PoliteHttpClient Http
+}
+class SourceItem {
+  +string Key
+  +Uri Url
+  +string? Title
+  +DateTimeOffset? Start
+  +DateTimeOffset? End
+  +JsonObject Data
+}
+class FeedAdapter
+class JsonApiAdapter
+class CsvAdapter
+class SitemapAdapter
+class AdapterGenerator {
+  +GenerateAsync(source: Source): Task<GenerationResult>
+}
+class AdapterSafetyCheck {
+  +Check(code: string): SafetyReport
+}
+class AdapterTester {
+  +TestAsync(adapter: IAdapter, fixture: Fixture): TestReport
+}
+class Fixture {
+  +DateTimeOffset RecordedAt
+  +byte[] Body
+  +List<SourceItem> Expected
+}
+IAdapter <|.. FeedAdapter
+IAdapter <|.. JsonApiAdapter
+IAdapter <|.. CsvAdapter
+IAdapter <|.. SitemapAdapter
+IAdapter ..> AdapterContext : reads with
+IAdapter ..> SourceItem : yields
+AdapterGenerator ..> AdapterSafetyCheck : uses
+AdapterGenerator ..> AdapterTester : uses
+AdapterTester ..> Fixture : replays
+@enduml

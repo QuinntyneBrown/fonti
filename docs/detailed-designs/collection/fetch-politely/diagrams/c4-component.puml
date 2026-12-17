@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Fetch politely
+
+Container_Boundary(b, "Fonti.Infrastructure — PoliteHttpClient") {
+  Component(guard, "AddressGuardHandler", "DelegatingHandler", "Public http or https only")
+  Component(robots, "RobotsHandler", "DelegatingHandler", "robots.txt, 24 h cache")
+  Component(delay, "HostDelayHandler", "DelegatingHandler", "Per-host delay, Retry-After")
+  Component(id, "IdentityHandler", "DelegatingHandler", "Fonti user agent")
+  Component(limits, "LimitsHandler", "DelegatingHandler", "Timeouts, size, redirects")
+  Component(chal, "ChallengeDetector", "DelegatingHandler", "Sign-in, paywall, bot check")
+}
+System_Ext(sites, "Public sources", "")
+Rel(guard, robots, "Next")
+Rel(robots, delay, "Next")
+Rel(delay, id, "Next")
+Rel(id, limits, "Next")
+Rel(limits, chal, "Next")
+Rel(chal, sites, "HTTPS")
+@enduml

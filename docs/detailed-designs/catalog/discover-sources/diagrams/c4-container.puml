@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Discover sources for a topic
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System_Boundary(fonti, "Fonti") {
+  Container(cli, "fonti CLI", "Fonti.Cli, System.CommandLine", "Discover, run, import, serve, campaign")
+  Container(worker, "Fonti.Worker", ".NET hosted service", "Runs campaigns and scheduled jobs")
+  ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources, topics, runs, campaigns, settings")
+}
+System_Ext(search, "Web search", "Finds candidate pages for a query")
+System_Ext(sites, "Public sources", "Feeds, APIs and web pages of GTA organisations")
+System_Ext(llm, "Language model", "Chosen in settings; key from an environment variable")
+Rel(owner, cli, "fonti discover")
+Rel(cli, db, "Writes candidates", "EF Core")
+Rel(worker, db, "Writes candidates", "EF Core")
+Rel(cli, search, "Searches", "HTTPS")
+Rel(cli, sites, "Samples", "HTTPS")
+Rel(cli, llm, "Judges pages", "HTTPS")
+@enduml

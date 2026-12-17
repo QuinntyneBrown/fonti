@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Build and test adapters
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System(fonti, "Fonti", "Local data mining tool: discovers sources, runs adapters, writes Oggio event files")
+System_Ext(sites, "Public sources", "Feeds, APIs and web pages of GTA organisations")
+System_Ext(llm, "Language model", "Chosen in settings; key from an environment variable")
+Rel(owner, fonti, "Generates, records and tests adapters")
+Rel(fonti, sites, "Records a fixture", "HTTPS")
+Rel(fonti, llm, "Writes adapter code and test", "HTTPS")
+@enduml

@@ -1,0 +1,35 @@
+@startuml
+title UML sequence behaviour — Apply a profile to an item
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+box "Backend — Fonti Application" #ECFDF3
+  participant "JobRunner" as runner
+end box
+box "Backend — Fonti Domain" #ECFDF3
+  participant "ScopeFilter" as scope
+  participant "AreaResolver" as area
+  participant "Categorizer" as cat
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  participant "ProfileStore" as store
+end box
+runner -> store : Load gta-pregnancy-early-years (L2-038)
+store --> runner : Profile or schema problems
+runner -> scope : Check(item, profile)
+scope -> area : Resolve venue (L2-042)
+area --> scope : "Mississauga", "Online" or none
+alt outside area, ages 4 and up, or wrong audience
+  scope --> runner : Left out with reason (L2-040)
+else in scope
+  scope --> runner : Keep
+  runner -> cat : Assign(item, profile) (L2-039)
+  alt a category fits
+    cat --> runner : First matching category (L2-041)
+  else none fits
+    cat --> runner : None, counted as Out of scope
+  end
+end
+@enduml

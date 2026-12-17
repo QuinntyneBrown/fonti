@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Schedule and batch jobs
+
+Container_Boundary(b, "Fonti.Worker and Fonti.Application") {
+  Component(sched, "Scheduler", "Hosted service", "Queues due sources every minute")
+  Component(queue, "JobQueue", "Bounded channel", "Queued jobs")
+  Component(disp, "JobDispatcher", "Hosted service", "4 at once, 1 per host")
+  Component(runner, "JobRunner", "Application", "Runs one job")
+  ComponentDb(db, "Catalog", "SQLite", "Intervals and runs")
+}
+
+Rel(sched, db, "Due sources")
+Rel(sched, queue, "Enqueue")
+Rel(disp, queue, "Dequeue")
+Rel(disp, runner, "Run")
+@enduml

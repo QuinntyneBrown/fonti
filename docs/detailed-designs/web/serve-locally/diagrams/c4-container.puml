@@ -1,0 +1,21 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Serve the web interface locally
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System_Boundary(fonti, "Fonti") {
+  Container(spa, "Fonti web interface", "Angular 22", "Dashboard, sources, jobs, campaigns, profiles, settings")
+  Container(api, "Fonti.Api", "ASP.NET Core minimal API", "Local API and static host on 127.0.0.1:4590")
+  Container(worker, "Fonti.Worker", ".NET hosted service", "Runs campaigns and scheduled jobs")
+  Container(cli, "fonti CLI", "Fonti.Cli, System.CommandLine", "Discover, run, import, serve, campaign")
+  ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources, topics, runs, campaigns, settings")
+}
+
+Rel(owner, cli, "fonti serve")
+Rel(cli, api, "Starts")
+Rel(cli, worker, "Starts")
+Rel(owner, spa, "Uses")
+Rel(spa, api, "JSON and server-sent events", "HTTP over loopback")
+Rel(api, db, "Reads and writes")
+@enduml

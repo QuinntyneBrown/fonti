@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Import event files
+
+Container_Boundary(b, "Fonti.Application and Fonti.Infrastructure") {
+  Component(handler, "ImportEventsHandler", "Application handler", "Validate, then upsert")
+  Component(schema, "OggioSchemaValidator", "Infrastructure", "oggio-events.schema.json")
+  Component(tx, "ImportTransaction", "Infrastructure", "One file, one transaction")
+  Component(port, "IImportTarget", "Port", "SQLite, PostgreSQL, SQL Server")
+}
+SystemDb_Ext(target, "Import target", "")
+Rel(handler, schema, "Validate")
+Rel(handler, tx, "Begin")
+Rel(tx, port, "Upsert")
+Rel(port, target, "SQL with parameters")
+@enduml

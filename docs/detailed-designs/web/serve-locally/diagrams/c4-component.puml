@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Serve the web interface locally
+
+Container_Boundary(b, "Fonti.Api") {
+  Component(host, "HostCheckMiddleware", "Middleware", "Loopback Host only")
+  Component(sess, "SessionMiddleware", "Middleware", "Session cookie required")
+  Component(csrf, "CsrfMiddleware", "Middleware", "Token and Origin on changes")
+  Component(sign, "SignInEndpoint", "Endpoint", "One-time token for a cookie")
+  Component(sse, "EventsStream", "Endpoint", "Server-sent events")
+  Component(eps, "Feature endpoints", "Minimal API routes", "Sources, jobs, campaigns, profiles, settings")
+}
+
+Rel(host, sess, "Next")
+Rel(sess, csrf, "Next")
+Rel(csrf, eps, "Next")
+Rel(host, sign, "Sign-in route skips the session check")
+Rel(sess, sse, "Next")
+@enduml

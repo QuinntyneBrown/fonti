@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Import event files
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System(fonti, "Fonti", "Local data mining tool: discovers sources, runs adapters, writes Oggio event files")
+SystemDb_Ext(target, "Import target", "SQLite, PostgreSQL or SQL Server")
+Rel(owner, fonti, "fonti import")
+Rel(fonti, target, "Upserts events by externalId")
+@enduml

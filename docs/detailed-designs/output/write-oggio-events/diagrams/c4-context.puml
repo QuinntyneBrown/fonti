@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Write events in Oggio's format
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System(fonti, "Fonti", "Local data mining tool: discovers sources, runs adapters, writes Oggio event files")
+System_Ext(oggio, "Oggio", "Imports event files through Import events")
+Rel(owner, fonti, "Downloads or opens event files")
+Rel(owner, oggio, "Uploads files to Import events")
+@enduml

@@ -1,0 +1,42 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Browse and act in the web interface
+
+class SourcesApi {
+  +list(filter: SourceFilter, page: int): Observable<Page<SourceRow>>
+  +get(id: string): Observable<SourceDetail>
+  +approve(id: string, verdict: TermsVerdict): Observable<void>
+  +reject(id: string, reason: string): Observable<void>
+  +retire(id: string): Observable<void>
+  +run(id: string): Observable<void>
+}
+class LiveUpdates {
+  +changes: Signal<Change[]>
+  +connection: Signal<"live" | "reconnecting" | "stopped">
+}
+class SourcesPage {
+  +filter: Signal<SourceFilter>
+  +rows: Signal<SourceRow[]>
+}
+class SourceDrawer {
+  +source: Signal<SourceDetail>
+}
+class Page<T> {
+  +T[] Items
+  +int Total
+  +int PageNumber
+}
+SourcesPage ..> SourcesApi
+SourceDrawer ..> SourcesApi
+SourcesPage ..> LiveUpdates : refreshes on change
+SourcesApi ..> Page
+@enduml

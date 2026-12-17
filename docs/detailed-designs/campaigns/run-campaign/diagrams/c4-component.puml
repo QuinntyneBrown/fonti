@@ -1,0 +1,24 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Run a campaign for days
+
+Container_Boundary(b, "Fonti.Worker, Fonti.Application and Fonti.Domain") {
+  Component(runner, "CampaignRunner", "Hosted service", "One step at a time")
+  Component(planner, "CampaignPlanner", "Domain", "Plan of 1,184 steps for the first profile")
+  Component(budget, "CampaignBudget", "Domain", "Requests and tokens per day")
+  Component(disc, "DiscoverSourcesHandler", "Application", "Discovery for one step")
+  Component(policy, "AutoApprovalPolicy", "Domain", "Rules of L2-048")
+  Component(gen, "AdapterGenerator", "Fonti.Agent", "Adapters for approved sources")
+  Component(queue, "JobQueue", "Application", "First jobs")
+  ComponentDb(db, "Catalog", "SQLite", "Campaigns and checkpoints")
+}
+
+Rel(runner, planner, "Plan")
+Rel(runner, budget, "Spend")
+Rel(runner, disc, "Discover step")
+Rel(runner, policy, "Evaluate candidates")
+Rel(runner, gen, "Build adapters")
+Rel(runner, queue, "Queue first jobs")
+Rel(runner, db, "Checkpoint")
+@enduml

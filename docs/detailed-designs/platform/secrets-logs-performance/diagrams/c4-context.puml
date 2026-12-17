@@ -1,0 +1,10 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Secrets, logs and performance
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System(fonti, "Fonti", "Local data mining tool: discovers sources, runs adapters, writes Oggio event files")
+
+Rel(owner, fonti, "Sets environment variables, reads logs and runs")
+@enduml

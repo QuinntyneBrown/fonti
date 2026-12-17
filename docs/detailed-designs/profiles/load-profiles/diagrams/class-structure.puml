@@ -1,0 +1,57 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Load and apply topic profiles
+
+class Profile {
+  +string Id
+  +string Name
+  +List<string> Municipalities
+  +List<string> LifeStages
+  +string Audience
+  +List<Category> Categories
+  +List<string> SeedQueries
+  +List<string> Exclusions
+  +string TimeZone
+  +bool AutoApprove
+  +CampaignDefaults Campaign
+}
+class Category {
+  +string Id
+  +string Name
+  +string Description
+  +List<string> Examples
+}
+class CampaignDefaults {
+  +TimeSpan Duration
+  +int MaxRequestsPerDay
+  +long ModelTokensPerDay
+  +TimeSpan SourceInterval
+}
+class ProfileStore {
+  +Load(id: string): Result<Profile>
+  +List(): IReadOnlyList<Profile>
+}
+class Categorizer {
+  +Assign(item: SourceItem, profile: Profile): Category?
+}
+class ScopeFilter {
+  +Check(item: SourceItem, profile: Profile): ScopeResult
+}
+class AreaResolver {
+  +Resolve(venue: string, profile: Profile): string?
+}
+Profile "1" *-- "1..*" Category
+Profile *-- CampaignDefaults
+ProfileStore ..> Profile : loads
+Categorizer ..> Profile
+ScopeFilter ..> AreaResolver : uses
+@enduml

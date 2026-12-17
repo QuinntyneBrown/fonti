@@ -1,0 +1,32 @@
+@startuml
+title UML sequence behaviour — Write one event
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+box "Backend — Fonti Application" #ECFDF3
+  participant "JobRunner" as runner
+end box
+box "Backend — Fonti Domain" #ECFDF3
+  participant "ItemSelector" as sel
+  participant "OggioEventMapper" as map
+  participant "OggioEventRules" as rules
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  participant "EventFileWriter" as writer
+end box
+runner -> sel : Select(item, now)
+alt undated, ended or duplicate (L2-050)
+  sel --> runner : Left out, count by reason
+else kept
+  runner -> map : Map(item, source, profile)
+  map -> map : externalId fonti:src_0001:<16 hex> (L2-049)
+  map -> map : Offset America/Toronto if missing (L2-042)
+  map -> map : Leave out end, price or ages not stated (L2-020)
+  map --> runner : OggioEvent
+  runner -> rules : Apply Oggio's rules (L2-020)
+  rules --> runner : Event with breaking fields dropped and notes
+  runner -> writer : Write to { "events": [ ... ] }
+end
+@enduml

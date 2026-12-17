@@ -1,0 +1,12 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Serve the web interface locally
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System(fonti, "Fonti", "Local data mining tool: discovers sources, runs adapters, writes Oggio event files")
+System_Ext(browser, "Browser", "On the same computer")
+Rel(owner, fonti, "fonti serve")
+Rel(owner, browser, "Opens the sign-in link")
+Rel(browser, fonti, "HTTP on 127.0.0.1:4590")
+@enduml

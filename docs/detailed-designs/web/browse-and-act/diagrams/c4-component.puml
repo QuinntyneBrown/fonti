@@ -1,0 +1,17 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Browse and act in the web interface
+
+Container_Boundary(b, "src/frontend — Angular workspace") {
+  Component(shell, "fonti application", "Angular", "Shell and routes")
+  Component(feat, "Feature libraries", "Angular libraries", "dashboard, sources, jobs, campaigns, profiles, settings")
+  Component(api, "api library", "Angular library", "Typed services, LiveUpdates")
+  Component(comp, "components library", "Angular library", "Design-system components")
+}
+System_Ext(backend, "Fonti.Api", "Local API")
+Rel(shell, feat, "Lazy routes")
+Rel(feat, api, "Uses")
+Rel(feat, comp, "Composes screens from")
+Rel(api, backend, "HTTP over loopback")
+@enduml

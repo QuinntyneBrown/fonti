@@ -1,0 +1,77 @@
+# Fonti detailed designs
+
+Each folder below holds one vertical feature: a `README.md` with the overview, the building blocks, the L2 requirements it realizes and its diagrams, and a `diagrams/` folder with PlantUML sources and the rendered images. The designs refine the requirements in [`docs/specs`](../specs/L1.md) and follow the stack and folder structure in [`AGENTS.md`](../../AGENTS.md).
+
+The system is one local process started by `fonti serve`, or one `fonti` command. It holds `Fonti.Api`, `Fonti.Worker` and the shared libraries `Fonti.Application`, `Fonti.Domain`, `Fonti.Infrastructure`, `Fonti.Agent` and `Fonti.Adapters`, with one SQLite catalog and a data folder on the owner's computer. Every L2 requirement appears in exactly one or more features listed here.
+
+## Catalog
+
+Finding sources and deciding which may run.
+
+| Feature | L2 requirements |
+|---------|-----------------|
+| [Discover sources for a topic](catalog/discover-sources/README.md) | `L2-001`, `L2-002`, `L2-003`, `L2-004`, `L2-006`, `L2-007`, `L2-028` |
+| [Review and approve sources](catalog/review-sources/README.md) | `L2-008`, `L2-009`, `L2-010`, `L2-025`, `L2-048` |
+
+## Profiles
+
+Topic profiles and the first profile.
+
+| Feature | L2 requirements |
+|---------|-----------------|
+| [Load and apply topic profiles](profiles/load-profiles/README.md) | `L2-038`, `L2-039`, `L2-040`, `L2-041`, `L2-042`, `L2-043` |
+
+## Collection
+
+Adapters, jobs, schedules, polite fetching and source health.
+
+| Feature | L2 requirements |
+|---------|-----------------|
+| [Build and test adapters](collection/build-adapters/README.md) | `L2-011`, `L2-012`, `L2-013`, `L2-014`, `L2-030` |
+| [Run a job against a source](collection/run-jobs/README.md) | `L2-015`, `L2-017`, `L2-019`, `L2-033`, `L2-034` |
+| [Schedule and batch jobs](collection/schedule-and-batch/README.md) | `L2-016`, `L2-018` |
+| [Fetch politely](collection/fetch-politely/README.md) | `L2-023`, `L2-024`, `L2-026`, `L2-029` |
+| [Track source health](collection/track-source-health/README.md) | `L2-035` |
+
+## Output
+
+Event files in Oggio's format and imports into other databases.
+
+| Feature | L2 requirements |
+|---------|-----------------|
+| [Write events in Oggio's format](output/write-oggio-events/README.md) | `L2-020`, `L2-049`, `L2-050` |
+| [Import event files](output/import-events/README.md) | `L2-021`, `L2-022` |
+
+## Campaigns
+
+Unattended runs of a profile for days.
+
+| Feature | L2 requirements |
+|---------|-----------------|
+| [Run a campaign for days](campaigns/run-campaign/README.md) | `L2-044`, `L2-045`, `L2-046`, `L2-047` |
+
+## Web interface
+
+The local web interface and its security.
+
+| Feature | L2 requirements |
+|---------|-----------------|
+| [Serve the web interface locally](web/serve-locally/README.md) | `L2-027`, `L2-051`, `L2-052`, `L2-057` |
+| [Browse and act in the web interface](web/browse-and-act/README.md) | `L2-053`, `L2-054`, `L2-055`, `L2-056`, `L2-058`, `L2-059`, `L2-060` |
+
+## Platform
+
+The CLI, catalog set-up, secrets, logs and performance.
+
+| Feature | L2 requirements |
+|---------|-----------------|
+| [Command-line interface and catalog set-up](platform/command-line/README.md) | `L2-005`, `L2-037` |
+| [Secrets, logs and performance](platform/secrets-logs-performance/README.md) | `L2-031`, `L2-032`, `L2-036` |
+
+## Diagrams
+
+Diagrams are PlantUML sources rendered to PNG. After editing a `.puml`, re-render with:
+
+```sh
+python .claude/skills/writing-software-design-documents/scripts/render_puml.py docs/detailed-designs
+```

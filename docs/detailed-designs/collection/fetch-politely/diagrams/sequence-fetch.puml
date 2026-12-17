@@ -1,0 +1,43 @@
+@startuml
+title UML sequence behaviour — Fetch one page
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+box "Backend — Fonti Application" #ECFDF3
+  participant "IAdapter" as adapter
+end box
+box "Backend — Fonti Infrastructure: PoliteHttpClient" #FFF4E5
+  participant "RobotsHandler" as robots
+  participant "HostDelayHandler" as delay
+  participant "IdentityHandler" as id
+  participant "LimitsHandler" as limits
+  participant "ChallengeDetector" as chal
+end box
+participant "Source host" as site
+adapter -> robots : GET /events.rss
+robots -> robots : Cached rules or fetch robots.txt (L2-023)
+alt disallowed or robots.txt unreachable
+  robots --> adapter : Blocked by robots.txt
+else allowed
+  robots -> delay : Next
+  delay -> delay : Wait max(1 s, crawl delay, source limit) (L2-024)
+  delay -> id : Next
+  id -> limits : User-Agent Fonti/0.1 (+contact)
+  limits -> site : HTTPS GET, 30 s timeout (L2-029)
+  site --> limits : Response
+  alt 429 or 503 with Retry-After
+    limits --> delay : Wait Retry-After, give up over 10 min (L2-024)
+  else body over 50 MB
+    limits --> adapter : The response is larger than 50 MB.
+  else ok
+    limits -> chal : Inspect response
+    alt sign-in, paywall or bot check
+      chal --> adapter : Fail, no retry another way (L2-026)
+    else page
+      chal --> adapter : FetchResult
+    end
+  end
+end
+@enduml

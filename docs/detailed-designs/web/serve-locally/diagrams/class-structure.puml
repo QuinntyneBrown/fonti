@@ -1,0 +1,42 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Serve the web interface locally
+
+class ServeOptions {
+  +string Host = "127.0.0.1"
+  +int Port = 4590
+  +bool NoOpen
+}
+class SignInToken {
+  +string Value
+  +DateTimeOffset IssuedAt
+  +bool Used
+  +Consume(): Result
+}
+class Session {
+  +string Id
+  +string CsrfToken
+  +DateTimeOffset CreatedAt
+}
+class HostCheckMiddleware {
+  +InvokeAsync(context: HttpContext): Task
+}
+class CsrfMiddleware {
+  +InvokeAsync(context: HttpContext): Task
+}
+class EventsStream {
+  +Publish(change: Change): void
+}
+SignInToken ..> Session : exchanged for
+HostCheckMiddleware ..> ServeOptions
+CsrfMiddleware ..> Session
+@enduml

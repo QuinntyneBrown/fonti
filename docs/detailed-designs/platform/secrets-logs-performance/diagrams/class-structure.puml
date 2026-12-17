@@ -1,0 +1,43 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Secrets, logs and performance
+
+class SecretRef {
+  +string Name
+  +SecretStore Store
+}
+enum SecretStore {
+  Environment
+  UserSecrets
+}
+class SecretResolver {
+  +Resolve(ref: SecretRef): string
+}
+class SecretMasker {
+  +Register(value: string): void
+  +Mask(text: string): string
+}
+class RunRecord {
+  +string Id
+  +string Kind
+  +DateTimeOffset StartedAt
+  +DateTimeOffset? EndedAt
+  +string Result
+  +int Count
+  +int Requests
+  +string? OutputPath
+  +string? Error
+}
+SecretRef --> SecretStore
+SecretResolver ..> SecretRef
+SecretResolver ..> SecretMasker : registers values
+@enduml

@@ -1,0 +1,48 @@
+@startuml
+title UML sequence behaviour — Run a job
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Backend — Fonti CLI application" #D1FADF
+  participant "RunCommand" as cmd
+end box
+box "Backend — Fonti Application" #ECFDF3
+  participant "RunJobHandler" as handler
+  participant "JobRunner" as runner
+  participant "IAdapter" as adapter
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  participant "EventFileWriter" as writer
+  database "Catalog" as db
+end box
+actor -> cmd : fonti run src_0001
+cmd -> handler : Send RunJob
+handler -> db : Load source and cursor
+handler -> handler : RunGate.CanRun (L2-010)
+handler -> db : Create run record
+handler -> runner : RunAsync(source, options)
+runner -> adapter : ReadAsync(context with cursor and ETag) (L2-019)
+alt 304 Not Modified
+  adapter --> runner : No items
+  runner -> db : Run succeeded, 0 events, no file (L2-017)
+else items
+  runner -> writer : Open temporary file (L2-034)
+  loop each item
+    adapter --> runner : SourceItem
+    runner -> writer : Write Oggio event
+  end
+  alt success
+    runner -> writer : Commit and rename
+    runner -> db : Save cursor and run record (L2-019)
+  else failure or Ctrl+C
+    runner -> writer : Abandon and delete temporary file (L2-034)
+    runner -> db : Run failed or cancelled, cursor unchanged
+  end
+end
+runner --> handler : Run
+handler --> cmd : Path and event count (L2-015)
+cmd --> actor : Exit code
+@enduml

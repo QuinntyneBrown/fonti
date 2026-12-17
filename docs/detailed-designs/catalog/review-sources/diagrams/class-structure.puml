@@ -1,0 +1,52 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Review and approve sources
+
+enum TermsVerdict {
+  Allows
+  Silent
+  Forbids
+  Unclear
+}
+enum ApprovedBy {
+  Owner
+  Rule
+}
+class Source {
+  +SourceState State
+  +TermsVerdict? Verdict
+  +string VerdictQuote
+  +ApprovedBy? ApprovedBy
+  +DateTimeOffset? ApprovedAt
+  +string RejectReason
+  +Approve(verdict: TermsVerdict, by: ApprovedBy): Result
+  +Reject(reason: string): Result
+  +Retire(): Result
+  +ClearAttention(): Result
+}
+class AutoApprovalPolicy {
+  +Evaluate(source: Source, profile: Profile): ApprovalDecision
+}
+class ApprovalDecision {
+  +bool Approve
+  +List<string> Passed
+  +List<string> Failed
+}
+class RunGate {
+  +CanRun(source: Source): Result
+}
+Source --> TermsVerdict
+Source --> ApprovedBy
+AutoApprovalPolicy ..> ApprovalDecision : returns
+AutoApprovalPolicy ..> Source : reads
+RunGate ..> Source : checks
+@enduml

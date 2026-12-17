@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Browse and act in the web interface
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System(fonti, "Fonti", "Local data mining tool: discovers sources, runs adapters, writes Oggio event files")
+System_Ext(browser, "Browser", "On the same computer")
+Rel(owner, browser, "Uses")
+Rel(browser, fonti, "Loads the interface", "HTTP on loopback")
+@enduml

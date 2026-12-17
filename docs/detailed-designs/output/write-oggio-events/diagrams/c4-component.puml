@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Write events in Oggio's format
+
+Container_Boundary(b, "Fonti.Domain and Fonti.Infrastructure") {
+  Component(sel, "ItemSelector", "Domain", "Undated, ended, duplicates")
+  Component(map, "OggioEventMapper", "Domain", "Oggio fields, externalId")
+  Component(rules, "OggioEventRules", "Domain", "Oggio value rules")
+  Component(writer, "EventFileWriter", "Infrastructure", "Streams JSON to a temp file")
+  ComponentDb(files, "output/", "File system", "Event files")
+}
+
+Rel(sel, map, "Kept items")
+Rel(map, rules, "Check values")
+Rel(rules, writer, "Valid events")
+Rel(writer, files, "Writes and renames")
+@enduml

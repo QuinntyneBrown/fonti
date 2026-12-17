@@ -1,0 +1,42 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Import event files
+
+interface IImportTarget {
+  +EnsureTableAsync(): Task
+  +UpsertAsync(e: OggioEvent): Task<UpsertResult>
+  +BeginAsync(): Task<ImportTransaction>
+}
+class SqliteTarget
+class PostgresTarget
+class SqlServerTarget
+class TargetSettings {
+  +string Name
+  +string Kind
+  +string? SqlitePath
+  +string? ConnectionStringVariable
+}
+enum UpsertResult {
+  Inserted
+  Updated
+  Unchanged
+}
+class ImportEventsHandler {
+  +Handle(cmd: ImportEvents): Task<ImportReport>
+}
+IImportTarget <|.. SqliteTarget
+IImportTarget <|.. PostgresTarget
+IImportTarget <|.. SqlServerTarget
+ImportEventsHandler ..> IImportTarget
+ImportEventsHandler ..> TargetSettings
+IImportTarget ..> UpsertResult
+@enduml

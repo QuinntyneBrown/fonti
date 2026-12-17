@@ -1,0 +1,37 @@
+@startuml
+title UML sequence behaviour — Review a source from the list
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "SourcesPage" as page
+  participant "SourceDrawer" as drawer
+  participant "SourcesApi" as client
+  participant "LiveUpdates" as live
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "SourcesEndpoints" as ep
+  participant "EventsStream" as sse
+end box
+actor -> page : Open Sources, filter Awaiting review
+page -> client : list(state=Proposed, page=1)
+client -> ep : GET /api/sources?state=Proposed&page=1
+ep --> client : 50 rows and total within 300 ms (L2-060)
+client --> page : Show rows (L2-055)
+actor -> page : Open Trillium Health
+page -> drawer : Open drawer from the right (L2-055)
+drawer -> client : get(src_0005)
+client -> ep : GET /api/sources/src_0005
+ep --> drawer : Details, sample, terms quote
+actor -> drawer : Approve with verdict silent
+drawer -> client : approve(src_0005, Silent)
+client -> ep : POST /api/sources/src_0005/approve
+ep --> client : 200
+ep -> sse : Publish source changed
+sse --> live : Change within 2 s (L2-057)
+live --> page : Refresh counts and row
+page --> actor : Toast and live region announcement (L2-059)
+@enduml

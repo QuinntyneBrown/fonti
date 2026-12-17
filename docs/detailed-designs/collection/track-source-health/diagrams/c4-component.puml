@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Track source health
+
+Container_Boundary(b, "Fonti.Application and Fonti.Domain") {
+  Component(runner, "JobRunner", "Application", "Finishes runs")
+  Component(eval, "HealthEvaluator", "Domain", "Rules of L2-035")
+  Component(src, "Source", "Domain entity", "MarkNeedsAttention, ClearAttention")
+  ComponentDb(db, "Catalog", "SQLite", "Runs and states")
+}
+
+Rel(runner, eval, "Evaluate(source, run)")
+Rel(eval, db, "Last runs")
+Rel(eval, src, "Mark")
+@enduml

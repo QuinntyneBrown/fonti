@@ -1,0 +1,40 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Schedule and batch jobs
+
+class Schedule {
+  +string SourceId
+  +TimeSpan Interval
+  +DateTimeOffset? LastSuccess
+  +IsDue(now: DateTimeOffset): bool
+}
+class JobQueue {
+  +EnqueueAsync(job: QueuedJob): ValueTask
+  +ReadAllAsync(): IAsyncEnumerable<QueuedJob>
+}
+class QueuedJob {
+  +string SourceId
+  +string Host
+  +string? BatchId
+}
+class JobDispatcher {
+  +int MaxConcurrent = 4
+  -HostLocks locks
+}
+class BatchSummary {
+  +List<Run> Runs
+  +int ExitCode
+}
+JobDispatcher ..> JobQueue : drains
+JobQueue o-- QueuedJob
+BatchSummary o-- Run
+@enduml
