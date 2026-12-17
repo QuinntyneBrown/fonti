@@ -88,7 +88,11 @@ async function verifyFrontend() {
   await step('frontend e2e', 'npm run e2e:built', frontend);
 }
 
-const verifyBackend = () => step('backend build and test', 'dotnet test src/backend/Fonti.sln --nologo');
+// Built once and then tested: faster than letting dotnet test build each test project, and it shows which part is slow.
+async function verifyBackend() {
+  await step('backend build', 'dotnet build src/backend/Fonti.sln --nologo');
+  await step('backend test', 'dotnet test src/backend/Fonti.sln --nologo --no-build');
+}
 
 const named = { backend: args.includes('backend'), frontend: args.includes('frontend') };
 let areas = named.backend || named.frontend ? named : { backend: true, frontend: true };
