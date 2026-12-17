@@ -23,7 +23,7 @@ public sealed class AdapterSet(IEnumerable<IAdapter> registered, IFixtureStore f
     public BuiltAdapter Build(string code) => compiler.Build(code);
 
     public async IAsyncEnumerable<SourceItem> ReadAsync(
-        Source source, AdapterCursor? cursor, IPoliteHttpClient http, [EnumeratorCancellation] CancellationToken cancellationToken)
+        Source source, AdapterProgress? cursor, IPoliteHttpClient http, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var reading = source.Adapter == Source.GeneratedAdapter
             ? (await GeneratedReaderAsync(source, cancellationToken)).ReadAsync(source, cursor, http, cancellationToken)
@@ -36,7 +36,7 @@ public sealed class AdapterSet(IEnumerable<IAdapter> registered, IFixtureStore f
 
     /// <summary>Runs one adapter, and refuses an item without a key (L2-011).</summary>
     internal static async IAsyncEnumerable<SourceItem> Read(
-        IAdapter adapter, Source source, AdapterCursor? cursor, IPoliteHttpClient http, [EnumeratorCancellation] CancellationToken cancellationToken)
+        IAdapter adapter, Source source, AdapterProgress? cursor, IPoliteHttpClient http, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var context = new AdapterContext(source.EntryUrl, source.Mapping, cursor?.Saved, http);
         await foreach (var item in adapter.ReadAsync(context, cancellationToken))
@@ -46,6 +46,7 @@ public sealed class AdapterSet(IEnumerable<IAdapter> registered, IFixtureStore f
 
         // Only an adapter that read every item moves the cursor (L2-019).
         cursor?.Next = context.NextCursor ?? cursor.Saved;
+        cursor?.Unreadable = context.Unreadable;
     }
 
     /// <summary>The generated code is checked again each time it is loaded, because the owner can edit it (L2-030).</summary>

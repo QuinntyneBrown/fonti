@@ -41,7 +41,8 @@ public sealed record RunBatch(string? Topic, bool Due, int? Limit = null, bool D
 
 public sealed record BatchEntry(Source Source, JobOutcome Outcome);
 
-public sealed record BatchReport(IReadOnlyList<BatchEntry> Entries)
+/// <param name="Skipped">Sources the batch would have run but which need attention (L2-035).</param>
+public sealed record BatchReport(IReadOnlyList<BatchEntry> Entries, IReadOnlyList<Source> Skipped)
 {
     public int Succeeded => Entries.Count(e => e.Outcome.Succeeded);
 
@@ -65,12 +66,13 @@ public sealed class RunBatchHandler(ISourceStore sources, IJobRunner jobs, TimeP
 
         var approved = await sources.ListApprovedAsync(batch.Topic, cancellationToken);
         var now = clock.GetUtcNow();
-        var chosen = batch.Due ? [.. approved.Where(s => s.IsDue(now))] : approved;
+        var skipped = approved.Where(s => s.NeedsAttention && (!batch.Due || s.Every is not null)).ToList();
+        var chosen = approved.Where(s => !s.NeedsAttention && (!batch.Due || s.IsDue(now))).ToList();
         var outcomes = await Batch.RunAsync(
             chosen,
             source => source.EntryUrl.IdnHost,
             (source, stop) => jobs.RunAsync(new RunJob(source.Id, batch.Limit, batch.DryRun, batch.Full), stop),
             cancellationToken);
-        return new BatchReport([.. chosen.Zip(outcomes, (source, outcome) => new BatchEntry(source, outcome))]);
+        return new BatchReport([.. chosen.Zip(outcomes, (source, outcome) => new BatchEntry(source, outcome))], skipped);
     }
 }

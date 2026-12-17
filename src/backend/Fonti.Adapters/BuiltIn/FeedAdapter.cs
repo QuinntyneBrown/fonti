@@ -40,14 +40,21 @@ public sealed class FeedAdapter : IAdapter
             "feed" => "entry",
             _ => throw new AdapterException("This is not an RSS or Atom feed."),
         };
+        var read = 0;
         while (Read(() => Next(reader, entry)) is { } element)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (FeedItems.From(element, result.Url) is { } item)
+            if (FeedItems.From(element, result.Url) is not { } item)
             {
-                yield return item;
+                context.CouldNotRead($"Entry {read + context.Unreadable + 1} has no guid, id, link or title.");
+                continue;
             }
+
+            read++;
+            yield return item;
         }
+
+        context.Finish(read);
     }
 
     /// <summary>The next entry, or null at the end.</summary>

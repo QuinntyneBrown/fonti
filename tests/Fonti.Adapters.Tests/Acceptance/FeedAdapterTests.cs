@@ -115,7 +115,15 @@ public sealed class FeedAdapterTests
 
     [Fact]
     public async Task An_item_with_nothing_to_know_it_by_is_left_out() =>
-        Assert.Empty(await Read("<rss><channel><item><description>Hm</description></item></channel></rss>"));
+        Assert.Single(await Read("<rss><channel><item><description>Hm</description></item><item><guid>1</guid></item></channel></rss>"));
+
+    [Fact]
+    public async Task A_feed_with_no_item_that_can_be_read_fails_and_says_why()
+    {
+        var failure = await Assert.ThrowsAsync<AdapterException>(() => Read("<rss><channel><item><description>Hm</description></item></channel></rss>"));
+
+        Assert.Equal("Entry 1 has no guid, id, link or title.", failure.Message);
+    }
 
     [Fact]
     public async Task A_guid_that_is_an_address_stands_in_for_a_missing_link() =>

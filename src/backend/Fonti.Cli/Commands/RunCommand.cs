@@ -51,6 +51,7 @@ internal static class RunCommand
                         events = e.Outcome.Count,
                         error = e.Outcome.Error,
                     }),
+                    skipped = batch.Skipped.Select(s => new { source = s.Id, attention = s.Attention }),
                     succeeded = batch.Succeeded,
                     failed = batch.Failed,
                 }, BatchText(batch, batchDue));
@@ -76,6 +77,7 @@ internal static class RunCommand
                 truncated = run.Truncated,
                 dryRun = report.DryRun,
                 nothingNew = report.NothingNew,
+                attention = report.Attention,
                 leftOut = run.LeftOut,
                 notes = run.Notes,
                 sample = report.Sample,
@@ -89,9 +91,12 @@ internal static class RunCommand
     private static string Text(JobReport report, int? limit)
     {
         var run = report.Run;
+        var attention = report.Attention is { } reason
+            ? $"{report.Source.Id} needs attention: {reason}. Batches skip it until you clear it with: fonti source {report.Source.Id} --clear"
+            : null;
         if (run.Result == RunResult.Failed)
         {
-            return $"{run.Id} failed after {Events(run.Count)}. No file was written.";
+            return string.Join(Environment.NewLine, new[] { $"{run.Id} failed after {Events(run.Count)}. No file was written.", attention }.OfType<string>());
         }
 
         List<string> lines =
@@ -124,15 +129,26 @@ internal static class RunCommand
             lines.Add($"Stopped at the limit of {Events(limit ?? run.Count)}.");
         }
 
+        if (attention is not null)
+        {
+            lines.Add(attention);
+        }
+
         return string.Join(Environment.NewLine, lines);
     }
 
     /// <summary>A summary line, then each source with its result and event count (L2-016).</summary>
     private static string BatchText(BatchReport batch, bool due)
     {
+        var skipped = batch.Skipped.Select(s => $"Skipped {s.Id}, which needs attention: {s.Attention}. Clear it with: fonti source {s.Id} --clear");
+        return string.Join(Environment.NewLine, skipped.Prepend(Ran(batch, due)));
+    }
+
+    private static string Ran(BatchReport batch, bool due)
+    {
         if (batch.Entries.Count == 0)
         {
-            return due ? "No source is due." : "No approved source is in this topic.";
+            return due ? "No source is due." : batch.Skipped.Count > 0 ? "No source ran." : "No approved source is in this topic.";
         }
 
         var counts = new[] { (batch.Succeeded, "succeeded"), (batch.Failed, "failed") }.Where(c => c.Item1 > 0).Select(c => $"{c.Item1} {c.Item2}");

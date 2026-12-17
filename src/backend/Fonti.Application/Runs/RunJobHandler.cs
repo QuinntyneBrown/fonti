@@ -17,7 +17,8 @@ public sealed record RunJob(string SourceId, int? Limit = null, bool DryRun = fa
 
 /// <param name="Sample">The first events, to show.</param>
 /// <param name="NothingNew">The source answered that nothing changed, or every event was unchanged (L2-017).</param>
-public sealed record JobReport(Run Run, Source Source, IReadOnlyList<OggioEvent> Sample, bool DryRun, bool NothingNew = false);
+/// <param name="Attention">Why the source needs attention after this run, if it does (L2-035).</param>
+public sealed record JobReport(Run Run, Source Source, IReadOnlyList<OggioEvent> Sample, bool DryRun, bool NothingNew = false, string? Attention = null);
 
 /// <summary>
 /// Runs a source's adapter against the live source, selects the events its profile covers and writes
@@ -45,13 +46,14 @@ public sealed class RunJobHandler(
         var zone = profile is null ? clock.LocalTimeZone : TimeZoneInfo.FindSystemTimeZoneById(profile.TimeZone);
         IReadOnlyList<OggioEvent> sample = [];
         var nothingNew = false;
+        var health = new JobRun(clock.GetUtcNow(), Succeeded: false);
         var run = await recorder.RecordAsync(new RunSubject(RunKind.Job, source.Id, null), async (_, stop) =>
         {
             List<SourceItem> items = [];
             var truncated = false;
-            var cursor = new AdapterCursor(job.Full ? null : source.Cursor);
+            var cursor = new AdapterProgress(job.Full ? null : source.Cursor);
             var client = new ConditionalClient(new SourceClient(http, source.MaxBytes), job.Full ? new Dictionary<string, PageVersion>() : source.Versions);
-            await foreach (var item in adapters.ReadAsync(source, cursor, client, stop).WithCancellation(stop))
+            await foreach (var item in Watched(adapters.ReadAsync(source, cursor, client, stop), () => health = health with { Challenged = true }).WithCancellation(stop))
             {
                 if (items.Count == job.Limit)
                 {
@@ -62,6 +64,7 @@ public sealed class RunJobHandler(
                 items.Add(item);
             }
 
+            health = health with { Items = items.Count, Unreadable = cursor.Unreadable, Complete = !truncated && !client.NotModified };
             var selected = await selection.SelectAsync(source, profile, items, zone, clock.GetUtcNow(), stop);
             Dictionary<string, string> fingerprints = [];
             List<OggioEvent> fresh = [];
@@ -102,19 +105,48 @@ public sealed class RunJobHandler(
 
             return new RunOutcome(fresh.Count, path, truncated, leftOut, selected.Notes);
         }, cancellationToken);
+        var attention = source.Attention;
         if (!job.DryRun)
         {
-            await sources.ChangeAsync(source.Id, s => s.Ran(run.StartedAt, run.Result is RunResult.Succeeded or RunResult.NothingNew), CancellationToken.None);
+            var succeeded = run.Result is RunResult.Succeeded or RunResult.NothingNew;
+            var ran = await sources.ChangeAsync(
+                source.Id,
+                s => s.Ran(health with { StartedAt = run.StartedAt, Succeeded = succeeded, Complete = succeeded && health.Complete }),
+                CancellationToken.None);
+            attention = ran?.Attention;
         }
 
-        return new JobReport(run, source, sample, job.DryRun, nothingNew);
+        return new JobReport(run, source, sample, job.DryRun, nothingNew, attention);
+    }
+
+    /// <summary>Notes when the source asks for a sign-in or a bot check, which marks it at once (L2-026).</summary>
+    private static async IAsyncEnumerable<SourceItem> Watched(IAsyncEnumerable<SourceItem> items, Action challenged)
+    {
+        await using var reading = items.GetAsyncEnumerator();
+        while (true)
+        {
+            try
+            {
+                if (!await reading.MoveNextAsync())
+                {
+                    yield break;
+                }
+            }
+            catch (FetchException failure) when (failure.Failure == FetchFailure.Challenged)
+            {
+                challenged();
+                throw;
+            }
+
+            yield return reading.Current;
+        }
     }
 
     /// <summary>
     /// What this run leaves for the next. A run that read only part of the source keeps the cursor and
     /// page versions it had, so that the next run asks again for what this one did not read (L2-019).
     /// </summary>
-    private static void Remember(Source source, AdapterCursor cursor, ConditionalClient client, Dictionary<string, string> fingerprints, bool truncated)
+    private static void Remember(Source source, AdapterProgress cursor, ConditionalClient client, Dictionary<string, string> fingerprints, bool truncated)
     {
         var complete = !truncated && !client.NotModified;
         if (!complete)

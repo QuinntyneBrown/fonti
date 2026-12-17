@@ -30,6 +30,7 @@ public sealed class JsonApiAdapter : IAdapter
 
         HashSet<string> read = [];
         var item = 0;
+        var readable = 0;
         for (var (url, page) = (context.Url, 1); url is not null && read.Add(url.AbsoluteUri); page++)
         {
             if (page > MostPages)
@@ -50,7 +51,13 @@ public sealed class JsonApiAdapter : IAdapter
             foreach (var element in list.EnumerateArray())
             {
                 item++;
-                var key = Text(Find(element, keyPath)) ?? throw new AdapterException($"Item {item} has no {keyPath}.");
+                if (Text(Find(element, keyPath)) is not { } key)
+                {
+                    context.CouldNotRead($"Item {item} has no {keyPath}.");
+                    continue;
+                }
+
+                readable++;
                 yield return MappedItem.Build(key, field => Setting(field) is { } path ? Text(Find(element, path)) : null, result.Url);
             }
 
@@ -62,6 +69,8 @@ public sealed class JsonApiAdapter : IAdapter
                     ? MappedItem.WithQuery(context.Url, pageParameter, (page + 1).ToString(CultureInfo.InvariantCulture))
                     : null;
         }
+
+        context.Finish(readable);
     }
 
     private static async Task<JsonDocument> Parse(Stream body, CancellationToken cancellationToken)

@@ -35,6 +35,8 @@ public sealed class AdapterWriter(ILanguageModel model) : IAdapterWriter
             public sealed record AdapterContext(Uri Url, IReadOnlyDictionary<string, string> Config, string? Cursor, IPoliteHttpClient Http)
             {
                 string? NextCursor { get; set; }   // where this run stopped; the next run gets it as Cursor
+                void CouldNotRead(string why);      // counts an entry skipped because it cannot be read
+                void Finish(int read);              // call last: fails if no entry could be read
             }
             public interface IPoliteHttpClient { Task<FetchResult> FetchAsync(FetchRequest request, CancellationToken cancellationToken); }
             public sealed record FetchRequest(Uri Url);
@@ -49,6 +51,8 @@ public sealed class AdapterWriter(ILanguageModel model) : IAdapterWriter
         - Request pages only with context.Http, starting from context.Url. Resolve links against FetchResult.Url.
         - Leave context.Cursor and context.NextCursor alone unless the source can be asked for the items after a point, such as a
           page token or a date in its query string. Then start after context.Cursor if it is set, and set context.NextCursor.
+        - Skip an entry you cannot read, such as one without a key, with context.CouldNotRead("Entry 3 has no title."), and call
+          context.Finish(read) after the last item with the number of items you yielded.
         - Key is stable and unique: the item's own ID or address, never its position on the page.
         - Start and End are ISO 8601, such as 2026-12-19T10:30:00, with an offset only if the page states one, or a date alone.
         - Parse HTML with AngleSharp: await new HtmlParser().ParseDocumentAsync(result.Body, cancellationToken), then QuerySelectorAll.

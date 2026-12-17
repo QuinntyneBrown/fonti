@@ -4,15 +4,23 @@
 
 Sources change: a page gets a new layout, an API moves, a site adds a bot check. Fonti notices when an adapter stops working and marks the source so that the owner can fix it.
 
-- **needs attention** — state of an approved source that batch runs skip until the owner clears it
-- **health** — share of a source's runs over the last 30 days that succeeded
+- **needs attention** — a flag on a source, with its reason and time, that batches and the scheduler skip until the owner clears it
+- **unreadable entry** — an entry an adapter skips because it cannot read it, such as a feed entry or CSV row without a key
+- **complete run** — a successful run in which the adapter read the whole source: no `304`, no `--limit`
 
 ## Description
 
-- **`HealthEvaluator`** — in `Fonti.Domain`. After every run it applies the rules of L2-035: zero items after 3 successful runs that returned items, more than 10% of items failing to parse, or 3 failed runs in a row.
-- **`Source.MarkNeedsAttention(reason)`** and **`ClearAttention()`** — lifecycle methods for the state.
-- **`ClearAttentionHandler`** — `fonti source <id> --clear` and the drawer's "Clear and retry".
-- **`HealthStats`** — query that computes the 30-day health shown in lists and the drawer.
+- **`JobRun`** and **`SourceHealth`** — in `Fonti.Domain/Sources`. After every job that is not a dry run, `RunJobHandler` gives the source a `JobRun`: when it started, whether it succeeded, how many items the adapter read, how many entries it could not read, whether it was complete, and whether the source asked for a sign-in or a bot check.
+- **`Source.Ran(JobRun)`** — applies the rules of L2-035 with two counts kept on the source, so that no run history is read:
+  - `RunsWithItemsInARow` counts complete successful runs that returned items. A complete run with no items after 3 of them marks the source "Returned no items". A `304` or a run stopped by `--limit` is not complete and changes nothing.
+  - More than 10% of entries unreadable marks it "20% of items could not be read", with the share rounded to a whole percent.
+  - `FailuresInARow` counts failed jobs since the last success; the third marks it "Failed 3 runs in a row".
+  - A sign-in page, paywall or bot check marks it at once with "The source asked for a sign-in or a bot check" (L2-026).
+  - The first reason is kept until the owner clears it.
+- **Unreadable entries** — `AdapterContext.CouldNotRead(why)` counts an entry an adapter skips, and `Finish(read)` fails the job with the first reason if no entry could be read. The built-in feed, CSV and JSON API adapters use both, and the adapter writer asks generated adapters to. `AdapterProgress.Unreadable` carries the count back to the job.
+- **Batches skip it** — `RunBatchHandler` leaves out approved sources that need attention, and `fonti run` lists each with its reason and the command to clear it. `Source.IsDue` is false for them, so the scheduler skips them too. `fonti run <source-id>` still runs one, so that the owner can try a fix.
+- **`fonti source <id> --clear`** — `Source.ClearAttention` removes the flag and starts both counts again. `fonti sources --attention` lists the sources that need attention, and `fonti source` shows the reason and the command.
+- **Later** — the 30-day health share for lists and the drawer comes with the web interface (#31).
 
 ## Requirements
 

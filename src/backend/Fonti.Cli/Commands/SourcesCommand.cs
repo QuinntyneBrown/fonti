@@ -18,7 +18,8 @@ internal static class SourcesCommand
         state.AcceptOnlyFromAmong(StringComparer.OrdinalIgnoreCase, Enum.GetNames<SourceState>());
         var type = new Option<string>("--type") { Description = "Only sources of this type" };
         type.AcceptOnlyFromAmong(StringComparer.OrdinalIgnoreCase, [.. EnumNames.All<SourceType>()]);
-        var command = new Command("sources", "List the sources in the catalog") { topic, state, type };
+        var attention = new Option<bool>("--attention") { Description = "Only sources that need attention" };
+        var command = new Command("sources", "List the sources in the catalog") { topic, state, type, attention };
         command.SetAction(async (result, cancellationToken) =>
         {
             var filter = new SourceFilter
@@ -26,6 +27,7 @@ internal static class SourcesCommand
                 Topic = result.GetValue(topic),
                 State = result.GetValue(state) is { } s ? Enum.Parse<SourceState>(s, ignoreCase: true) : null,
                 Type = result.GetValue(type) is { } t ? EnumNames.Parse<SourceType>(t) : null,
+                NeedsAttention = result.GetValue(attention),
             };
             await using var scope = context.Scope();
             var sources = await scope.ServiceProvider.GetRequiredService<ISourceStore>().ListAsync(filter, cancellationToken);
@@ -42,6 +44,7 @@ internal static class SourcesCommand
         url = summary.Source.EntryUrl,
         type = summary.Source.Type.KebabName(),
         state = summary.Source.State.ToString(),
+        attention = summary.Source.Attention,
         topics = Topics(summary.Source),
         lastRun = summary.LastRun?.ToString(),
     };
@@ -58,10 +61,10 @@ internal static class SourcesCommand
             s.Source.Id,
             s.Source.Name,
             s.Source.Type.KebabName(),
-            s.Source.State.ToString(),
+            s.Source.NeedsAttention ? "Needs attention" : s.Source.State.ToString(),
             string.Join(", ", Topics(s.Source)),
             s.LastRun is { } last ? RunsCommand.Words(last) : "Never",
-        }, (string?)null)));
+        }, s.Source.Attention)));
     }
 
     private static IEnumerable<string> Topics(Source source) => source.Topics.Select(t => t.Slug).Order(StringComparer.Ordinal);

@@ -82,6 +82,11 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
             sources = sources.Where(s => s.Type == type);
         }
 
+        if (filter.NeedsAttention)
+        {
+            sources = sources.Where(s => s.Attention != null);
+        }
+
         var found = await sources.OrderBy(s => s.Number).ToListAsync(cancellationToken);
         var lastRuns = catalog.Runs.Where(r => r.SourceId != null).GroupBy(r => r.SourceId).Select(g => g.Max(r => r.Number));
         var results = await catalog.Runs.Where(r => lastRuns.Contains(r.Number))

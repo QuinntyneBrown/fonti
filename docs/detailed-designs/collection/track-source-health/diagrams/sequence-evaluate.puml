@@ -1,28 +1,34 @@
 @startuml
-title UML sequence behaviour — Evaluate a run
+title UML sequence behaviour — Evaluate a source's health
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
 skinparam roundcorner 12
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
 box "Backend — Fonti Application and Domain" #ECFDF3
-  participant "JobRunner" as runner
-  participant "HealthEvaluator" as eval
+  participant "RunJobHandler" as runner
   participant "Source" as src
 end box
 box "Backend — Fonti Infrastructure" #FFF4E5
   database "Catalog" as db
 end box
-runner -> eval : Evaluate(source, run)
-eval -> db : Last runs of the source
-alt full run returned 0 items after 3 good runs
-  eval -> src : MarkNeedsAttention("Returned no items") (L2-035)
-else over 10% of items failed parsing
-  eval -> src : MarkNeedsAttention(share failed) (L2-035)
-else third failed run in a row
-  eval -> src : MarkNeedsAttention(last error) (L2-035)
-else healthy
-  eval --> runner : No change
+runner -> runner : Read items; count unreadable entries; note a bot check
+runner -> db : Record the run
+runner -> src : Ran(JobRun)
+alt sign-in page, paywall or bot check
+  src -> src : Needs attention, at once (L2-026)
 end
-runner -> db : Save source and run
+alt failed
+  src -> src : FailuresInARow + 1; the third marks it (L2-035)
+else succeeded
+  src -> src : FailuresInARow = 0
+  alt over 10% of entries unreadable
+    src -> src : Needs attention with the share (L2-035)
+  end
+  alt complete with no items after 3 complete runs with items
+    src -> src : Needs attention: Returned no items (L2-035)
+  end
+end
+runner -> db : Save the source
+note over runner, db : Batches and the scheduler skip it until fonti source id, clear (L2-035)
 @enduml
