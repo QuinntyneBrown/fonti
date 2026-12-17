@@ -10,7 +10,7 @@ node scripts/verify.mjs frontend    # or: backend
 
 `verify` runs the backend build and tests beside the frontend lint and build, then the Playwright tests. It prints one line per step, and a step's output only if it fails. It stops and fails at 120 seconds. Installing npm packages and the browser, which a fresh clone needs, is not counted. If a change makes it too slow, make the change faster: do not raise the budget, and do not split the check.
 
-CI runs the same file, so a change that passes here passes there. Add a check to `scripts/verify.mjs`, never to `ci.yml` alone.
+CI runs the same file, so a change that passes here passes there. Add a check to `scripts/verify.mjs`, never to `ci.yml` alone. CI does not check out `docs/videos`, because the films are large. Nothing that is built or tested may read from it.
 
 ## While you work
 
