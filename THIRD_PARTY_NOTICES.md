@@ -28,6 +28,18 @@ Fonti is licensed under the [MIT License](LICENSE). It includes the third-party 
 
 The fonts may be used, studied, modified and redistributed, including bundled with software, but may not be sold on their own. A modified version may not use the reserved font name.
 
+## Beautiful Boom Bap
+
+- **Where:** the music in the films in `docs/videos/`
+- **Artist:** Music_Unlimited ([Pixabay](https://pixabay.com/music/beats-beautiful-boom-bap-113776/))
+- **Licence:** [Pixabay Content License](https://pixabay.com/service/license-summary/). The track may not be shared on its own
+
+## Kokoro-82M
+
+- **Where:** the voice in the films in `docs/videos/`
+- **Source:** [hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
+- **Licence:** [Apache License 2.0](https://huggingface.co/hexgrad/Kokoro-82M)
+
 ## Lucide icons
 
 - **Where:** the inline SVG icons in `docs/mocks/` and the Oggio design system

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Terminal</title>
+<link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css">
+<style>
+  @font-face { font-family: 'JetBrains Mono'; src: url('../../design-system/assets/fonts/jetbrains-mono.woff2'); font-weight: 100 800; }
+  body { margin: 0; background: #0c1514; overflow: hidden; }
+  #terminal { padding: 26px 34px; }
+  .xterm-viewport { overflow: hidden !important; background: transparent !important; }
+</style>
+<div id="terminal"></div>
+<script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+<script>
+  document.fonts.load('20px "JetBrains Mono"').then(() => {
+    const terminal = new Terminal({
+      cols: 112, rows: 26, fontFamily: 'JetBrains Mono', fontSize: 20, lineHeight: 1.1, scrollback: 2000, cursorBlink: false,
+      theme: {
+        background: '#0c1514', foreground: '#f6f5f0', cursor: '#3fc2ae', green: '#86d99a', brightGreen: '#86d99a',
+        yellow: '#f2c46b', brightYellow: '#f2c46b', red: '#ff9c92', brightRed: '#ff9c92', cyan: '#3fc2ae', brightCyan: '#7fd9ca',
+        blue: '#7fd9ca', brightBlue: '#7fd9ca', black: '#24332f', brightBlack: '#93a39f',
+      },
+    });
+    terminal.open(document.getElementById('terminal'));
+    terminal.onData((data) => window.reply?.(data)); // Answers the shell's own terminal queries.
+    window.write = (data) => new Promise((done) => terminal.write(data, done));
+    window.ready = true;
+  });
+</script>
+</html>

@@ -1,0 +1,225 @@
+{
+  "title": "Set up the workspace",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0.0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 01",
+      "headline": "Set up the workspace",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "This is Fonti, a local tool for finding data sources and collecting their events."
+        },
+        {
+          "beat": 10,
+          "text": "Let's go from a fresh clone to a passing build."
+        }
+      ]
+    },
+    {
+      "id": "backend",
+      "type": "clip",
+      "clip": "backend",
+      "theme": "paper",
+      "bars": 7,
+      "kicker": "The code",
+      "headline": "One repository, *two halves*",
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "Everything lives in one public repository. Open the source folder, then the backend: a dot net ten solution, where each project has one job."
+        },
+        {
+          "beat": 17,
+          "text": "Here's the Fonti command itself. Everything it can do is declared in this one file."
+        }
+      ]
+    },
+    {
+      "id": "frontend",
+      "type": "clip",
+      "clip": "frontend",
+      "theme": "paper",
+      "bars": 6,
+      "kicker": "The code",
+      "headline": "The web interface, *in libraries*",
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "The other half is an Angular workspace. Each area of the app is its own library."
+        },
+        {
+          "beat": 13,
+          "text": "And the routes load each one only when you open it."
+        }
+      ]
+    },
+    {
+      "id": "blocks",
+      "type": "blocks",
+      "theme": "night",
+      "bars": 4,
+      "kicker": "The shape of it",
+      "headline": "Seventeen projects, *one job each*",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "Eight projects on the backend. Nine on the frontend. Small pieces, so you always know where to look."
+        }
+      ],
+      "groups": [
+        {
+          "title": "Backend · .NET 10",
+          "columns": 2,
+          "width": 370,
+          "names": [
+            "Cli",
+            "Api",
+            "Worker",
+            "Application",
+            "Domain",
+            "Infrastructure",
+            "Agent",
+            "Adapters"
+          ]
+        },
+        {
+          "title": "Frontend · Angular 22",
+          "columns": 3,
+          "width": 236,
+          "names": [
+            "fonti",
+            "api",
+            "components",
+            "dashboard",
+            "sources",
+            "jobs",
+            "campaigns",
+            "profiles",
+            "settings"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "type": "clip",
+      "clip": "verify",
+      "theme": "spring",
+      "bars": 8,
+      "kicker": "Your turn",
+      "headline": "Clone it. *Verify it.*",
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "Now it's your turn. You need Git, Node, and the dot net ten S D K. Clone the repository, and step inside."
+        },
+        {
+          "beat": 15,
+          "text": "Then run one command: verify. It builds both halves, lints the code, and runs every test, in a real browser too."
+        }
+      ]
+    },
+    {
+      "id": "timing",
+      "type": "timing",
+      "theme": "paper",
+      "bars": 5,
+      "kicker": "The recording you just saw",
+      "headline": "Under two minutes, *or it fails*",
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "In that recording, the checks took sixty eight seconds. The budget is two minutes, and going over it fails the run."
+        }
+      ],
+      "budget": 120,
+      "total": 68.3,
+      "steps": [
+        {
+          "name": "Backend tests",
+          "from": 0,
+          "to": 68.3
+        },
+        {
+          "name": "Frontend lint",
+          "from": 0,
+          "to": 36.7
+        },
+        {
+          "name": "Frontend build",
+          "from": 0,
+          "to": 38.1
+        },
+        {
+          "name": "Browser tests",
+          "from": 38.1,
+          "to": 49.4
+        }
+      ]
+    },
+    {
+      "id": "command",
+      "type": "clip",
+      "clip": "command",
+      "theme": "night",
+      "bars": 10,
+      "kicker": "The command",
+      "headline": "Meet *fonti*",
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "Next, pack the command, and install it as a dot net tool."
+        },
+        {
+          "beat": 11,
+          "text": "Ask for help, and you get the whole plan. Many of these commands are still being built."
+        },
+        {
+          "beat": 23,
+          "text": "Mistype one, and it suggests the closest match."
+        },
+        {
+          "beat": 31,
+          "text": "Set your contact, and your data folder and catalog are ready."
+        }
+      ]
+    },
+    {
+      "id": "ci",
+      "type": "clip",
+      "clip": "ci",
+      "theme": "paper",
+      "bars": 5,
+      "kicker": "On GitHub",
+      "headline": "The same check, *on every pull request*",
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "When you open a pull request, GitHub runs the very same check. Open a run, and you can follow both jobs, step by step."
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 01 · Complete",
+      "headline": "Your workspace *is ready*",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "Cloned, built, and tested. Your workspace is ready. Now, let's go find some sources."
+        }
+      ]
+    }
+  ]
+}

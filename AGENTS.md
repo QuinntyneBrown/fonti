@@ -31,6 +31,7 @@ fonti/
 │   ├── schema/                oggio-events.schema.json, profile.schema.json
 │   ├── mocks/                 HTML mocks; _build/build.py generates them
 │   ├── design-system/         tokens, components.css, admin.css, fonti.css; src/build.py writes the pages
+│   ├── videos/                NN-{journey}/ films of complete journeys; _build/ records, narrates and renders them
 │   └── detailed-designs/      {feature}/README.md + diagrams/
 ├── profiles/                  shipped profiles: gta-pregnancy-early-years.json
 ├── src/

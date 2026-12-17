@@ -1,8 +1,10 @@
 # Fonti User Journeys
 
+**Overall: 20%** by effort · 2 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
+
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
-| Set up the workspace | Clone, build and test the .NET solution and Angular workspace | 3 | 100% |
+| [Set up the workspace](videos/01-set-up-the-workspace/01-set-up-the-workspace.mp4) | Clone, build and test the .NET solution and Angular workspace | 3 | 100% |
 | Configure Fonti | Set the contact, request limits, language model and data folder | 2 | 75% |
 | Open the local web interface | Start fonti serve and sign in with the one-time link | 3 | 0% |
 | Load a topic profile | Read, validate and list profiles from the profiles folder | 2 | 90% |
