@@ -78,6 +78,9 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("ApiKeyEnv");
 
+                    b.Property<long?>("ApprovedAt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CanonicalUrl")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -102,8 +105,14 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<string>("Reason")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("RejectedAt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("RejectedReason")
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("RetiredAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("RobotsVerdict")
                         .HasColumnType("TEXT");
@@ -112,7 +121,11 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("State")
+                        .IsConcurrencyToken()
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Terms")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("TermsUrl")

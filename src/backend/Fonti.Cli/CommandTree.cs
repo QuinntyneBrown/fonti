@@ -30,19 +30,14 @@ internal static class CommandTree
         root.Subcommands.Add(DiscoverCommand.Build(context));
         root.Subcommands.Add(SourcesCommand.Build(context));
         root.Subcommands.Add(SourceCommand.Build(context, SourceId()));
-        root.Subcommands.Add(Leaf("approve", "Approve a proposed source so that it can run", SourceId()));
-        root.Subcommands.Add(Leaf("reject", "Reject a proposed source, with a reason", SourceId(),
-            Opt<string>("--reason", "Why the source is rejected")));
-        root.Subcommands.Add(Leaf("retire", "Retire a source so that it no longer runs", SourceId()));
+        root.Subcommands.Add(ReviewCommands.Approve(context, SourceId()));
+        root.Subcommands.Add(ReviewCommands.Reject(context, SourceId()));
+        root.Subcommands.Add(ReviewCommands.Retire(context, SourceId()));
         root.Subcommands.Add(Group("adapter", "Generate, record and test a source's adapter",
             Leaf("generate", "Generate an adapter for a source", SourceId()),
             Leaf("record", "Record a fixture from a source", SourceId()),
             Leaf("test", "Test a source's adapter against its fixture", SourceId())));
-        root.Subcommands.Add(Leaf("run", "Run a source, a topic or every source that is due",
-            Arg("source-id", "The source to run", optional: true),
-            Opt<string>("--topic", "Run every approved source in this topic"),
-            Opt<bool>("--due", "Run every source whose schedule is due"),
-            Opt<bool>("--dry-run", "Fetch and map, but write no file")));
+        root.Subcommands.Add(RunCommand.Build(context));
         root.Subcommands.Add(Leaf("schedule", "Run a source on an interval", SourceId(),
             Opt<string>("--every", "The interval, such as 6h; at least 15m")));
         root.Subcommands.Add(Leaf("import", "Import an output file or folder into a database",

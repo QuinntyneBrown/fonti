@@ -18,9 +18,9 @@ public sealed record Finding(Uri Url, Source? Source, string? Rejection)
 
     public static Finding Rejected(Uri url, string reason) => new(url, null, reason);
 
-    public static Finding NeedsSignIn(Source source)
+    public static Finding NeedsSignIn(Source source, DateTimeOffset at)
     {
-        source.Reject("Needs a sign-in");
+        source.Reject("Needs a sign-in", at);
         return new Finding(source.EntryUrl, source, source.RejectedReason);
     }
 }

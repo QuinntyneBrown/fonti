@@ -20,7 +20,7 @@ internal static class SourceCommand
         {
             await using var scope = context.Scope();
             var source = await scope.ServiceProvider.GetRequiredService<ISourceStore>().FindAsync(result.GetRequiredValue(id), cancellationToken)
-                ?? throw new InvalidInputException("No source with that ID.");
+                ?? throw new SourceNotFoundException();
             var runs = await scope.ServiceProvider.GetRequiredService<IRunStore>()
                 .ListAsync(new RunFilter { SourceId = source.Id, Limit = 10 }, cancellationToken);
             context.Write(result.GetValue(CommandTree.Json), View(source, runs), Text(source, runs));
@@ -36,13 +36,17 @@ internal static class SourceCommand
         url = source.EntryUrl,
         type = source.Type.KebabName(),
         state = source.State.ToString(),
+        approvedAt = source.ApprovedAt,
+        rejectedAt = source.RejectedAt,
         rejectedReason = source.RejectedReason,
+        retiredAt = source.RetiredAt,
         topics = source.Topics.Select(t => t.Slug),
         description = source.Description,
         reason = source.Reason,
         access = source.Access.KebabName(),
         apiKeyEnv = source.ApiKey?.Name,
         termsUrl = source.TermsUrl,
+        terms = source.Terms?.KebabName(),
         robots = source.RobotsVerdict,
         rateLimit = source.RateLimit,
         origin = source.Origin,
@@ -58,6 +62,9 @@ internal static class SourceCommand
         [
             ("Address", source.EntryUrl.AbsoluteUri),
             ("State", source.State.ToString()),
+            ("Approved", TimeOrNull(source.ApprovedAt)),
+            ("Rejected", TimeOrNull(source.RejectedAt)),
+            ("Retired", TimeOrNull(source.RetiredAt)),
             ("Rejected for", source.RejectedReason),
             ("Type", source.Type.KebabName()),
             ("Topics", string.Join(", ", source.Topics.Select(t => t.Slug))),
@@ -66,10 +73,11 @@ internal static class SourceCommand
             ("Access", source.Access.KebabName()),
             ("API key in", source.ApiKey?.Name),
             ("Terms", source.TermsUrl?.AbsoluteUri),
+            ("Terms say", Words(source.Terms)),
             ("robots.txt", source.RobotsVerdict),
             ("Rate limit", source.RateLimit),
             ("Found on", source.Origin?.AbsoluteUri),
-            ("Sampled", source.SampledAt is { } at ? Time(at) : null),
+            ("Sampled", TimeOrNull(source.SampledAt)),
         ];
         var lines = new List<string> { $"{source.Id}  {TextTable.OneLine(source.Name)}", string.Empty };
         lines.AddRange(details.Where(d => !string.IsNullOrEmpty(d.Value)).Select(d => $"{d.Label,-14}{TextTable.OneLine(d.Value!)}"));
@@ -79,6 +87,16 @@ internal static class SourceCommand
         lines.AddRange([string.Empty, runs.Count == 0 ? "No runs yet." : RunsCommand.Table(runs)]);
         return string.Join(Environment.NewLine, lines);
     }
+
+    private static string? Words(TermsVerdict? terms) => terms switch
+    {
+        TermsVerdict.Allows => "Allow automated access",
+        TermsVerdict.Silent => "Say nothing about automated access",
+        TermsVerdict.Forbids => "Forbid automated access",
+        _ => null,
+    };
+
+    private static string? TimeOrNull(DateTimeOffset? time) => time is { } at ? Time(at) : null;
 
     private static string Time(DateTimeOffset time) => time.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 }

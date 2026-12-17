@@ -64,7 +64,7 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
         if (page is null)
         {
             yield return failure!.NeedsSignIn
-                ? Finding.NeedsSignIn(new Source(hit.Title, hit.Url, SourceType.Html) { Access = SourceAccess.SignIn })
+                ? Finding.NeedsSignIn(new Source(hit.Title, hit.Url, SourceType.Html) { Access = SourceAccess.SignIn }, clock.GetUtcNow())
                 : Finding.Rejected(hit.Url, failure.Message);
             yield break;
         }
@@ -119,7 +119,7 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
             // An API that answers "who are you?" was reached. One that shows a bot check was not.
             var asksForKey = failure is { NeedsSignIn: true } or { Failure: FetchFailure.Refused, Status: 400 or 403 };
             return asksForKey && claimed.Access == SourceAccess.ApiKey ? Finding.Candidate(claimed)
-                : failure!.NeedsSignIn ? Finding.NeedsSignIn(claimed)
+                : failure!.NeedsSignIn ? Finding.NeedsSignIn(claimed, clock.GetUtcNow())
                 : Finding.Rejected(url, failure.Message);
         }
 
@@ -152,7 +152,7 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
             Sample = sample,
             SampledAt = sampledAt,
         };
-        return needsSignIn ? Finding.NeedsSignIn(source)
+        return needsSignIn ? Finding.NeedsSignIn(source, sampledAt)
             : sample.Count == 0 ? Finding.Rejected(entryUrl, "It has no items")
             : Finding.Candidate(source);
     }

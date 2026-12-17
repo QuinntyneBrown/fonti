@@ -5,6 +5,7 @@ using Fonti.Application.Discovery;
 using Fonti.Application.Profiles;
 using Fonti.Application.Secrets;
 using Fonti.Application.Settings;
+using Fonti.Application.Sources;
 using Fonti.Infrastructure;
 using Fonti.Infrastructure.Catalog;
 using Fonti.Infrastructure.DataFolders;
@@ -36,6 +37,9 @@ internal sealed class CliContext(
             .AddFontiInfrastructure(environment, verbose ? error : null)
             .AddFontiAgent(InfrastructureServices.CreateServiceTransport)
             .AddScoped<DiscoverSourcesHandler>()
+            .AddScoped<ApproveSourceHandler>()
+            .AddScoped<RejectSourceHandler>()
+            .AddScoped<RetireSourceHandler>()
             .AddScoped<SetSettingHandler>()
             .AddScoped<ListProfilesHandler>();
         replace?.Invoke(registered);

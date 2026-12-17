@@ -4,4 +4,4 @@ namespace Fonti.Application;
 public class FontiException(string message, Exception? cause = null) : Exception(message, cause);
 
 /// <summary>The owner gave a value that Fonti does not accept.</summary>
-public sealed class InvalidInputException(string message) : FontiException(message);
+public class InvalidInputException(string message) : FontiException(message);

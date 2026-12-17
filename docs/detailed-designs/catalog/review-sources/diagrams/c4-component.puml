@@ -6,13 +6,15 @@ title Components — Review and approve sources
 Container_Boundary(b, "Fonti.Api, Fonti.Application, Fonti.Domain and Fonti.Agent") {
   Component(ep, "SourcesEndpoints", "Minimal API routes", "Approve, reject, retire")
   Component(approve, "ApproveSourceHandler", "Application handler", "Checks the terms verdict")
-  Component(life, "SourceLifecycle", "Domain", "Allowed state changes")
+  Component(life, "Source", "Domain", "Allowed state changes")
+  Component(cli, "ReviewCommands", "Fonti.Cli", "Approve, reject, retire")
   Component(policy, "AutoApprovalPolicy", "Domain", "Rules of L2-048")
   Component(terms, "TermsReader", "Fonti.Agent", "Verdict with its sentence")
   ComponentDb(db, "Catalog", "SQLite", "Sources")
 }
 
 Rel(ep, approve, "ApproveSource")
+Rel(cli, approve, "ApproveSource")
 Rel(approve, life, "Approve(verdict, by)")
 Rel(approve, db, "Load and save")
 Rel(policy, terms, "Needs a verdict")
