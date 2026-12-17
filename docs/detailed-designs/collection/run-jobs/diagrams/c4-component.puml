@@ -7,7 +7,7 @@ Container_Boundary(b, "Fonti.Application and Fonti.Infrastructure") {
   Component(handler, "RunJobHandler", "Application handler", "Gate, run record, runner")
   Component(gate, "RunGate", "Application", "Approved and terms not forbidding")
   Component(runner, "JobRunner", "Application", "Streams items, saves cursor")
-  Component(retry, "RetryPolicy", "Infrastructure", "3 retries with backoff")
+  Component(retry, "PoliteHttpClient", "Infrastructure", "Polite requests with 3 retries")
   Component(writer, "EventFileWriter", "Infrastructure", "Temporary file, then rename")
   ComponentDb(db, "Catalog", "SQLite", "Runs and cursors")
 }

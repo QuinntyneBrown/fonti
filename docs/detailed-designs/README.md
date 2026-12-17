@@ -30,7 +30,7 @@ Adapters, jobs, schedules, polite fetching and source health.
 | [Build and test adapters](collection/build-adapters/README.md) | `L2-011`, `L2-012`, `L2-013`, `L2-014`, `L2-030` |
 | [Run a job against a source](collection/run-jobs/README.md) | `L2-015`, `L2-017`, `L2-019`, `L2-033`, `L2-034` |
 | [Schedule and batch jobs](collection/schedule-and-batch/README.md) | `L2-016`, `L2-018` |
-| [Fetch politely](collection/fetch-politely/README.md) | `L2-023`, `L2-024`, `L2-026`, `L2-029` |
+| [Fetch politely](collection/fetch-politely/README.md) | `L2-023`, `L2-024`, `L2-026`, `L2-029`, `L2-033` |
 | [Track source health](collection/track-source-health/README.md) | `L2-035` |
 
 ## Output

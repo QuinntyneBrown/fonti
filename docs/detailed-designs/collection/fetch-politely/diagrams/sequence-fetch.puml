@@ -8,36 +8,35 @@ skinparam ArrowColor #344054
 box "Backend — Fonti Application" #ECFDF3
   participant "IAdapter" as adapter
 end box
-box "Backend — Fonti Infrastructure: PoliteHttpClient" #FFF4E5
-  participant "RobotsHandler" as robots
-  participant "HostDelayHandler" as delay
-  participant "IdentityHandler" as id
-  participant "LimitsHandler" as limits
+box "Backend — Fonti Infrastructure" #FFF4E5
+  participant "PoliteHttpClient" as client
+  participant "AddressGuard" as guard
+  participant "RobotsPolicy" as robots
+  participant "HostGate" as gate
+  participant "HttpTransport" as transport
   participant "ChallengeDetector" as chal
 end box
 participant "Source host" as site
-adapter -> robots : GET /events.rss
-robots -> robots : Cached rules or fetch robots.txt (L2-023)
-alt disallowed or robots.txt unreachable
-  robots --> adapter : Blocked by robots.txt
-else allowed
-  robots -> delay : Next
-  delay -> delay : Wait max(1 s, crawl delay, source limit) (L2-024)
-  delay -> id : Next
-  id -> limits : User-Agent Fonti/0.1 (+contact)
-  limits -> site : HTTPS GET, 30 s timeout (L2-029)
-  site --> limits : Response
-  alt 429 or 503 with Retry-After
-    limits --> delay : Wait Retry-After, give up over 10 min (L2-024)
-  else body over 50 MB
-    limits --> adapter : The response is larger than 50 MB.
-  else ok
-    limits -> chal : Inspect response
-    alt sign-in, paywall or bot check
-      chal --> adapter : Fail, no retry another way (L2-026)
-    else page
-      chal --> adapter : FetchResult
+adapter -> client : FetchAsync(/events.rss)
+loop the address, then each of at most 5 redirects (L2-029)
+  client -> guard : Public http or https? (L2-028)
+  client -> robots : Rules, cached for 24 hours (L2-023)
+  alt disallowed or robots.txt unreadable
+    client --> adapter : Blocked by robots.txt
+  end
+  loop at most 4 tries, 2, 4 and 8 s apart (L2-033)
+    client -> gate : Wait for the host's turn (L2-024)
+    client -> transport : GET with User-Agent Fonti/0.1 (+contact)
+    transport -> guard : Check the address again
+    transport -> site : HTTPS GET, 30 s timeout
+    site --> client : Response, read up to 50 MB
+    client -> chal : Sign-in, paywall or bot check?
+    alt challenged
+      client --> adapter : Fail, never tried another way (L2-026)
+    else 429 or 503 with Retry-After
+      client -> gate : Hold the host, up to 10 min (L2-024)
     end
   end
 end
+client --> adapter : FetchResult
 @enduml
