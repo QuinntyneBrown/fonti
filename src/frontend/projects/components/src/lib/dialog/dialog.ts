@@ -10,10 +10,10 @@ import {
 import { ButtonDirective } from '../button/button.directive';
 import { Icon } from '../icon/icon';
 let nextId = 0;
+
 @Component({
   selector: 'fn-dialog',
   imports: [ButtonDirective, Icon],
-
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',
 })

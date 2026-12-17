@@ -10,10 +10,10 @@ export const destinations = [
   { id: 'settings', label: 'Settings', href: '/settings' },
 ] as const;
 export type Section = (typeof destinations)[number]['id'];
+
 @Component({
   selector: 'fn-sidebar-navigation',
   imports: [Badge, Icon],
-
   templateUrl: './sidebar-navigation.html',
   styleUrl: './sidebar-navigation.scss',
 })

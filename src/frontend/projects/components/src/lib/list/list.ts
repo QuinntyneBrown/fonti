@@ -6,6 +6,7 @@ export interface ListItem {
   meta?: string;
   href?: string;
 }
+
 @Component({
   selector: 'fn-list',
   templateUrl: './list.html',

@@ -8,6 +8,7 @@ export interface AttentionItem {
   count?: number;
   action: 'Retry' | 'Review';
 }
+
 @Component({
   selector: 'fn-source-attention',
   imports: [Icon],

@@ -98,3 +98,20 @@ it('bounds navigation and hides a single page', async () => {
   await update({ pages: 1 });
   expect(root.querySelector('nav')).toBeNull();
 });
+
+it('keeps disabled menu items inert and closes on an outside click', async () => {
+  const { root, fixture, instance } = await render(Menu, {
+    label: 'Actions',
+    items: [{ id: 'stop', label: 'Stop', disabled: true }],
+  });
+  const actions: string[] = [];
+  instance.selected.subscribe((id) => actions.push(id));
+  const trigger = root.querySelector('button')!;
+  trigger.click();
+  await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('[role=menuitem]')!.click();
+  expect(actions).toHaveLength(0);
+  document.body.click();
+  await fixture.whenStable();
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+});

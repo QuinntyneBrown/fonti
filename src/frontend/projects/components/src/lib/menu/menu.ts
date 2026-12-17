@@ -16,6 +16,7 @@ export interface MenuItem {
   danger?: boolean;
   disabled?: boolean;
 }
+
 @Component({
   selector: 'fn-menu',
   host: {

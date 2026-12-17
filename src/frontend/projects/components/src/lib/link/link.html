@@ -1,7 +1,7 @@
 <a class="link" fnLink [href]="href()" [external]="external()">
   <ng-content />
   @if (external()) {
-    <fn-icon name="external" size="sm" />
+    <span class="link__icon"><fn-icon name="external" size="sm" /></span>
     <span class="sr-only">(opens in a new tab)</span>
   }
 </a>

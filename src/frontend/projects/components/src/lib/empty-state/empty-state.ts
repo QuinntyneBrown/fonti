@@ -1,6 +1,6 @@
 import { Component, input, booleanAttribute } from '@angular/core';
-import { Icon } from '../icon/icon';
-import type { IconName } from '../icon/icon';
+import { Icon, type IconName } from '../icon/icon';
+
 @Component({
   selector: 'fn-empty-state',
   imports: [Icon],

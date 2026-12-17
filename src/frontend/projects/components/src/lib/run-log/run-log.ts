@@ -5,6 +5,7 @@ export interface LogLine {
   message: string;
   level?: 'info' | 'warn' | 'error';
 }
+
 @Component({ selector: 'fn-run-log', templateUrl: './run-log.html', styleUrl: './run-log.scss' })
 export class RunLog {
   readonly lines = input.required<readonly LogLine[]>();

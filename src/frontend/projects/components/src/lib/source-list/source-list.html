@@ -47,7 +47,7 @@
       }
       <span>Source</span>
       <span>Schedule</span>
-      <span>Last run</span>
+      <span>Last run&ngsp;</span>
       <span>Status</span>
       <span>Upcoming</span>
       <span>Health</span>
@@ -85,17 +85,17 @@
             <small>{{ row.next }}</small>
           </p>
           <p class="src-last">
-            <span class="src-word">Last run</span>
+            <span class="src-word">Last run&ngsp;</span>
             {{ row.last ?? '—' }}
             <small>{{ row.result }}</small>
           </p>
           <p class="src-live">
             <b>{{ row.events ?? '—' }}</b>
-            <span class="src-word">upcoming events</span>
+            <span class="src-word">&ngsp;upcoming events</span>
           </p>
           <p class="src-health" [attr.data-level]="row.healthLevel">
             <b>{{ row.health ?? '—' }}</b>
-            <span class="src-word">healthy</span>
+            <span class="src-word">&ngsp;healthy</span>
           </p>
           @if (row.reason) {
             <p class="src-reason">{{ row.reason }}</p>
@@ -113,7 +113,7 @@
             <fn-icon name="play" size="sm" />
           }
           {{ row.action }}
-          <span class="sr-only">{{ row.name }}</span>
+          <span class="sr-only">&ngsp;{{ row.name }}</span>
         </button>
       </article>
     } @empty {

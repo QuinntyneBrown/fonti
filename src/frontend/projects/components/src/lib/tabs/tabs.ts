@@ -10,6 +10,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { Tab } from '../tab/tab';
 let nextId = 0;
+
 @Component({
   selector: 'fn-tabs',
   imports: [NgTemplateOutlet],

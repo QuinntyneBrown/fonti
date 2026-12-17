@@ -2,7 +2,6 @@ import { Component, input, computed, model } from '@angular/core';
 
 @Component({
   selector: 'fn-pagination',
-
   templateUrl: './pagination.html',
   styleUrl: './pagination.scss',
 })

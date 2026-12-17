@@ -8,6 +8,7 @@ export interface CollectionChoice {
   detail: string;
   disabled?: boolean;
 }
+
 @Component({
   selector: 'fn-source-panel',
   templateUrl: './source-panel.html',
@@ -19,6 +20,7 @@ export class SourcePanel {
   readonly combine = model<'mix' | 'sequence'>('mix');
   readonly limit = model(20);
   readonly preview = input<readonly string[]>([]);
+  protected readonly orderPreview = computed(() => this.preview().slice(0, this.limit()));
   protected readonly id = 'fn-collection-' + nextId++;
   protected readonly options = [
     { value: 'mix', label: 'Mix them', detail: 'One from each in turn' },

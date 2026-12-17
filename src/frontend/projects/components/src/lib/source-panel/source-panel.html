@@ -83,7 +83,7 @@
   @if (preview().length) {
     <h3>Order</h3>
     <ol class="adm-order-list">
-      @for (title of preview().slice(0, limit()); track $index) {
+      @for (title of orderPreview(); track $index) {
         <li>{{ title }}</li>
       }
     </ol>
