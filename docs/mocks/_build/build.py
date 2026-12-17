@@ -279,7 +279,7 @@ def source_row(s, opened=False):
         go = f'<button type="button" class="src-go" data-mock-href="{nt("job-toast", "info")}">{Is("play")}Run<span class="sr-only"> {name}</span></button>'
     return f'''<article class="src-row{reasoned}{chosen}">
           <span></span>
-          <div class="src-name"><span class="src-symbol">{I(sym)}</span><div><a href="{link}">{name}</a><p>{addr}</p></div></div>
+          <div class="src-name"><span class="src-symbol">{I(sym)}</span><div><a href="{link}">{name}</a><p class="mono">{addr}</p></div></div>
           {src_status(cls, word)}
           <div class="src-facts"><p class="src-often">{sched}<small>{nxt}</small></p>
           <p class="src-last"><span class="src-word">Last run </span>{last}<small>{lastsm}</small></p>
@@ -384,7 +384,7 @@ def run_row(r):
     status = src_status(cls, word) if word != 'Running' else '<span class="src-status src-status--quiet"><span class="sr-only">Status: </span>Running</span>'
     return f'''<article class="src-row{" src-row--reasoned" if reason else ""}">
           <span></span>
-          <div class="src-name"><span class="src-symbol">{I(sym)}</span><div><a href="{pg("run", st)}">{name}</a><p>{rid} · {sid}</p></div></div>
+          <div class="src-name"><span class="src-symbol">{I(sym)}</span><div><a href="{pg("run", st)}">{name}</a><p class="mono">{rid} · {sid}</p></div></div>
           {status}
           <div class="src-facts"><p class="src-often">{at}<small>{day}</small></p>
           <p class="src-last"><span class="src-word">Took </span>{dur}<small></small></p>
@@ -523,7 +523,7 @@ def run_page(state):
       <div class="page-grid-2"><section class="sec"><div class="sec-line"><h2>First 5 of 12 events</h2></div><p class="text-muted">In Oggio’s event format, ready for Import events.</p>{event_table(EVENTS)}
         <p class="mono text-muted" style="margin-top: var(--space-2);">~/.fonti/output/gta-pregnancy-early-years/src_0001/20261217T154112Z.json</p></section>
       <section class="sec"><h2>Why items were left out</h2><ul class="left-out"><li><span>Ended already</span><b>8</b></li><li><span>Undated</span><b>4</b></li><li><span>Out of scope (ages 4 and up)</span><b>19</b></li><li><span>Outside the area</span><b>0</b></li><li><span>Duplicate in this file</span><b>0</b></li></ul>
-        <h2 style="margin-top: var(--space-8);">Details</h2>{facts('<div><dt>Run ID</dt><dd>run_4821</dd></div><div><dt>Requests</dt><dd>2 · robots.txt from cache</dd></div><div><dt>Cursor saved</dt><dd>Dec 16, 5:05 p.m. EST</dd></div>')}</section></div>
+        <h2 style="margin-top: var(--space-8);">Details</h2>{facts('<div><dt>Run ID</dt><dd class="mono">run_4821</dd></div><div><dt>Requests</dt><dd>2 · robots.txt from cache</dd></div><div><dt>Cursor saved</dt><dd>Dec 16, 5:05 p.m. EST</dd></div>')}</section></div>
       <section class="sec"><h2>Log</h2>{log(lines)}</section>'''
 
 
@@ -770,7 +770,7 @@ def settings_page(state):
         <div class="field"><label class="field__label" for="model">Model</label><select class="select" id="model"{" disabled" if ro else ""}><option>Anthropic · claude-sonnet-5-5</option><option>Anthropic · claude-haiku-5-5</option></select></div>
         <div class="field"><label class="field__label" for="key">API key</label><input class="input" id="key" type="text" value="From the environment variable ANTHROPIC_API_KEY" readonly aria-describedby="key-help"><p class="field__help" id="key-help">Fonti never stores keys. Set the variable before running fonti serve.</p></div>
         <div class="field"><label class="field__label" for="tokens">Tokens a day</label><input class="input" id="tokens" type="number" value="2000000"{ro}></div></fieldset>
-      <fieldset><legend>This computer</legend><dl class="facts"><div><dt>Data folder</dt><dd class="mono">~/.fonti (set FONTI_HOME to change it)</dd></div><div><dt>Web interface</dt><dd class="mono">127.0.0.1:4590 · this computer only</dd></div></dl></fieldset>
+      <fieldset><legend>This computer</legend><dl class="facts"><div><dt>Data folder</dt><dd><span class="mono">~/.fonti</span> (set <span class="mono">FONTI_HOME</span> to change it)</dd></div><div><dt>Web interface</dt><dd><span class="mono">127.0.0.1:4590</span> · this computer only</dd></div></dl></fieldset>
       <div class="form-actions">{save}</div></form>'''
 
 
@@ -779,7 +779,7 @@ def entry(title, text, extra='', code='127.0.0.1:4590'):
     return f'''<main id="main" class="adm-entry">
   <section><header>{logo()}</header>
     <div class="adm-entry__form"><h1>{title}</h1><p>{text}</p>{extra}</div>
-    <footer>{code} · this computer only</footer>
+    <footer><span class="mono">{code}</span> · this computer only</footer>
   </section>
   <aside class="entry-aside"><p>Fonti runs on this computer.</p><p>Start it with <code>fonti serve</code>. It prints a one-time link that signs this browser in.</p></aside>
 </main>'''
@@ -1047,7 +1047,7 @@ def schedule_dialog(state):
 
 def run_due_dialog(state):
     dismiss = pg('jobs')
-    lst = '<ul class="src-due"><li><b>Toronto Public Library · programs</b><span>tpl.example · due 1 h ago</span></li><li><b>Brampton Library · events</b><span>bramptonlibrary.example · due 20 min ago</span></li><li><b>EarlyON York · calendar</b><span>earlyonyork.example · due now</span></li></ul><p class="text-muted" style="margin-top: var(--space-3);">3 more are due. 7 sources that need attention are skipped.</p>'
+    lst = '<ul class="src-due"><li><b>Toronto Public Library · programs</b><span><span class="mono">tpl.example</span> · due 1 h ago</span></li><li><b>Brampton Library · events</b><span><span class="mono">bramptonlibrary.example</span> · due 20 min ago</span></li><li><b>EarlyON York · calendar</b><span><span class="mono">earlyonyork.example</span> · due now</span></li></ul><p class="text-muted" style="margin-top: var(--space-3);">3 more are due. 7 sources that need attention are skipped.</p>'
     if state == 'default':
         return dialog('Run 6 due sources now?', '<p>They join the queue. Up to 4 run at once, one per site.</p>' + lst, btn('Cancel', dismiss) + btn('Run 6 now', nt('job-toast', 'info'), 'btn--primary', 'play'), dismiss)
     if state == 'busy':

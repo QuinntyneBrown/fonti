@@ -5,7 +5,9 @@
       <h1>{{ heading() }}</h1>
       <ng-content />
     </div>
-    <footer class="adm-entry__footer">{{ address() }} · this computer only</footer>
+    <footer class="adm-entry__footer">
+      <span class="mono">{{ address() }}</span> · this computer only
+    </footer>
   </section>
   <aside class="adm-entry__aside entry-aside">
     <ng-content select="[aside]">

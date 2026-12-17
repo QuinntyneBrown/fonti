@@ -5,6 +5,15 @@
 /* == component: fonti-logo == the lockup is .wordmark in components.css */
 .adm-flag .dot--live { width: var(--space-1-5); height: var(--space-1-5); border-radius: var(--radius-full); background: var(--color-success-fg); }
 
+/* == utility: mono == hosts, run and source IDs, and JSON, in the code face at the size around them */
+.mono, :is(.src-name p, .src-due span, .facts dd).mono, .src-one a { font-family: var(--font-family-mono); }
+.src-one a { font-size: var(--font-size-tab); }
+
+/* Names and mono addresses need the width more than the short columns do. */
+@container (width >= 55.5rem) {
+  .src-heads, .src-row { grid-template-columns: 1.5rem minmax(9rem, 1fr) 6.5rem 6.5rem 8.125rem 4.25rem 3.75rem 6.25rem; }
+}
+
 /* == component: server-line == where the local server listens, at the foot of the rail */
 .server-line { display: grid; gap: var(--space-0-5); font: var(--text-caption); color: var(--color-fg-muted); }
 .server-line code { padding: 0; background: none; color: var(--color-fg-default); }
@@ -13,7 +22,7 @@
 .stat-row { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-6); }
 @media (min-width: 48rem) { .stat-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .stat-row .stat { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-bg-surface); box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default); }
-.stat-row .stat__value { font: var(--font-weight-semibold) var(--font-size-2xl)/1.2 var(--font-family-brand); }
+.stat-row .stat__value { font: var(--font-weight-semibold) var(--font-size-2xl)/1.2 var(--font-family-brand); letter-spacing: var(--letter-spacing-tight); }
 .stat-row .stat small { color: var(--color-fg-muted); font: var(--text-caption); }
 .stat-row .stat[data-level="bad"] .stat__value { color: var(--color-danger-fg); }
 
@@ -112,6 +121,9 @@
 /* == component: entry-card == the sign-in link page and errors outside the shell */
 .adm-entry .entry-aside { display: grid; place-content: center; gap: var(--space-2); padding: var(--space-8); background: var(--color-bg-rail); color: var(--color-fg-muted); }
 .adm-entry .entry-aside code { color: var(--color-fg-default); }
+/* Phones have room for one column: the form, without the panel that repeats it. */
+@media (max-width: 47.99rem) { .adm-entry .entry-aside { display: none; } }
+.adm-entry__form pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* == layout: list of categories in a profile == */
 .cat-list { display: grid; gap: var(--space-2); margin-top: var(--space-3); padding: 0; list-style: none; counter-reset: cat; }
