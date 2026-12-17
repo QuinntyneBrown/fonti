@@ -1,0 +1,13 @@
+<fn-form-field [controlId]="controlId()" [label]="label()" [help]="help()" [error]="error()">
+  <textarea
+    fnTextarea
+    #control
+    [rows]="rows()"
+    [readOnly]="readOnly()"
+    [name]="controlId()"
+    [required]="required()"
+    [disabled]="disabled()"
+    [value]="value()"
+    (input)="value.set(control.value)"
+  ></textarea>
+</fn-form-field>

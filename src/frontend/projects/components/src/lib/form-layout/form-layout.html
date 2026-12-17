@@ -1,0 +1,4 @@
+<form class="form-layout" fnFormLayout (submit)="$event.preventDefault(); submitted.emit()">
+  <ng-content />
+  <div class="form-layout__actions form-actions"><ng-content select="[actions]" /></div>
+</form>

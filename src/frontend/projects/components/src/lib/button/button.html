@@ -1,0 +1,14 @@
+<button
+  fnButton
+  [variant]="variant()"
+  [type]="type()"
+  [size]="size()"
+  [iconOnly]="iconOnly()"
+  [block]="block()"
+  [busy]="busy()"
+  [disabled]="disabled()"
+  [attr.aria-label]="label() || null"
+  (click)="pressed.emit()"
+>
+  <ng-content />
+</button>

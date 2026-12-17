@@ -41,14 +41,18 @@ import { render } from '../testing';
     StatusPill,
     ToastRegion,
   ],
-  template: ` <fn-alert tone="danger" heading="Lost">Retry</fn-alert>
+  template: `
+    <fn-alert tone="danger" heading="Lost">Retry</fn-alert>
     <fn-empty-state heading="Nothing yet"><button>Add</button></fn-empty-state>
     <fn-error-page heading="Unavailable">Try later</fn-error-page>
     <fn-inline-message tone="success">Done</fn-inline-message>
-    <fn-skeleton shape="row" /><fn-spinner label="Reading" />
+    <fn-skeleton shape="row" />
+    <fn-spinner label="Reading" />
     <fn-status-flag tone="ink">Local</fn-status-flag>
-    <fn-status-pill>Saved</fn-status-pill><fn-icon name="check" />
-    <fn-toast-region>Notice</fn-toast-region>`,
+    <fn-status-pill>Saved</fn-status-pill>
+    <fn-icon name="check" />
+    <fn-toast-region>Notice</fn-toast-region>
+  `,
 })
 class FeedbackExample {}
 it('exposes status, recovery actions and a live region while hiding decorative shapes', async () => {

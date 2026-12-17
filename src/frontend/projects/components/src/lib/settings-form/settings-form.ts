@@ -1,10 +1,10 @@
 import { Component, input, output } from '@angular/core';
-import { Button } from '../button/button';
+import { ButtonDirective } from '../button/button.directive';
 import { Icon } from '../icon/icon';
 
 @Component({
   selector: 'fn-settings-form',
-  imports: [Button, Icon],
+  imports: [ButtonDirective, Icon],
   templateUrl: './settings-form.html',
   styleUrl: './settings-form.scss',
 })

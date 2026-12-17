@@ -1,4 +1,12 @@
-import { Directive } from '@angular/core';
+import { Component, output } from '@angular/core';
+import { FormLayoutDirective } from './form-layout.directive';
 
-@Directive({ selector: 'form[fnFormLayout]', host: { class: 'stack stack--lg' } })
-export class FormLayout {}
+@Component({
+  selector: 'fn-form-layout',
+  imports: [FormLayoutDirective],
+  templateUrl: './form-layout.html',
+  styleUrl: './form-layout.scss',
+})
+export class FormLayout {
+  readonly submitted = output<void>();
+}

@@ -1,0 +1,21 @@
+<fn-form-field [controlId]="controlId()" [label]="label()" [help]="help()" [error]="error()">
+  <select
+    fnSelect
+    #control
+    [pill]="pill()"
+    [name]="controlId()"
+    [required]="required()"
+    [disabled]="disabled()"
+    (change)="value.set(control.value)"
+  >
+    @for (option of options(); track option.value) {
+      <option
+        [value]="option.value"
+        [selected]="value() === option.value"
+        [disabled]="!!option.disabled"
+      >
+        {{ option.label }}
+      </option>
+    }
+  </select>
+</fn-form-field>
