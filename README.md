@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/design-system/assets/logo-dark.svg">
+    <img src="docs/design-system/assets/logo.svg" alt="Fonti" width="280">
+  </picture>
+</p>
+
 # Fonti
 
 **Find the data sources for a topic, collect their events, and import them anywhere. On your own computer.**
