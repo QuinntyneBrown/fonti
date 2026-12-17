@@ -3,6 +3,7 @@ using Fonti.Agent.Discovery;
 using Fonti.Application.Discovery;
 using Fonti.Application.Secrets;
 using Fonti.Application.Settings;
+using Fonti.Application.Sources;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +21,7 @@ public static class AgentServices
             provider.GetRequiredService<ISecretResolver>(),
             new HttpClient(transport(provider)) { Timeout = Timeout.InfiniteTimeSpan },
             provider.GetRequiredService<ILogger<ClaudeModel>>()));
+        services.AddSingleton<ITermsReader, TermsReader>();
         services.AddSingleton<IDiscoveryAgent, DiscoveryAgent>();
         return services;
     }

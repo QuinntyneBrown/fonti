@@ -78,8 +78,17 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("ApiKeyEnv");
 
+                    b.PrimitiveCollection<string>("ApprovalRules")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("'[]'");
+
                     b.Property<long?>("ApprovedAt")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("CanonicalUrl")
                         .IsRequired()
@@ -128,11 +137,17 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<string>("Terms")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("TermsQuote")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TermsUrl")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Type")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WaitsBecause")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Number");
@@ -197,6 +212,8 @@ namespace Fonti.Infrastructure.Catalog.Migrations
 
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAddOrUpdate();
+
+                            b1.Property<bool?>("Fits");
 
                             b1.Property<DateTimeOffset?>("Start");
 

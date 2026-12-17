@@ -8,10 +8,14 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
 {
     public const string TermsForbidIt = "This source's terms forbid automated access.";
 
+    /// <summary>How <see cref="RobotsVerdict"/> starts when robots.txt lets the source be read.</summary>
+    public const string RobotsAllow = "Allows ";
+
     private const string Prefix = "src_";
 
     private readonly List<Topic> topics = [];
     private readonly List<SampleItem> sample = [];
+    private List<string> approvalRules = [];
 
     /// <summary>Counted up by the catalog, so that two sources found at the same time never share an ID.</summary>
     public int Number { get; private set; }
@@ -31,6 +35,14 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
 
     public DateTimeOffset? ApprovedAt { get; private set; }
 
+    public ApprovedBy? ApprovedBy { get; private set; }
+
+    /// <summary>The rules it passed, if it was approved by rule (L2-048).</summary>
+    public IReadOnlyList<string> ApprovalRules => approvalRules;
+
+    /// <summary>Why automatic approval left it to the owner, until the owner decides.</summary>
+    public string? WaitsBecause { get; private set; }
+
     public DateTimeOffset? RejectedAt { get; private set; }
 
     /// <summary>Why it was rejected, if it was.</summary>
@@ -49,6 +61,9 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
 
     /// <summary>What its terms say, or null if nobody has said yet.</summary>
     public TermsVerdict? Terms { get; private set; }
+
+    /// <summary>The sentence of its terms that the agent based the verdict on.</summary>
+    public string? TermsQuote { get; private set; }
 
     /// <summary>What robots.txt says about the entry address, in words.</summary>
     public string? RobotsVerdict { get; init; }
@@ -109,7 +124,12 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
             return $"Only a proposed source can be approved. {ThisOneIs}";
         }
 
-        Terms = terms ?? Terms;
+        if (terms is not null && terms != Terms)
+        {
+            Terms = terms;
+            TermsQuote = null;
+        }
+
         if (Terms is null && TermsUrl is not null)
         {
             return $"Say what its terms of use say about automated access, with --terms allows, silent or forbids. Read them at {TermsUrl}";
@@ -122,11 +142,39 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
 
         if (State != SourceState.Approved)
         {
-            State = SourceState.Approved;
-            ApprovedAt = at;
+            Approve(Sources.ApprovedBy.Owner, at);
         }
 
         return null;
+    }
+
+    /// <summary>Keeps the agent's verdict, unless there is one already: the owner's counts for more.</summary>
+    public void RecordTerms(TermsReading reading)
+    {
+        if (Terms is null)
+        {
+            Terms = reading.Verdict;
+            TermsQuote = reading.Sentence;
+        }
+    }
+
+    /// <summary>Approves a proposed source that passed every rule, or records why it waits for the owner (L2-048).</summary>
+    public void ReviewByRule(ApprovalDecision decision, DateTimeOffset at)
+    {
+        if (State != SourceState.Proposed)
+        {
+            return;
+        }
+
+        if (decision.Approves)
+        {
+            Approve(Sources.ApprovedBy.Rule, at);
+            approvalRules = [.. decision.Rules.Select(rule => rule.Words)];
+        }
+        else
+        {
+            WaitsBecause = decision.Failures;
+        }
     }
 
     /// <returns>Why it was refused, or null if it is rejected.</returns>
@@ -140,6 +188,7 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
         State = SourceState.Rejected;
         RejectedReason = reason;
         RejectedAt = at;
+        WaitsBecause = null;
         return null;
     }
 
@@ -157,6 +206,14 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     }
 
     public void UseApiKey(SecretRef? apiKey) => ApiKey = apiKey;
+
+    private void Approve(ApprovedBy by, DateTimeOffset at)
+    {
+        State = SourceState.Approved;
+        ApprovedAt = at;
+        ApprovedBy = by;
+        WaitsBecause = null;
+    }
 
     private string ThisOneIs => $"This one is {State.ToString().ToLowerInvariant()}.";
 }

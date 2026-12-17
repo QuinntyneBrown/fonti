@@ -75,6 +75,26 @@ public class BetterSourceTests
         Assert.Equal((api, SourceType.JsonApi), (finding.Source!.EntryUrl.AbsoluteUri, finding.Source.Type));
     }
 
+    [Theory]
+    [InlineData("forbids", false)]
+    [InlineData("allows", true)]
+    [InlineData("unclear", true)]
+    public async Task A_platform_is_proposed_unless_its_terms_forbid_it(string verdict, bool isProposed)
+    {
+        const string api = "https://api.tickets.example/events?near=toronto";
+        const string terms = "https://tickets.example/terms";
+        const string sentence = "Programs may read the API.";
+        model.Finds(Platform, Useful(platform: true, better: [Better(api, "json-api", terms: terms)])).Judges(api, Useful()).Reads(terms, verdict, sentence);
+        sites.Has(Platform, "<h2>Storytime</h2>").Has(api, """{"events":[{"title":"Storytime"}]}""", "application/json").Has(terms, $"<p>{sentence}</p>");
+
+        var findings = await Discover();
+
+        var finding = findings[0];
+        Assert.Equal((api, isProposed), (finding.Url.AbsoluteUri, finding.Rejection is null));
+        Assert.Equal(isProposed ? null : "Its terms forbid automated access", finding.Rejection);
+        Assert.DoesNotContain(findings.Skip(1), f => f.Rejection is null);
+    }
+
     [Fact]
     public async Task An_organisations_own_source_comes_before_a_platform()
     {
@@ -156,7 +176,7 @@ public class BetterSourceTests
     private async Task<List<Finding>> Discover()
     {
         List<Finding> findings = [];
-        await foreach (var finding in new DiscoveryAgent(model, sites, TimeProvider.System).DiscoverAsync(DiscoveryBrief.For(Topic.Named("Library events")), default))
+        await foreach (var finding in new DiscoveryAgent(model, sites, new TermsReader(model, sites), TimeProvider.System).DiscoverAsync(DiscoveryBrief.For(Topic.Named("Library events")), default))
         {
             findings.Add(finding);
         }
@@ -176,6 +196,6 @@ public class BetterSourceTests
         better = better ?? [],
     };
 
-    private static object Better(string url, string type, string access = "open") =>
-        new { url, type, access, name = "Better", description = "Events", reason = "It is a feed" };
+    private static object Better(string url, string type, string access = "open", string? terms = null) =>
+        new { url, type, access, terms_url = terms, name = "Better", description = "Events", reason = "It is a feed" };
 }

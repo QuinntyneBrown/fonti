@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Fonti.Domain.Profiles;
@@ -45,6 +46,23 @@ internal static partial class ProfileReader
             problems = [.. Contradictions(profile, id)];
             return problems.Count > 0 ? (null, problems) : (profile, []);
         }
+    }
+
+    /// <summary>A valid profile with only the value of autoApprove replaced, so that the owner's layout stays.</summary>
+    public static byte[] WithAutoApprove(string text, bool isOn)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        var reader = new Utf8JsonReader(bytes);
+        while (reader.Read())
+        {
+            if (reader is { TokenType: JsonTokenType.PropertyName, CurrentDepth: 1 } && reader.ValueTextEquals("autoApprove"))
+            {
+                reader.Read();
+                return [.. bytes[..(int)reader.TokenStartIndex], .. isOn ? "true"u8 : "false"u8, .. bytes[(int)reader.BytesConsumed..]];
+            }
+        }
+
+        throw new InvalidOperationException("The profile has no autoApprove.");
     }
 
     private static List<string> AgainstSchema(JsonElement profile)

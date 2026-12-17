@@ -1,6 +1,6 @@
 # Fonti User Journeys
 
-**Overall: 28%** by effort · 2 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
+**Overall: 31%** by effort · 2 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
 
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
@@ -11,7 +11,7 @@
 | Set up the first profile | Ship the GTA pregnancy and early years profile | 2 | 100% |
 | Discover sources for a topic | Agent searches, checks and proposes sources into the catalog | 5 | 90% |
 | Review a source | Inspect a candidate, then approve, reject or retire it | 3 | 65% |
-| Approve sources by rule | Approve candidates automatically when every rule passes | 2 | 0% |
+| Approve sources by rule | Approve candidates automatically when every rule passes | 2 | 85% |
 | Use a built-in adapter | Read RSS, Atom, JSON API, CSV and sitemap sources | 4 | 0% |
 | Generate an adapter | Agent writes, checks and tests an adapter for a page | 5 | 0% |
 | Record and test fixtures | Save a source sample and test its adapter offline | 2 | 0% |
@@ -26,5 +26,5 @@
 | Follow a campaign | Watch progress, budgets and coverage by category and municipality | 3 | 0% |
 | See the dashboard | Sources, running jobs, campaign progress and what needs attention | 2 | 0% |
 | Follow jobs and runs | List runs, open one, cancel it and download its JSON | 3 | 0% |
-| Use the command line | Do everything from fonti with scriptable output and exit codes | 3 | 35% |
+| Use the command line | Do everything from fonti with scriptable output and exit codes | 3 | 40% |
 | Review logs and run history | Read run records and daily logs, secrets always masked | 2 | 75% |

@@ -16,8 +16,10 @@ The owner can reject a candidate with a reason, which keeps later campaigns from
 - **`RejectSourceHandler`** and **`RetireSourceHandler`** — application handlers for the other transitions; rejecting requires a reason.
 - **`ISourceStore.ChangeAsync`** — port that loads a source, applies a change and saves it. The catalog uses the state as a concurrency token: if another run changed the state first, the change is decided again on what that run saved.
 - **`ReviewCommands`** — `fonti approve`, `fonti reject` and `fonti retire` in `Fonti.Cli`. A refusal is printed and exits with 2.
-- **`AutoApprovalPolicy`** — planned (#17): in `Fonti.Domain`. It evaluates the rules of L2-048 against a candidate and returns the rules passed and failed.
-- **`TermsReader`** — planned (#17): in `Fonti.Agent`. Under automatic approval, it records a verdict and the sentence of the terms it based the verdict on; any doubt leaves the verdict empty and the candidate `Proposed`.
+- **`AutoApprovalPolicy`** — in `Fonti.Domain`. It checks a candidate against the four rules of L2-048: access, robots.txt, terms and sample. It returns each rule with whether it passed, in the words the owner reads. The agent says whether a sample item is in the area and in scope; the policy itself checks that it is dated, still to come and not excluded by one of the profile's phrases.
+- **`AutoApprover`** — in `Fonti.Application`. `DiscoverSourcesHandler` calls it for each new candidate once it is saved, if the profile has automatic approval on. It has the terms read only if every other rule passes, then approves the source or records why it waits. A source that is already in the catalog is not reviewed again, so the owner's decision stands. If the run reaches its limit first, the candidate stays `Proposed`.
+- **`TermsReader`** — in `Fonti.Agent`, behind the port `ITermsReader`. It opens the terms through the polite client and has the model give a verdict and the sentence it is based on. There is no verdict, and so the candidate stays `Proposed`, if the model is unsure, the sentence is not in the page, the page cannot be read, or the page was cut and the verdict is not `forbids`. `DiscoveryAgent` also uses it for the API of an event platform, which is not proposed if its terms forbid automated access (L2-043).
+- **`ProfileCommand`** — `fonti profile` in `Fonti.Cli`. It shows a profile, or sets its automatic approval through `IProfileStore`.
 - **`SourcesEndpoints`** — planned (#32): routes in `Fonti.Api` used by the source drawer and its dialogs.
 - **`RunGate`** — in `Fonti.Application`. Every job asks it whether a source may run, before any request (L2-010). `fonti run` uses it; the job itself arrives with slice 13 (#21).
 
@@ -31,6 +33,7 @@ The feature realizes the following level-2 (L2) requirements. Each L2 requiremen
 | `L2-009` | `L1-003` | Only the owner, or automatic approval under L2-048, shall move a `Proposed` source to `Approved`; rejecting shall require a reason; a retired source shall keep its history and never run. |
 | `L2-010` | `L1-003` | A job shall run only against an `Approved` source whose terms do not forbid automated access. |
 | `L2-025` | `L1-008` | A terms verdict shall be recorded before approval, and a source whose terms forbid automated access shall not be approved. |
+| `L2-043` | `L1-016` | An event platform shall not be proposed if the terms of its API forbid automated access. |
 | `L2-048` | `L1-003` | A profile with automatic approval shall approve only open, robots-allowed, terms-allowed candidates with an in-scope future event, and mark them "Approved by rule". |
 
 ## Diagrams
@@ -43,7 +46,7 @@ The owner reviews candidates in the web interface or the CLI; under automatic ap
 
 ### Containers
 
-The web interface and the CLI both change a source through the same application handlers; the worker applies automatic approval during campaigns.
+The web interface and the CLI both change a source through the same application handlers; discovery applies automatic approval to each new candidate.
 
 ![C4 container view: review and approve sources](diagrams/c4-container.png)
 
@@ -64,3 +67,9 @@ The class diagram shows the types the feature introduces and how they relate.
 The sequence traces each step that enforces a requirement to its L2 identifier.
 
 ![Sequence diagram: approve a source](diagrams/sequence-approve.png)
+
+### Behaviour — approve by rule
+
+Discovery reviews each new candidate of a profile with automatic approval on.
+
+![Sequence diagram: approve by rule](diagrams/sequence-approve-by-rule.png)

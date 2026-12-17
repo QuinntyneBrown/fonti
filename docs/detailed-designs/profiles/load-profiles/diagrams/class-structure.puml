@@ -55,6 +55,7 @@ class CampaignDefaults {
 }
 interface IProfileStore {
   +LoadAsync(id: string): Task<Profile>
+  +SetAutoApproveAsync(id: string, isOn: bool): Task
   +ListAsync(): Task<IReadOnlyList<Profile>>
 }
 class ProfileFiles {
