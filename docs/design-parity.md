@@ -12,7 +12,8 @@ Mocks and components link the same files in [design-system](design-system/README
 | Mark, wordmark and lockups (horizontal, stacked, one colour) | `.mark` and `.wordmark` in `assets/components.css`, `fonti-logo`, `fonti-mark` | Matches |
 | App icon and favicon | `assets/app-icon.svg`, `src/frontend/projects/fonti/public` | Matches |
 | Type: Inter Tight, Inter, JetBrains Mono | `tokens/tokens.css`, `assets/fonts` | Matches |
-| Top bar and connection indicator | `app-shell`, `server-line` | Not yet |
+| Connection indicator | `.conn` in `assets/fonti.css`, `connection-indicator` | Matches |
+| Navigation: surfaces, current item, weights, corners | `.side-nav`, `app-shell`, `sidebar-navigation` | Matches, in a side rail (see below) |
 | Terminal banner of `fonti serve` | `Fonti.Cli` | Not yet: `fonti serve` is not built |
 
 ## Colour
@@ -50,10 +51,22 @@ Mocks and components link the same files in [design-system](design-system/README
 | Inter, regular and medium | `--font-family-sans` | Interface and body text |
 | JetBrains Mono | `--font-family-mono`, `.mono` | Hosts, run and source IDs, logs, JSON |
 
+## Shell
+
+| Design | Implementation |
+|---|---|
+| The bar is a surface in light and night in dark, with a hairline edge | `--color-bg-rail` on the side rail and the phone header |
+| The current item is a paper or raised-night fill, 6px corners, medium weight; the others are regular and muted | `.side-nav a`, `--color-bg-nav-current`, `--radius-sm` |
+| A hairline pill with an 8px Spring bright dot and the address in mono | `.conn` |
+| Panels have 16px corners, swatches and symbols 8px | `--radius-xl`, `--radius-md` |
+
 ## Intentional differences
 
 | Difference | Why |
 |---|---|
 | A “Local” flag beside the logo in the shell, not in the design | It says that the tool runs only on this computer |
 | The sheet’s caption says “−4.5% tracking” for headings too, but its headings are drawn at −2.5% | The implementation follows what is drawn |
+| Navigation is a side rail from 768px and a bottom bar below it. The design draws a top bar | `L2-058` asks for Oggio Admin’s side rail. The rail takes the design’s colours, shapes and weights |
+| The address is `127.0.0.1:4590`. The design shows port 4317 | `L2-051` sets the port; the design’s is sample data |
+| The indicator also has a “Reconnecting” state | `L2-057` needs one; the design shows only the connected state |
 | Extra steps the design does not name: sand, spring deep, control edges, subtle text, and the success, warning and danger colours | The mocks need quiet panels, hover states, 3:1 control edges and status colours. Each is derived from the design's palette and passes WCAG 2.2 AA |

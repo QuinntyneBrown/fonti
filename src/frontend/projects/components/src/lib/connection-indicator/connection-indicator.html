@@ -1,0 +1,9 @@
+<span class="conn" [attr.data-state]="live() ? 'live' : 'reconnecting'">
+  <span class="conn__dot" aria-hidden="true"></span>
+  @if (live()) {
+    <span class="sr-only">Live at </span>
+    <span class="conn__address">{{ address() }}</span>
+  } @else {
+    Reconnecting
+  }
+</span>

@@ -11,6 +11,7 @@ export * from './lib/progress-bar/progress-bar';
 export * from './lib/empty-state/empty-state';
 export * from './lib/error-page/error-page';
 export * from './lib/icon/icon';
+export * from './lib/connection-indicator/connection-indicator';
 export * from './lib/container/container';
 export * from './lib/grid/grid';
 export * from './lib/stack/stack';

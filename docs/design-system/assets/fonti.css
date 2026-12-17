@@ -3,7 +3,6 @@
    This file adds only what Fonti has and Oggio Admin does not. Tokens only. */
 
 /* == component: fonti-logo == the lockup is .wordmark in components.css */
-.adm-flag .dot--live { width: var(--space-1-5); height: var(--space-1-5); border-radius: var(--radius-full); background: var(--color-success-fg); }
 
 /* == utility: mono == hosts, run and source IDs, and JSON, in the code face at the size around them */
 .mono, :is(.src-name p, .src-due span, .facts dd).mono, .src-one a { font-family: var(--font-family-mono); }
@@ -14,9 +13,16 @@
   .src-heads, .src-row { grid-template-columns: 1.5rem minmax(9rem, 1fr) 6.5rem 6.5rem 8.125rem 4.25rem 3.75rem 6.25rem; }
 }
 
+/* == component: connection-indicator == the address Fonti listens on, with a dot while this page is connected */
+.conn { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; padding: var(--space-1) var(--space-3); border-radius: var(--radius-full); box-shadow: inset 0 0 0 var(--border-width-hairline) var(--color-border-default); color: var(--color-fg-muted); font: var(--text-caption); font-family: var(--font-family-mono); white-space: nowrap; }
+.conn__dot { flex: none; width: var(--space-2); height: var(--space-2); border-radius: var(--radius-full); background: var(--color-connection); }
+.conn[data-state="reconnecting"] .conn__dot { background: none; box-shadow: inset 0 0 0 var(--border-width-thick) var(--color-border-strong); }
+.conn__address { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
 /* == component: server-line == where the local server listens, at the foot of the rail */
-.server-line { display: grid; gap: var(--space-0-5); font: var(--text-caption); color: var(--color-fg-muted); }
-.server-line code { padding: 0; background: none; color: var(--color-fg-default); }
+.server-line { display: grid; justify-items: start; gap: var(--space-2); font: var(--text-caption); color: var(--color-fg-muted); }
+.server-line code { padding: 0; background: none; font-size: inherit; color: inherit; overflow-wrap: anywhere; }
+.server-line__version { white-space: nowrap; }
 
 /* == component: stat-row == the numbers that matter, under a heading */
 .stat-row { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-6); }
@@ -43,8 +49,8 @@
 .coverage { margin-top: var(--space-3); overflow-x: auto; border-radius: var(--radius-lg); box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default); }
 .coverage table { width: 100%; border-collapse: collapse; font: var(--text-body-compact); font-variant-numeric: tabular-nums; }
 .coverage th, .coverage td { padding: var(--space-2) var(--space-3); border-bottom: var(--admin-line); text-align: center; white-space: nowrap; }
-.coverage thead th { font: var(--text-caption); font-weight: var(--font-weight-semibold); color: var(--color-fg-muted); background: var(--color-bg-subtle); }
-.coverage tbody th { position: sticky; left: 0; text-align: left; font-weight: var(--font-weight-semibold); background: var(--color-bg-surface); }
+.coverage thead th { font: var(--text-caption); font-weight: var(--font-weight-medium); color: var(--color-fg-muted); background: var(--color-bg-subtle); }
+.coverage tbody th { position: sticky; left: 0; text-align: left; font-weight: var(--font-weight-medium); background: var(--color-bg-surface); }
 .coverage tr:last-child > * { border-bottom: 0; }
 .coverage td span { display: block; font: var(--text-caption); color: var(--color-fg-muted); }
 .coverage [data-cov="none"] { color: var(--color-fg-subtle); }
@@ -71,14 +77,14 @@
 .facts { display: grid; gap: var(--space-3) var(--space-6); grid-template-columns: minmax(0, 1fr); margin: 0; }
 @media (min-width: 36rem) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 62rem) { .facts--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.facts dt { color: var(--color-fg-muted); font: var(--text-caption); font-weight: var(--font-weight-semibold); }
+.facts dt { color: var(--color-fg-muted); font: var(--text-caption); font-weight: var(--font-weight-medium); }
 .facts dd { margin: var(--space-0-5) 0 0; font: var(--text-body-compact); overflow-wrap: anywhere; }
 .page-grid-2 { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 62rem) { .page-grid-2 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
 
 /* == component: event-table == the first events of an output file, in Oggio's fields */
 .ev-table { width: 100%; border-collapse: collapse; font: var(--text-body-compact); }
-.ev-table th { text-align: left; font: var(--text-caption); font-weight: var(--font-weight-semibold); color: var(--color-fg-muted); padding: var(--space-2) var(--space-3); border-bottom: var(--admin-line); white-space: nowrap; }
+.ev-table th { text-align: left; font: var(--text-caption); font-weight: var(--font-weight-medium); color: var(--color-fg-muted); padding: var(--space-2) var(--space-3); border-bottom: var(--admin-line); white-space: nowrap; }
 .ev-table td { padding: var(--space-3); border-bottom: var(--admin-line); vertical-align: top; }
 .ev-table tr:last-child td { border-bottom: 0; }
 .ev-table small { display: block; color: var(--color-fg-muted); font: var(--text-caption); }
@@ -100,7 +106,7 @@
 .steps-live { display: grid; gap: var(--space-2); margin-top: var(--space-3); padding: 0; list-style: none; }
 .steps-live li { display: flex; align-items: center; gap: var(--space-2); font: var(--text-body-compact); }
 .steps-live [data-step="done"] .icon { color: var(--color-success-fg); }
-.steps-live [data-step="now"] { font-weight: var(--font-weight-semibold); }
+.steps-live [data-step="now"] { font-weight: var(--font-weight-medium); }
 .steps-live [data-step="wait"] { color: var(--color-fg-subtle); }
 .steps-live [data-step="failed"] { color: var(--color-danger-fg); }
 
@@ -119,7 +125,7 @@
 .saved-note { display: inline-flex; align-items: center; gap: var(--space-1-5); color: var(--color-success-fg); font: var(--text-body-compact); }
 
 /* == component: entry-card == the sign-in link page and errors outside the shell */
-.adm-entry .entry-aside { display: grid; place-content: center; gap: var(--space-2); padding: var(--space-8); background: var(--color-bg-rail); color: var(--color-fg-muted); }
+.adm-entry .entry-aside { display: grid; place-content: center; gap: var(--space-2); padding: var(--space-8); border-left: var(--border-width-hairline) solid var(--color-border-default); background: var(--color-bg-rail); color: var(--color-fg-muted); }
 .adm-entry .entry-aside code { color: var(--color-fg-default); }
 /* Phones have room for one column: the form, without the panel that repeats it. */
 @media (max-width: 47.99rem) { .adm-entry .entry-aside { display: none; } }
@@ -128,7 +134,7 @@
 /* == layout: list of categories in a profile == */
 .cat-list { display: grid; gap: var(--space-2); margin-top: var(--space-3); padding: 0; list-style: none; counter-reset: cat; }
 .cat-list li { display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr); gap: var(--space-1) var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-bg-subtle); font: var(--text-body-compact); }
-.cat-list li::before { counter-increment: cat; content: counter(cat); grid-row: span 2; color: var(--color-fg-muted); font-weight: var(--font-weight-semibold); }
+.cat-list li::before { counter-increment: cat; content: counter(cat); grid-row: span 2; color: var(--color-fg-muted); font-weight: var(--font-weight-medium); }
 .cat-list small { color: var(--color-fg-muted); font: var(--text-caption); }
 .chips-inline { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin-top: var(--space-2); padding: 0; list-style: none; }
 .chips-inline li { padding: var(--space-0-5) var(--space-2); border-radius: var(--radius-full); background: var(--color-bg-subtle); font: var(--text-caption); }

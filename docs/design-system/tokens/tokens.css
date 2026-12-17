@@ -136,10 +136,11 @@
   --color-bg-subtle-hover: var(--palette-sand-deep);
   --color-bg-inverse: var(--palette-ink);
   --color-bg-backdrop: rgb(12 21 20 / 0.45);
-  --color-bg-rail: rgb(238 236 228 / 0.5);        /* tablet and desktop side rail */
-  --color-bg-rail-hover: rgb(255 255 255 / 0.6);  /* hovered rail link */
+  --color-bg-rail: var(--palette-card);           /* side rail and phone header */
+  --color-bg-nav-current: var(--palette-paper);   /* the current place in the rail */
+  --color-bg-rail-hover: rgb(246 245 240 / 0.6);  /* hovered rail link */
   --color-bg-row-hover: rgb(238 236 228 / 0.6);   /* hovered answer row */
-  --color-bg-bar: rgb(246 245 240 / 0.95);        /* bottom tab bar */
+  --color-bg-bar: rgb(255 255 255 / 0.95);        /* bottom tab bar */
 
   --color-fg-default: var(--palette-ink);
   --color-fg-muted: var(--palette-ink-soft);
@@ -168,6 +169,8 @@
   --color-brand-accent: var(--palette-spring);          /* the record square, progress, checked boxes */
   --color-brand-accent-hover: var(--palette-spring-deep);
   --color-fg-on-brand-accent: var(--palette-white);
+
+  --color-connection: var(--palette-spring-bright);  /* the dot that says this page is connected */
 
   --color-focus-ring: var(--palette-spring);
   --color-focus-ring-offset: var(--palette-paper);
@@ -233,9 +236,9 @@
   --text-body-sm: var(--font-weight-regular) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans);
   --text-caption: var(--font-weight-regular) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
   --text-label: var(--font-weight-medium) var(--font-size-sm) / var(--line-height-normal) var(--font-family-sans);
-  --text-button: var(--font-weight-semibold) var(--font-size-compact) / 1 var(--font-family-sans);
+  --text-button: var(--font-weight-medium) var(--font-size-compact) / 1 var(--font-family-sans);
   --text-body-compact: var(--font-weight-regular) var(--font-size-compact) / var(--line-height-relaxed) var(--font-family-sans);
-  --text-overline: var(--font-weight-semibold) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
+  --text-overline: var(--font-weight-medium) var(--font-size-xs) / var(--line-height-normal) var(--font-family-sans);
   --text-code: var(--font-weight-regular) var(--font-size-sm) / var(--line-height-normal) var(--font-family-mono);
 
   /* ---------- Semantic: spacing (4px base) ----------------------------- */
@@ -309,10 +312,10 @@
   /* ---------- Semantic: shape ------------------------------------------ */
   --radius-xs: 0.125rem;
   --radius-sm: 0.375rem;
-  --radius-md: 0.75rem;   /* inputs, day buttons (rounded-xl) */
-  --radius-lg: 1rem;      /* option cards, wells (rounded-2xl) */
-  --radius-xl: 1.5rem;    /* cards, art, sheets (rounded-3xl) */
-  --radius-2xl: 1.75rem;  /* 28px landing featured photo */
+  --radius-md: 0.5rem;    /* inputs, source symbols */
+  --radius-lg: 0.75rem;   /* wells and tiles inside a card */
+  --radius-xl: 1rem;      /* cards, sheets, dialogs */
+  --radius-2xl: 1.25rem;  /* large photos */
   --radius-full: 9999px;  /* buttons, chips */
 
   --border-width-hairline: 1px;
@@ -430,7 +433,8 @@
   --color-bg-subtle-hover: var(--palette-night-700);
   --color-bg-inverse: var(--palette-night-fg);
   --color-bg-backdrop: rgb(4 8 7 / 0.66);
-  --color-bg-rail: rgb(16 27 25 / 0.5);
+  --color-bg-rail: var(--palette-night-900);
+  --color-bg-nav-current: var(--palette-night-800);
   --color-bg-rail-hover: rgb(21 33 31 / 0.6);
   --color-bg-row-hover: rgb(16 27 25 / 0.6);
   --color-bg-bar: rgb(12 21 20 / 0.95);
@@ -526,7 +530,8 @@
     --color-bg-subtle-hover: var(--palette-night-700);
     --color-bg-inverse: var(--palette-night-fg);
     --color-bg-backdrop: rgb(4 8 7 / 0.66);
-    --color-bg-rail: rgb(16 27 25 / 0.5);
+    --color-bg-rail: var(--palette-night-900);
+  --color-bg-nav-current: var(--palette-night-800);
     --color-bg-rail-hover: rgb(21 33 31 / 0.6);
     --color-bg-row-hover: rgb(16 27 25 / 0.6);
     --color-bg-bar: rgb(12 21 20 / 0.95);

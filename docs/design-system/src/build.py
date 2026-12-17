@@ -55,8 +55,10 @@ def app_icon(px):
 APP_ICONS = '<div class="cluster">' + "".join(app_icon(px) for px in (96, 64, 32, 16)) + "</div>"
 WORDMARK = M.logo()
 WORDMARK_SM = M.logo(False)
-SERVER = '<p class="server-line"><span>Running on this computer</span><code>127.0.0.1:4590</code><span>Fonti 0.1 · <span class="adm-flag adm-success"><span class="dot--live" aria-hidden="true"></span>Live</span></span></p>'
-SERVER_OFF = SERVER.replace('<span class="adm-flag adm-success"><span class="dot--live" aria-hidden="true"></span>Live</span>', '<span class="adm-flag adm-muted">Reconnecting</span>')
+CONN = M.connection()
+CONN_OFF = M.connection(False)
+SERVER = M.server_line()
+SERVER_OFF = M.server_line(False)
 STATS = M.dashboard_page("default")
 STATS = STATS[STATS.index('<div class="stat-row">'):STATS.index('</div></div>', STATS.index('<div class="stat-row">')) + 12]
 STAT_ONE = '<div class="stat-row" style="grid-template-columns: minmax(0, 14rem);"><div class="stat"><span class="stat__label">Events written today</span><span class="stat__value">1,284</span><small>9,412 this campaign</small></div></div>'
@@ -137,20 +139,35 @@ COMPONENTS = [
      "classes": [(".wordmark", "The lockup. Its font size is the height of the mark."), (".wordmark--lg / --xl", "32px and 56px marks."), (".wordmark--stacked", "The mark above the letters."), (".wordmark--mono", "Everything in the current text colour."), (".mark", "The mark alone."), (".mark--muted", "The mark in subtle text colour, for empty states."), (".adm-logo", "The lockup with its flag.")],
      "sources": ["pages/dashboard/default", "pages/sign-in/default", "pages/sources/default"]},
 
-    {"slug": "server-line", "name": "Server line", "native": "<code>&lt;p&gt;</code>",
-     "lead": "Where Fonti listens and whether this page is connected, at the foot of the side rail.",
-     "overview": "<p>Use once, at the foot of the side rail under the appearance switch. Below 768px the connection flag moves into the header; the address is not shown.</p>",
-     "anatomy": (block(SERVER, "16rem"), [("Caption", "“Running on this computer”."), ("Address", "<code>127.0.0.1:4590</code> in code type."), ("Version and flag", "“Live” or “Reconnecting”.")]),
-     "variants": [("Live", block(SERVER, "16rem"), "Connected: updates arrive within 2 seconds."), ("Reconnecting", block(SERVER_OFF, "16rem"), "The connection dropped; the page retries (L2-057).")],
-     "sizes": None, "states": None, "responsive": ["Shown in the side rail from 768px.", "Hidden below 768px; the header carries the flag."],
-     "theming": "Caption text is muted; the address uses the default text colour; the flags are role pairs.", "themes": block(SERVER, "16rem"),
-     "a11y": a11y("Plain text.", "The flag’s word is the state; colour only supports it.", [MUTED, SUCCESS, ("Muted flag", "--color-fg-muted", "--color-bg-subtle", 4.5)]),
-     "content": ["The address is exact, with the port.", "“Live” and “Reconnecting”, never “Online” or “Offline”."],
-     "dos": [(block(SERVER, "16rem"), "Show the exact address.", block(SERVER.replace("<code>127.0.0.1:4590</code>", "<code>local server</code>"), "16rem"), "The owner can’t check it against the terminal."),
-             (block(SERVER_OFF, "16rem"), "Say it is reconnecting.", block(SERVER_OFF.replace("Reconnecting", "Error"), "16rem"), "“Error” suggests something to fix when it retries on its own.")],
-     "tokens": ["--color-fg-muted", "--color-fg-default", "--color-success-fg", "--color-success-bg"],
-     "code": '<p class="server-line"><span>Running on this computer</span><code>127.0.0.1:4590</code>\n  <span>Fonti 0.1 · <span class="adm-flag adm-success"><span class="dot--live" aria-hidden="true"></span>Live</span></span></p>',
-     "classes": [(".server-line", "Stack of three captions."), (".dot--live", "The dot in the Live flag.")],
+    {"slug": "connection-indicator", "name": "Connection indicator", "native": "<code>&lt;span&gt;</code>",
+     "lead": "The address Fonti listens on, with a dot while this page is connected.",
+     "overview": '<p>Use once per shell: at the foot of the side rail from 768px, inside the <a href="server-line.html">server line</a>, and at the end of the header below it. It confirms that Fonti is bound to this computer only.</p>',
+     "anatomy": (block(CONN), [("Dot", "Spring bright while connected; a hollow ring while reconnecting."), ("Address", "The host and port in the mono face, or “Reconnecting”.")]),
+     "variants": [("Live", block(CONN), "Connected: updates arrive within 2 seconds."), ("Reconnecting", block(CONN_OFF), "The connection dropped; the page retries (L2-057).")],
+     "sizes": None, "states": None, "responsive": ["In the side rail from 768px.", "In the header below 768px.", "A long address is cut with an ellipsis and never wraps."],
+     "theming": "A hairline pill on whatever surface holds it. The dot is the same Spring bright in both themes.", "themes": block(CONN),
+     "a11y": a11y("Plain text. It is not a button.", "Read as “Live at 127.0.0.1:4590”. The dot is decoration: when the connection drops, the words change, not only the colour.", [("Address on the rail", "--color-fg-muted", "--color-bg-rail", 4.5), MUTED, ("Reconnecting ring", "--color-border-strong", "--color-bg-rail", 3)]),
+     "content": ["The address is exact, with the port.", "“Reconnecting”, never “Offline” or “Error”."],
+     "dos": [(block(CONN), "Show the exact address.", block(CONN.replace("127.0.0.1:4590", "local server")), "The owner can’t check it against the terminal."),
+             (block(CONN_OFF), "Say it is reconnecting.", block(CONN.replace("conn__dot\"", "conn__dot\" style=\"background: var(--color-danger-solid)\"")), "A red dot alone relies on colour.")],
+     "tokens": ["--color-connection", "--color-border-default", "--color-border-strong", "--color-fg-muted", "--font-family-mono"],
+     "code": '<span class="conn" data-state="live">\n  <span class="conn__dot" aria-hidden="true"></span>\n  <span class="sr-only">Live at </span><span class="conn__address">127.0.0.1:4590</span>\n</span>',
+     "classes": [(".conn", "The pill."), ('[data-state="live"]', "The filled dot."), ('[data-state="reconnecting"]', "The hollow dot."), (".conn__dot", "The dot."), (".conn__address", "The address.")],
+     "sources": ["pages/dashboard/default", "pages/sources/default"]},
+
+    {"slug": "server-line", "name": "Server line", "native": "<code>&lt;div&gt;</code>",
+     "lead": "Where Fonti listens and which version it is, at the foot of the side rail.",
+     "overview": '<p>Use once, at the foot of the side rail under the appearance switch. Below 768px only its <a href="connection-indicator.html">connection indicator</a> shows, in the header.</p>',
+     "anatomy": (block(SERVER, "16rem"), [("Connection indicator", "The address and its dot."), ("Note", "“Running on this computer” and the version.")]),
+     "variants": [("Live", block(SERVER, "16rem"), "Connected."), ("Reconnecting", block(SERVER_OFF, "16rem"), "The note keeps the address, so the owner can check the terminal.")],
+     "sizes": None, "states": None, "responsive": ["Shown in the side rail from 768px.", "Hidden below 768px; the header carries the indicator."],
+     "theming": "Caption text is muted in both themes.", "themes": block(SERVER, "16rem"),
+     "a11y": a11y("Plain text. In the app it is a polite status region.", "The words carry the state; colour only supports it.", [MUTED, ("Note on the rail", "--color-fg-muted", "--color-bg-rail", 4.5)]),
+     "content": ["Say “this computer”, not “localhost” or “the server”.", "The note says what isn’t answering, not what to do; the page retries by itself."],
+     "dos": [(block(SERVER_OFF, "16rem"), "Keep the address while reconnecting.", block(SERVER_OFF.replace("<code>127.0.0.1:4590</code> isn’t answering", "Something went wrong"), "16rem"), "It doesn’t say what or where.")],
+     "tokens": ["--color-fg-muted", "--color-bg-rail", "--text-caption"],
+     "code": '<div class="server-line">\n  <span class="conn" data-state="live">…</span>\n  <span>Running on this computer · Fonti 0.1</span>\n</div>',
+     "classes": [(".server-line", "The indicator above its note.")],
      "sources": ["pages/dashboard/default", "pages/jobs/default"]},
 
     {"slug": "stat-row", "name": "Stat row", "native": "<code>&lt;div&gt;</code>",
