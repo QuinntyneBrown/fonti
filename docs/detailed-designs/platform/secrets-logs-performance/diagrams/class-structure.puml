@@ -13,31 +13,63 @@ title Class structure — Secrets, logs and performance
 
 class SecretRef {
   +string Name
-  +SecretStore Store
-}
-enum SecretStore {
-  Environment
-  UserSecrets
 }
 class SecretResolver {
-  +Resolve(ref: SecretRef): string
+  +Resolve(secret: SecretRef): string
+  +TryResolve(secret: SecretRef): string?
 }
 class SecretMasker {
   +Register(value: string): void
   +Mask(text: string): string
 }
-class RunRecord {
+class KnownSecrets {
+  +MaskAsync(): Task
+}
+class FixtureScrubber {
+  +Headers(headers): headers
+  +Url(url: Uri): string
+  +Text(text: string): string
+}
+class RunRecorder {
+  +RecordAsync(subject: RunSubject, work): Task<Run>
+}
+class RunScope {
+  +{static} RunScope? Current
+  +int Requests
+  +CountRequest(): void
+}
+class RequestLogHandler
+class FontiLog <<static>> {
+  +Create(folder, masker, verbose): Logger
+}
+interface IRunStore {
+  +AddAsync(run: Run): Task
+  +UpdateAsync(run: Run): Task
+  +ListAsync(filter: RunFilter): Task<IReadOnlyList<Run>>
+}
+class CatalogRunStore
+class Run {
   +string Id
-  +string Kind
+  +RunKind Kind
+  +string? SourceId
+  +string? Topic
   +DateTimeOffset StartedAt
   +DateTimeOffset? EndedAt
-  +string Result
+  +RunResult Result
   +int Count
   +int Requests
   +string? OutputPath
   +string? Error
 }
-SecretRef --> SecretStore
 SecretResolver ..> SecretRef
 SecretResolver ..> SecretMasker : registers values
+KnownSecrets ..> SecretResolver
+FixtureScrubber ..> SecretMasker
+FontiLog ..> SecretMasker : masks each line
+RunRecorder ..> SecretMasker : masks the error
+RunRecorder --> IRunStore
+RunRecorder ..> RunScope : begins
+RunRecorder ..> Run : records
+RequestLogHandler ..> RunScope : counts requests
+CatalogRunStore ..|> IRunStore
 @enduml

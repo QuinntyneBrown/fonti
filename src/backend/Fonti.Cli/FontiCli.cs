@@ -1,16 +1,17 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using Fonti.Application;
+using Microsoft.Extensions.Logging;
 
 namespace Fonti.Cli;
 
 /// <summary>Parses the arguments, reports invalid input with exit code 2 and runs the command (L2-037).</summary>
-public static class FontiCli
+public static partial class FontiCli
 {
     public static async Task<int> RunAsync(
         string[] args, TextWriter output, TextWriter error, Func<string, string?> environment, CancellationToken cancellationToken = default)
     {
-        await using var context = new CliContext(output, environment);
+        await using var context = new CliContext(output, error, environment);
         var result = CommandTree.Build(context).Parse(args);
 
         if (result.Errors.Count > 0 && !AsksForHelp(result))
@@ -19,29 +20,70 @@ public static class FontiCli
             return ExitCodes.InvalidInput;
         }
 
+        var configuration = new InvocationConfiguration { Output = output, Error = error, EnableDefaultExceptionHandler = false };
+
+        // Help and --version have actions of their own, and need no catalog.
+        if (!ReferenceEquals(result.Action, result.CommandResult.Command.Action))
+        {
+            return await result.InvokeAsync(configuration, cancellationToken);
+        }
+
         try
         {
-            // Help and --version have actions of their own, and need no catalog.
-            if (ReferenceEquals(result.Action, result.CommandResult.Command.Action))
-            {
-                await context.PrepareAsync(cancellationToken);
-            }
+            await context.PrepareAsync(result.GetValue(CommandTree.Verbose), cancellationToken);
+        }
+        catch (Exception problem) when (IsExpected(problem))
+        {
+            context.WriteError($"fonti: {problem.Message}");
+            return ExitCodes.Failure;
+        }
 
-            return await result.InvokeAsync(
-                new InvocationConfiguration { Output = output, Error = error, EnableDefaultExceptionHandler = false },
-                cancellationToken);
+        return await InvokeAsync(context, result, configuration, cancellationToken);
+    }
+
+    /// <summary>Runs the command, logs how it ended and turns a problem into a message and an exit code.</summary>
+    private static async Task<int> InvokeAsync(
+        CliContext context, ParseResult result, InvocationConfiguration configuration, CancellationToken cancellationToken)
+    {
+        var log = context.Log("Fonti.Cli");
+        var command = CommandPath(result.CommandResult.Command).Trim();
+        var exitCode = ExitCodes.Failure;
+        try
+        {
+            exitCode = await result.InvokeAsync(configuration, cancellationToken);
         }
         catch (InvalidInputException problem)
         {
-            error.WriteLine($"fonti: {problem.Message}");
-            return ExitCodes.InvalidInput;
+            context.WriteError($"fonti: {problem.Message}");
+            exitCode = ExitCodes.InvalidInput;
         }
-        catch (Exception problem) when (problem is FontiException or IOException or UnauthorizedAccessException)
+        catch (Exception problem)
         {
-            error.WriteLine($"fonti: {problem.Message}");
-            return ExitCodes.Failure;
+            CommandFailed(log, command, problem);
+            if (!IsExpected(problem))
+            {
+                throw;
+            }
+
+            context.WriteError($"fonti: {problem.Message}");
         }
+        finally
+        {
+            CommandEnded(log, command, exitCode);
+        }
+
+        return exitCode;
     }
+
+    /// <summary>A problem with a message the owner can act on, rather than a fault in Fonti.</summary>
+    private static bool IsExpected(Exception problem) => problem is FontiException or IOException or UnauthorizedAccessException;
+
+    // The arguments are left out, because one of them may be a secret.
+    [LoggerMessage(LogLevel.Information, "fonti {Command} ended with exit code {ExitCode}")]
+    private static partial void CommandEnded(ILogger log, string command, int exitCode);
+
+    [LoggerMessage(LogLevel.Error, "fonti {Command} failed")]
+    private static partial void CommandFailed(ILogger log, string command, Exception problem);
 
     private static bool AsksForHelp(ParseResult result) =>
         result.Tokens.Any(t => t.Type == TokenType.Option && t.Value is "--help" or "-h" or "-?");

@@ -16,7 +16,7 @@ A job runs one source's adapter against the live source and writes the result. J
 - **Retries** — made by the [polite HTTP client](../fetch-politely/README.md) (L2-033). When they all fail, the job fails with the last status and error.
 - **`EventFileWriter`** — writes to a temporary file in the output folder and renames it only after success (L2-034).
 - **`TempFileSweeper`** — on start-up, deletes temporary files older than 1 hour.
-- **`Run`** — entity recording the source, adapter, times, result, counts, request count, output path and error (L2-036).
+- **`Run`** — entity recording the source, times, result, counts, request count, output path and error. `RunRecorder` saves it; see [secrets, logs and performance](../../platform/secrets-logs-performance/README.md) (L2-036).
 
 ## Requirements
 

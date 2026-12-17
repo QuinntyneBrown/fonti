@@ -143,7 +143,7 @@ The first command you run creates the data folder and the catalog (`fonti.db`).
 | Request limits | `fonti config set delay <seconds>` and `fonti config set max-requests-per-day <number>` | At least 1 second between requests to one host, and 20,000 requests a day for a campaign by default. |
 | Language model | `fonti config set model <name>` and `fonti config set max-tokens-per-day <number>` | |
 | Language model API key | An environment variable, named with `fonti config set model-key-env <NAME>` | `ANTHROPIC_API_KEY` by default. Used for discovery, terms verdicts and adapter generation. It is never stored in the catalog, output or logs. |
-| Source API keys | Environment variables or user secrets, referenced by name | The catalog stores only the name, never the key. |
+| Source API keys | Environment variables, or `dotnet user-secrets set <NAME> <value> --id fonti` | The catalog stores only the name, never the key. |
 | Import targets | `fonti target add <name> --kind sqlite --path <file>` | Connection strings for PostgreSQL and SQL Server come from environment variables. |
 
 ## Usage
@@ -204,9 +204,10 @@ fonti import ~/.fonti/output/gta-pregnancy-early-years --target local
 
 # History
 fonti runs --failed
+fonti runs --source src_0001
 ```
 
-Every command accepts `--help`, and `--json` for output that scripts can read. The exit codes are `0` for success, `1` for failure, `2` for invalid input and `3` for a batch where some jobs failed.
+Every command accepts `--help`, `--json` for output that scripts can read, and `--verbose` to print each HTTP request. The exit codes are `0` for success, `1` for failure, `2` for invalid input and `3` for a batch where some jobs failed.
 
 ## Output format
 

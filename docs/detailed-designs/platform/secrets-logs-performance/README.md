@@ -9,11 +9,15 @@ Three cross-cutting concerns apply to every feature. Secrets never land in Fonti
 
 ## Description
 
-- **`SecretRef`** — the name of an environment variable or user-secrets entry; the only form in which the catalog refers to a secret (L2-031). It accepts only capitals, digits and underscores, so a pasted key is refused, and the error never repeats the value.
-- **`SecretMasker`** — Serilog enricher and output filter that replaces every configured secret value with `***` in log lines, error messages, run records and output, including inside URLs and headers.
-- **`FixtureScrubber`** — removes `Authorization`, `Cookie`, `Set-Cookie` and API-key headers and query parameters from recorded fixtures.
-- **`RunRecorder`** — writes the run record of every discovery, job and import (L2-036).
-- **Logging** — Serilog with a JSON file sink at `logs/fonti-<date>.log`, retained 30 days; `--verbose` also prints each request's method, URL, status and duration.
+- **`SecretRef`** — the name of a secret; the only form in which the catalog and `config.json` refer to one (L2-031). It accepts only capitals, digits and underscores, so a pasted key is refused, and the error never repeats the value.
+- **`SecretResolver`** — reads a secret at the moment it is needed: from the environment variable of that name, or else from .NET user secrets with the ID `fonti`. It registers the value with the masker.
+- **`SecretMasker`** — in `Fonti.Application`. It replaces every registered value with `***`, in each form the value can take: as it is, in a URL and in JSON. Values under 4 characters are not masked, because that would garble ordinary text.
+- **`KnownSecrets`** — registers every configured secret before a command runs, so that a secret is masked even when it arrives as an argument.
+- **`FixtureScrubber`** — removes `Authorization`, `Cookie`, `Set-Cookie` and API-key headers, and key parameters in any address, from recorded fixtures.
+- **`RunRecorder`** — in `Fonti.Application`. Every discovery, job and import runs inside `RecordAsync`, which saves a `Run` as it starts and again as it ends, whether it succeeds, fails or is stopped (L2-036). A failure is kept in the record and not thrown, so that a batch can go on.
+- **`RunScope`** — the run that the current work belongs to. It follows the work through every `await`, so `RequestLogHandler` counts each run's requests without being told which run it serves. Log lines carry the run's ID as `RunId`.
+- **`IRunStore`** and **`CatalogRunStore`** — save and list run records. The catalog counts run IDs up, so two runs that start together never share one.
+- **`FontiLog`** — Serilog with one JSON file a day, `logs/fonti-<yyyyMMdd>.log`, kept for 30 days. The finished line is masked, so no property, exception or scope can be forgotten. With `--verbose`, the requests that `RequestLogHandler` logs are also printed on standard error.
 - **Performance** — items stream from adapter to file without buffering, keeping memory under 500 MB for 100,000 items; lists use indexed, paged queries; the CLI starts work within 1 second when it makes no network request (L2-032).
 
 ## Requirements

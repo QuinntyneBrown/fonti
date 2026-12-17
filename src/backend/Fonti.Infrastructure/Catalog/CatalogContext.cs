@@ -1,3 +1,4 @@
+using Fonti.Domain.Runs;
 using Fonti.Domain.Secrets;
 using Fonti.Domain.Sources;
 using Fonti.Infrastructure.Http;
@@ -10,6 +11,8 @@ namespace Fonti.Infrastructure.Catalog;
 public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : DbContext(options)
 {
     public DbSet<Source> Sources => Set<Source>();
+
+    public DbSet<Run> Runs => Set<Run>();
 
     public DbSet<RobotsFile> RobotsFiles => Set<RobotsFile>();
 
@@ -24,6 +27,21 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.Property(s => s.ApiKey)
                 .HasColumnName("ApiKeyEnv")
                 .HasConversion(key => key!.Name, name => new SecretRef(name));
+        });
+
+        modelBuilder.Entity<Run>(run =>
+        {
+            run.HasKey(r => r.Number);
+            run.Property(r => r.Number).ValueGeneratedOnAdd();
+            run.Ignore(r => r.Id);
+            run.Property(r => r.Kind).HasConversion<string>();
+            run.Property(r => r.SourceId);
+            run.Property(r => r.Topic);
+            run.Property(r => r.StartedAt).HasConversion(time => time.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+            run.Property(r => r.EndedAt).HasConversion(time => time!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+            run.Property(r => r.Result).HasConversion<string>();
+            run.HasIndex(r => r.StartedAt);
+            run.HasIndex(r => new { r.SourceId, r.StartedAt });
         });
 
         modelBuilder.Entity<RobotsFile>(file =>

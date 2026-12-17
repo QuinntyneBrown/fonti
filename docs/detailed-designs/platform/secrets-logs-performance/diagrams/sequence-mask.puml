@@ -14,13 +14,15 @@ box "Backend — Fonti Infrastructure" #FFF4E5
   participant "RunRecorder" as rec
 end box
 database "logs/" as logs
+runner -> rec : RecordAsync(job)
+rec -> rec : Save the run as Running (L2-036)
 runner -> res : Resolve ONTARIOKIDS_API_KEY (L2-031)
 res -> mask : Register value
 res --> runner : Key, held in memory only
 runner -> runner : Request with key in query
 runner -> mask : Log "GET .../events?key=..."
 mask -> logs : "GET .../events?key=***" (L2-031)
-runner -> rec : Run record with error text
+runner -> rec : Ends, or fails with error text
 rec -> mask : Mask error text
 rec -> rec : Save run record (L2-036)
 @enduml
