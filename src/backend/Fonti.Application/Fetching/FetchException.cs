@@ -30,6 +30,9 @@ public sealed class FetchException(FetchFailure failure, string message, int? st
     /// <summary>The last status the site answered, if it answered.</summary>
     public int? Status { get; } = status;
 
+    /// <summary>The site asked for a sign-in, rather than a payment or proof of being human.</summary>
+    public bool NeedsSignIn { get; init; }
+
     /// <summary>Whether the same request may work a little later (L2-033).</summary>
     public bool IsTemporary => Failure switch
     {

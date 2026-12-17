@@ -41,6 +41,8 @@ class Source {
   +SourceState State
   +string? Description
   +string? Reason
+  +string? RejectedReason
+  +string? SampleNote
   +SourceAccess Access
   +Uri? TermsUrl
   +string? RobotsVerdict
@@ -48,6 +50,7 @@ class Source {
   +Uri? Origin
   +DateTimeOffset? SampledAt
   +AddTo(topic: Topic): bool
+  +Reject(reason: string): void
 }
 class SampleItem {
   +string Title
@@ -68,19 +71,37 @@ interface ISourceStore {
 }
 class CatalogSourceStore
 class DiscoveryAgent {
-  +Discover(topic: Topic, budget: DiscoveryBudget): IAsyncEnumerable<CandidateFinding>
+  +DiscoverAsync(brief: DiscoveryBrief): IAsyncEnumerable<Finding>
 }
-class CandidateFinding {
-  +Uri EntryUrl
-  +SourceType Type
-  +string Description
-  +string Reason
-  +List<SampleItem> Sample
+interface IDiscoveryAgent
+class DiscoverSourcesHandler {
+  +HandleAsync(command: DiscoverSources): Task<DiscoveryReport>
+}
+class DiscoveryBrief {
+  +Topic Topic
+  +List<DiscoverySearch> Searches
+  +Profile? Profile
+}
+class Finding {
+  +Uri Url
+  +Source? Source
+  +string? Rejection
 }
 class DiscoveryBudget {
-  +int MaxRequests
-  +TimeSpan MaxTime
-  +bool IsSpent()
+  +IsSpent(requests: int): bool
+}
+class RunScope {
+  +DiscoveryBudget? Budget
+  +int Requests
+  +CountRequest(): void
+}
+interface ILanguageModel {
+  +SearchAsync(question: ModelQuestion, searches: int): Task<List<SearchHit>>
+  +AskAsync(question: ModelQuestion): Task<JsonElement?>
+}
+class ClaudeModel
+class PageReader {
+  +{static} ReadAsync(result: FetchResult): Task<Page>
 }
 class UrlNormalizer {
   +Canonicalize(url: Uri): string
@@ -93,6 +114,15 @@ Source "1" *-- "0..5" SampleItem : Sample
 Source ..> UrlNormalizer : uses
 CatalogSourceStore ..|> ISourceStore
 ISourceStore ..> Source
-DiscoveryAgent ..> CandidateFinding : yields
-DiscoveryAgent ..> DiscoveryBudget : respects
+DiscoveryAgent ..|> IDiscoveryAgent
+DiscoverSourcesHandler --> IDiscoveryAgent
+DiscoverSourcesHandler --> ISourceStore
+DiscoverSourcesHandler ..> DiscoveryBrief : makes
+DiscoverSourcesHandler ..> RunScope : sets the budget
+RunScope --> DiscoveryBudget
+IDiscoveryAgent ..> Finding : yields
+Finding --> Source
+DiscoveryAgent --> ILanguageModel
+DiscoveryAgent ..> PageReader : uses
+ClaudeModel ..|> ILanguageModel
 @enduml

@@ -20,29 +20,37 @@ box "Backend — Fonti Infrastructure" #FFF4E5
 end box
 participant "Language model" as llm
 actor -> cmd : fonti discover "Toronto public library events"
-cmd -> cmd : Validate topic length (L2-001)
-cmd -> handler : Send DiscoverSources
-handler -> db : Create run record and topic slug (L2-006)
-handler -> agent : Discover(topic, budget)
-loop until limit reached (L2-004)
-  agent -> guard : Check candidate URL (L2-028)
-  alt public http or https
-    agent -> http : Fetch one sample (L2-003)
-    http --> agent : Items or error
+cmd -> handler : HandleAsync(DiscoverSources)
+handler -> handler : Check topic, limits and contact (L2-001, L2-004)
+handler -> db : Create run record (L2-036)
+handler -> agent : DiscoverAsync(brief)
+loop each search, until the limit or the budget is reached (L2-004)
+  agent -> llm : Search the web
+  llm --> agent : Results
+  agent -> llm : Choose the results worth opening (L2-043)
+  llm --> agent : Numbers, own pages before platforms
+  loop each chosen result
+    agent -> http : FetchAsync(page) (L2-003)
+    http -> guard : Public http or https? (L2-028)
+    http --> agent : Page, or why not
     agent -> llm : Judge page text as quoted data (L2-028)
-    llm --> agent : Type, description, reason
-    agent --> handler : CandidateFinding
-    handler -> db : Find by canonical URL (L2-007)
-    alt new source
-      handler -> db : Save as Proposed with sample (L2-002)
-    else already in catalog
-      handler -> db : Link to topic (L2-006)
+    llm --> agent : Description, items, better sources
+    opt the page points to a feed or an API
+      agent -> http : FetchAsync(feed or API) (L2-025)
+      http --> agent : Content, or asks for a key
     end
-  else refused
-    agent --> handler : Rejected finding
+    agent -> agent : Keep only items that are in the page (L2-002)
+    agent --> handler : Finding
+    alt candidate
+      handler -> db : Save as Proposed, or link to topic (L2-006, L2-007)
+    else needs a sign-in
+      handler -> db : Save as Rejected (L2-003)
+    else no answer or no items
+      handler -> handler : Count as rejected (L2-003)
+    end
   end
 end
 handler -> db : Close run record
-handler --> cmd : Added, existing, rejected
-cmd --> actor : Summary and exit code 0
+handler --> cmd : DiscoveryReport
+cmd --> actor : Summary and exit code (L2-001, L2-004)
 @enduml

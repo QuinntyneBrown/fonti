@@ -27,6 +27,9 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
 
     public SourceState State { get; private set; } = SourceState.Proposed;
 
+    /// <summary>Why it was rejected, if it was.</summary>
+    public string? RejectedReason { get; private set; }
+
     public string? Description { get; init; }
 
     /// <summary>Why the agent included it.</summary>
@@ -54,6 +57,9 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
 
     public DateTimeOffset? SampledAt { get; init; }
 
+    /// <summary>Why there is no sample, when that is not a fault of the source (L2-003).</summary>
+    public string? SampleNote => Access == SourceAccess.ApiKey && SampledAt is null ? "Needs an API key to sample" : null;
+
     /// <summary>A source can belong to several topics (L2-006).</summary>
     public IReadOnlyList<Topic> Topics => topics;
 
@@ -78,6 +84,12 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
 
         topics.Add(topic);
         return true;
+    }
+
+    public void Reject(string reason)
+    {
+        State = SourceState.Rejected;
+        RejectedReason = reason;
     }
 
     public void UseApiKey(SecretRef? apiKey) => ApiKey = apiKey;

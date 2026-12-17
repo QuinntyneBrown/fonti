@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\backend\Fonti.Agent\Fonti.Agent.csproj" />
     <ProjectReference Include="..\..\src\backend\Fonti.Infrastructure\Fonti.Infrastructure.csproj" />
   </ItemGroup>
 

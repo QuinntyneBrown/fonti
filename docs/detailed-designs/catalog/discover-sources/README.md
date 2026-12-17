@@ -12,16 +12,19 @@ The agent proposes only sources that it has reached, and it never signs in. Ever
 
 ## Description
 
-- **`DiscoverCommand`** — `fonti discover` in `Fonti.Cli`. It validates the topic (1 to 200 characters) and the limits, then sends `DiscoverSources`.
-- **`DiscoverSourcesHandler`** — application handler in `Fonti.Application`. It creates the run record, calls the agent, and saves candidates through `ISourceStore`.
-- **`DiscoveryAgent`** — in `Fonti.Agent`. It builds search queries, reads search results, asks the language model to judge each page, and returns `CandidateFinding` objects. Page text is passed to the model as quoted data inside a fixed instruction frame.
+- **`DiscoverCommand`** — `fonti discover` in `Fonti.Cli`. It sends `DiscoverSources` and prints what was added, already known and rejected.
+- **`DiscoverSourcesHandler`** — application handler in `Fonti.Application`. It checks the topic (1 to 200 characters), the limits and that a contact is set, makes a `DiscoveryBrief` from the topic or the profile, opens the run record, and saves each `Finding` through `ISourceStore` as soon as the agent gives it. A later failure therefore loses nothing.
+- **`DiscoveryAgent`** — in `Fonti.Agent`. For each search in the brief it has the model search the web, choose the results worth opening, and judge each page that is opened. It returns `Finding` objects and changes nothing itself. It trusts no claim of the model: every address is requested before it is proposed, every sample item must be in the page text, and the type comes from the content. Organisations' own pages come before event platforms. If a page points to a feed or an API that works, that is proposed and the page is its origin.
+- **`PageReader`** — in `Fonti.Agent`. It recognises a response by its content and turns it into at most 60,000 characters of text. HTML is parsed with AngleSharp, with scripts and loading off.
+- **`Questions`** — in `Fonti.Agent`. The fixed instructions and answer schemas. Everything that varies, and all text from the web, goes in one JSON document, so a page cannot end its own quotation (L2-028).
+- **`ILanguageModel`** and **`ClaudeModel`** — in `Fonti.Agent`. They send questions to Claude through Anthropic's SDK. Web search is Claude's own search tool, so no second provider or key is needed. A page that makes the model decline or run on is rejected; an error from the service stops the run (L2-004).
 - **`UrlNormalizer`** — in `Fonti.Domain`. It produces the canonical form of an entry URL used to find duplicates (L2-007).
 - **`AddressGuard`** — in `Fonti.Infrastructure`. It refuses any URL whose scheme is not `http` or `https` or whose host resolves to a loopback, private, link-local or multicast address.
 - **`Source`** — domain entity holding the candidate's details, state and topics. The catalog counts its IDs up (`src_0001`), so two runs that find sources at the same time never share one.
 - **`Topic`** — domain entity with a slug for its ID. `Topic.Named` makes the slug from the name.
 - **`ISourceStore`** and **`CatalogSourceStore`** — save and list sources and topics. A unique index on the canonical URL keeps duplicates out. `SaveAsync` links the source that is already there to the new topic, also when another run adds it first.
 - **`SourcesCommand`**, **`SourceCommand`** and **`TopicsCommand`** — `fonti sources`, `fonti source` and `fonti topics` in `Fonti.Cli` (L2-006, L2-008).
-- **`DiscoveryBudget`** — counts requests and elapsed time against the run's limits.
+- **`DiscoveryBudget`** — the run's limits. `RunScope` asks it before every request leaves, so pages, robots.txt, redirects, retries and the language model all count, and none is sent once it is spent.
 
 ## Requirements
 
@@ -36,13 +39,17 @@ The feature realizes the following level-2 (L2) requirements. Each L2 requiremen
 | `L2-006` | `L1-002` | Sources shall be organized by topic, with a slug ID per topic and one source linked to several topics. |
 | `L2-007` | `L1-002` | URLs that differ only by case, `www.`, trailing slash, fragment, query order or tracking parameters shall be treated as the same source. |
 | `L2-008` | `L1-002` | `fonti sources` shall list and filter sources, and `fonti source` shall show one with its sample and last 10 runs. |
+| `L2-025` | `L1-008` | A feed or an API shall be proposed in place of the website that points to it, with the website as its origin. |
+| `L2-027` | `L1-009` | The language model shall be sent only the topic or profile, search results and page text. |
 | `L2-028` | `L1-010` | Instructions in fetched content shall never direct the agent, proposed URLs shall be public `http` or `https`, and fetched code shall never run. |
+| `L2-038` | `L1-015` | `fonti discover --profile` shall search with the profile's seed queries, area and exclusions. |
+| `L2-043` | `L1-016` | Event platforms shall be proposed only through their official API, and an organisation's own source first. |
 
 ## Diagrams
 
 ### System context
 
-The owner starts discovery; Fonti searches the web, reads candidate sites and asks the language model to judge them.
+The owner starts discovery; Fonti has Claude search the web, reads candidate sites and asks Claude to judge them.
 
 ![C4 system context: discover sources for a topic](diagrams/c4-context.png)
 
@@ -54,7 +61,7 @@ Discovery runs from the CLI or, inside a campaign, from the worker; both write c
 
 ### Components
 
-The handler drives the agent; the agent uses the search client, the polite HTTP client and the model client, and the guard checks every URL first.
+The handler drives the agent; the agent uses the polite HTTP client and the model client, and the guard checks every URL before it is requested.
 
 ![C4 component view: discover sources for a topic](diagrams/c4-component.png)
 

@@ -1,5 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Fonti.Agent;
+using Fonti.Application.Discovery;
 using Fonti.Application.Profiles;
 using Fonti.Application.Secrets;
 using Fonti.Application.Settings;
@@ -32,6 +34,8 @@ internal sealed class CliContext(
     {
         var registered = new ServiceCollection()
             .AddFontiInfrastructure(environment, verbose ? error : null)
+            .AddFontiAgent(InfrastructureServices.CreateServiceTransport)
+            .AddScoped<DiscoverSourcesHandler>()
             .AddScoped<SetSettingHandler>()
             .AddScoped<ListProfilesHandler>();
         replace?.Invoke(registered);
