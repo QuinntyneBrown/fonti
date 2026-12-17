@@ -123,7 +123,7 @@ Build and check the web interface:
 ```sh
 cd src/frontend
 npm ci
-npm run lint && npm run build && npm run e2e
+npm run lint && npm run e2e
 ```
 
 Then check that the `fonti` command is on your path:
@@ -271,6 +271,7 @@ fonti/
 │   │                      Fonti.Domain, Fonti.Infrastructure, Fonti.Agent, Fonti.Adapters
 │   └── frontend/          Angular workspace: the fonti app and one library per area
 ├── tests/                 Fonti.*.Tests, one per backend project
+├── scripts/               verify.mjs and ship.mjs
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md and GEMINI.md import it)
 └── README.md
 ```
@@ -285,6 +286,7 @@ At run time, the data folder (`~/.fonti` by default) holds `fonti.db`, `config.j
 | [Detailed requirements (L2)](docs/specs/L2.md) | Testable behaviour, with acceptance criteria and decisions |
 | [Definition of done](docs/definition-of-done.md) | The steps every change follows, in order |
 | [HTML mocks](docs/mocks/) | Every page, dialog and notification in every state. Open `docs/mocks/index.html` |
+| [Verification](docs/verification.md) | How to check a change in under two minutes and ship it |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents working in this repository |
 
 ## Contributing

@@ -1,0 +1,57 @@
+# Verification and the git workflow
+
+One command checks a change, locally and in CI, in under two minutes. One command takes it to `main`.
+
+```sh
+node scripts/verify.mjs             # everything
+node scripts/verify.mjs --changed   # only the areas that differ from origin/main
+node scripts/verify.mjs frontend    # or: backend
+```
+
+`verify` runs the backend build and tests beside the frontend lint and build, then the Playwright tests. It prints one line per step, and a step's output only if it fails. It stops and fails at 120 seconds. Installing npm packages and the browser, which a fresh clone needs, is not counted. If a change makes it too slow, make the change faster: do not raise the budget, and do not split the check.
+
+CI runs the same file, so a change that passes here passes there. Add a check to `scripts/verify.mjs`, never to `ci.yml` alone.
+
+## While you work
+
+| To run | Use |
+|---|---|
+| One browser test file | `npm run build && npm run e2e:built -- sources.spec.ts` in `src/frontend` |
+| Browser tests again, with no change to the app | `npm run e2e:built`, which skips the build |
+| One backend class | `dotnet test tests/Fonti.Cli.Tests --filter ConfigSetTests` |
+
+`e2e:built` tests whatever is in `dist/`. After changing the app, build first or use `npm run e2e`.
+
+## Browser tests
+
+There is no web server, no port and no backend. [`e2e/fixtures/app.ts`](../src/frontend/e2e/fixtures/app.ts) answers the browser's requests from the production build, and [`e2e/fixtures/api.ts`](../src/frontend/e2e/fixtures/api.ts) fakes the API. This is why worktrees can run tests at the same time without reaching each other's app.
+
+- Import `test` and `expect` from `../fixtures/api`, never from `@playwright/test`. Lint enforces it.
+- Fake every API request the screen makes: `api.json('GET', '/api/sources', [...])`. A request that is not faked, or that goes to any other address, fails the test.
+- Test behaviour: what a person sees and does. Find elements by role, label or text. Do not assert on CSS classes, component internals or signals.
+- Wait with `expect(locator)`. `waitForTimeout` fails lint, and so do `test.only`, `test.skip` and `test.fixme`.
+- Tests run in parallel and are never retried. Each must pass alone and in any order. One that passes only sometimes is a bug.
+
+## Git workflow
+
+1. Work in your own worktree, so that agents never share a checkout:
+
+   ```sh
+   git fetch
+   git worktree add ../fonti-<change> -b <change> origin/main
+   ```
+
+2. Keep the branch to one change and merge it soon. Sign off commits with `git commit -s`.
+3. Write the pull request's description, from the [template](../.github/pull_request_template.md), in a file outside the repository. Then ship:
+
+   ```sh
+   node scripts/ship.mjs --title "Add the CSV adapter" --body-file <file>
+   ```
+
+   `ship` rebases on `origin/main`, checks the sign-offs, verifies what changed, pushes, and opens the pull request. Run it again after more commits; the title and file are then not needed.
+4. With `--merge`, it also waits for CI on that exact commit, merges, and deletes the remote branch. Use it only if you maintain the repository, or a maintainer told you to merge.
+5. Remove the worktree: `git worktree remove ../fonti-<change>`.
+
+If `ship` reports a conflict, it has left your branch as it was. Run `git rebase origin/main`, resolve it, and ship again.
+
+CI verifies a branch through its pull request, and `main` after each merge. Pushing a branch without a pull request runs nothing.

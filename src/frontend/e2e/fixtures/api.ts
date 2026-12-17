@@ -1,4 +1,5 @@
 import { test as base, type Page, type Route } from '@playwright/test';
+import { serveApp } from './app';
 
 type Handler = (route: Route) => Promise<void> | void;
 
@@ -28,11 +29,12 @@ export class FakeApi {
   }
 }
 
-/** Every test gets the fake API, whether or not it asks for it. */
+/** Every test gets the built app and the fake API, whether or not it asks for them. */
 export const test = base.extend<{ api: FakeApi }>({
   api: [
-    async ({ page }, use) => {
+    async ({ context, page }, use) => {
       const api = new FakeApi(page);
+      await serveApp(context, api.unexpected);
       await api.install();
       await use(api);
       if (api.unexpected.length > 0) {

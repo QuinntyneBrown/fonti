@@ -33,7 +33,7 @@ Use the [implementing-incrementally](../.claude/skills/implementing-incrementall
 1. Write an acceptance test that fails, taken from an L2 acceptance criterion. Use a Playwright test for behaviour in the browser, or a backend acceptance test for the API, the domain, adapters or jobs.
 2. Watch it fail for the expected reason.
 3. Write the least code that makes it pass, then refactor.
-4. Make sure CI passes before opening the pull request.
+4. Run `node scripts/verify.mjs --changed`, then open the pull request with `node scripts/ship.mjs` (see [verification.md](verification.md)).
 
 The design system is the exception: it has no unit tests (see [AGENTS.md](../AGENTS.md)).
 

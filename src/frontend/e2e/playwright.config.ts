@@ -1,17 +1,22 @@
 import { defineConfig, devices } from '@playwright/test';
+import { APP_ORIGIN } from './fixtures/app';
 
-// Playwright never starts the backend: each test fakes the API with page.route (see fixtures/api.ts).
+// No web server and no backend: fixtures/app.ts answers every request from the build output, and
+// fixtures/api.ts fakes the API. `npm run e2e` builds first; `npm run e2e:built` does not.
 export default defineConfig({
   testDir: './tests',
   outputDir: './test-results',
   fullyParallel: true,
+  workers: process.env['CI'] ? '100%' : '50%',
   forbidOnly: !!process.env['CI'],
-  retries: process.env['CI'] ? 2 : 0,
-  reporter: process.env['CI']
-    ? [['github'], ['html', { outputFolder: 'playwright-report', open: 'never' }]]
-    : 'list',
+  // Nothing here depends on a network, so a test that needs a retry is a bug. Fail fast and show it.
+  retries: 0,
+  timeout: 10_000,
+  expect: { timeout: 3_000 },
+  globalTimeout: 60_000,
+  reporter: process.env['CI'] ? [['github'], ['line']] : 'line',
   use: {
-    baseURL: 'http://127.0.0.1:4200',
+    baseURL: APP_ORIGIN,
     trace: 'off',
   },
   projects: [
@@ -25,11 +30,4 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'npx ng serve fonti --host 127.0.0.1 --port 4200',
-    cwd: '..',
-    url: 'http://127.0.0.1:4200',
-    reuseExistingServer: !process.env['CI'],
-    timeout: 120_000,
-  },
 });
