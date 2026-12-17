@@ -1,0 +1,18 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+.adm-source {
+  &__row {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  &__limit {
+    display: grid;
+    gap: var(--space-2);
+  }
+  &__list {
+    list-style: none;
+    padding: 0;
+  }
+}

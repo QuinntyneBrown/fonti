@@ -1,0 +1,37 @@
+<section class="src-attention" aria-label="Needs attention">
+  <h2>Needs attention</h2>
+  @if (items().length) {
+    <ul>
+      @for (item of visible(); track item.id) {
+        <li>
+          <span class="src-failed">
+            <fn-icon size="sm" [name]="item.action === 'Review' ? 'shield' : 'alert'" />
+          </span>
+          <div class="src-attention__body">
+            <a [href]="item.href">{{ item.name }}</a>
+            <p>{{ item.reason }}</p>
+            @if (item.count) {
+              <p class="src-count">{{ item.count }} runs in a row</p>
+            }
+          </div>
+          <button
+            class="src-action"
+            type="button"
+            [class.src-action--review]="item.action === 'Review'"
+            (click)="actionSelected.emit(item)"
+          >
+            {{ item.action }}
+            <span class="sr-only">{{ item.name }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+    @if (items().length > 5) {
+      <button type="button" class="btn" (click)="viewAll.emit()">
+        View all {{ items().length }}
+      </button>
+    }
+  } @else {
+    <p>Nothing right now. Failed runs and new sources show up here.</p>
+  }
+</section>

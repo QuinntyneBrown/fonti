@@ -1,0 +1,91 @@
+<section class="adm-source" aria-label="Source">
+  <h2>Source</h2>
+  <p>Choose 1 to 5 published or scheduled collections.</p>
+  <ul class="adm-source__list">
+    @for (item of ordered(); track item.id; let i = $index) {
+      <li class="adm-source__row" [class.adm-source__row--off]="item.disabled">
+        <label class="adm-source__pick">
+          <input
+            type="checkbox"
+            [attr.aria-label]="'Use ' + item.name"
+            [attr.aria-describedby]="id + '-detail-' + i"
+            [checked]="chosen().includes(item.id)"
+            [disabled]="item.disabled || (!chosen().includes(item.id) && chosen().length >= 5)"
+            (change)="toggle(item.id)"
+          />
+        </label>
+        <span class="adm-summary">
+          @if (item.href) {
+            <a [href]="item.href">{{ item.name }}</a>
+          } @else {
+            {{ item.name }}
+          }
+          <small [id]="id + '-detail-' + i">{{ item.detail }}</small>
+        </span>
+        @if (chosen().includes(item.id)) {
+          <span class="adm-tools">
+            <button
+              type="button"
+              class="btn btn--ghost"
+              [attr.aria-label]="'Move ' + item.name + ' up'"
+              [disabled]="i === 0"
+              (click)="move(i, -1)"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              class="btn btn--ghost"
+              [attr.aria-label]="'Move ' + item.name + ' down'"
+              [disabled]="i === chosen().length - 1"
+              (click)="move(i, 1)"
+            >
+              ↓
+            </button>
+          </span>
+        }
+      </li>
+    }
+  </ul>
+  <fieldset class="form-group">
+    <legend>Combine</legend>
+    @for (option of options; track option.value) {
+      <label class="choice">
+        <input
+          type="radio"
+          [name]="id"
+          [value]="option.value"
+          [checked]="combine() === option.value"
+          (change)="combine.set(option.value)"
+        />
+        <span class="choice__text">
+          {{ option.label }}
+          <small>{{ option.detail }}</small>
+        </span>
+      </label>
+    }
+  </fieldset>
+  <label class="adm-source__limit">
+    Show up to {{ limit() }} events
+    <input
+      class="range"
+      type="range"
+      #range
+      min="6"
+      max="30"
+      [value]="limit()"
+      [attr.aria-valuetext]="limit() + ' events'"
+      [attr.aria-describedby]="id + '-hint'"
+      (input)="limit.set(range.valueAsNumber)"
+    />
+  </label>
+  <p [id]="id + '-hint'">Repeats are skipped, and events that aren’t eligible never show.</p>
+  @if (preview().length) {
+    <h3>Order</h3>
+    <ol class="adm-order-list">
+      @for (title of preview().slice(0, limit()); track $index) {
+        <li>{{ title }}</li>
+      }
+    </ol>
+  }
+</section>

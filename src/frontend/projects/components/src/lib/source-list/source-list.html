@@ -1,0 +1,133 @@
+<section class="src-list" [attr.aria-label]="heading()">
+  <div class="src-line">
+    <h2>{{ heading() }}</h2>
+    <ng-content select="[actions]" />
+  </div>
+  @if (filters().length) {
+    <div class="src-tabs" role="group" aria-label="Status">
+      @for (item of filters(); track item.label) {
+        <button
+          type="button"
+          [attr.aria-pressed]="filter() === item.label"
+          (click)="filter.set(item.label)"
+        >
+          {{ item.label }}
+          <span>{{ item.count }}</span>
+        </button>
+      }
+    </div>
+  }
+  <form class="search" role="search" (submit)="$event.preventDefault()">
+    <fn-icon name="search" />
+    <input
+      #search
+      class="input"
+      type="search"
+      aria-label="Search sources by name or address"
+      placeholder="Search by name or address"
+      [value]="query()"
+      (input)="query.set(search.value)"
+    />
+  </form>
+  <div class="src-table">
+    <div class="src-heads">
+      @if (selectable()) {
+        <label>
+          <input
+            type="checkbox"
+            [disabled]="!rows().length"
+            [checked]="all()"
+            [indeterminate]="some() && !all()"
+            (change)="togglePage()"
+          />
+          <span class="src-all">Select all</span>
+        </label>
+      } @else {
+        <span></span>
+      }
+      <span>Source</span>
+      <span>Schedule</span>
+      <span>Last run</span>
+      <span>Status</span>
+      <span>Upcoming</span>
+      <span>Health</span>
+      <span class="sr-only">Action</span>
+    </div>
+    @for (row of rows(); track row.id) {
+      <article
+        class="src-row"
+        [class.src-row--chosen]="selection().includes(row.id) || row.id === opened()"
+        [class.src-row--reasoned]="!!row.reason"
+      >
+        @if (selectable()) {
+          <label class="src-pick">
+            <input
+              type="checkbox"
+              [attr.aria-label]="'Select ' + row.name"
+              [checked]="selection().includes(row.id)"
+              (change)="toggle(row.id)"
+            />
+          </label>
+        } @else {
+          <span></span>
+        }
+        <div class="src-name">
+          <span class="src-symbol"><fn-icon [name]="row.icon ?? 'globe'" /></span>
+          <div>
+            <a [href]="row.href">{{ row.name }}</a>
+            <p>{{ row.address }}</p>
+          </div>
+        </div>
+        <fn-source-status [tone]="row.tone">{{ row.status }}</fn-source-status>
+        <div class="src-facts">
+          <p class="src-often">
+            {{ row.schedule ?? '—' }}
+            <small>{{ row.next }}</small>
+          </p>
+          <p class="src-last">
+            <span class="src-word">Last run</span>
+            {{ row.last ?? '—' }}
+            <small>{{ row.result }}</small>
+          </p>
+          <p class="src-live">
+            <b>{{ row.events ?? '—' }}</b>
+            <span class="src-word">upcoming events</span>
+          </p>
+          <p class="src-health" [attr.data-level]="row.healthLevel">
+            <b>{{ row.health ?? '—' }}</b>
+            <span class="src-word">healthy</span>
+          </p>
+          @if (row.reason) {
+            <p class="src-reason">{{ row.reason }}</p>
+          }
+        </div>
+        <button
+          type="button"
+          class="src-go"
+          [disabled]="row.disabled || row.action === 'Running'"
+          (click)="actionSelected.emit(row)"
+        >
+          @if (row.action === 'Retry') {
+            <fn-icon name="retry" size="sm" />
+          } @else if (row.action === 'Run') {
+            <fn-icon name="play" size="sm" />
+          }
+          {{ row.action }}
+          <span class="sr-only">{{ row.name }}</span>
+        </button>
+      </article>
+    } @empty {
+      <ng-content select="[empty]" />
+    }
+  </div>
+  <ng-content />
+  @if (selectable() && selection().length) {
+    <div class="src-selection">
+      <p>{{ selection().length }} selected</p>
+      <ng-content select="[selectionActions]" />
+      <button class="btn btn--ghost" type="button" (click)="selection.set([])">
+        Clear selection
+      </button>
+    </div>
+  }
+</section>
