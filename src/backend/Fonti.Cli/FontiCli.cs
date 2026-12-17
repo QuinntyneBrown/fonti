@@ -60,6 +60,12 @@ public static partial class FontiCli
             context.WriteError($"fonti: {problem.Message}");
             exitCode = ExitCodes.InvalidInput;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Ctrl+C: the command cleaned up as it stopped (L2-034).
+            context.WriteError("fonti: Stopped.");
+            exitCode = ExitCodes.Failure;
+        }
         catch (Exception problem)
         {
             CommandFailed(log, command, problem);

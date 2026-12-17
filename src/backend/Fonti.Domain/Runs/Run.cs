@@ -49,10 +49,14 @@ public sealed class Run(RunKind kind, string? sourceId, string? topic, DateTimeO
 
     public string? Error { get; private set; }
 
-    public void Succeed(int count, string? outputPath, int requests, DateTimeOffset at)
+    /// <summary>The job stopped at its limit before it read every item (L2-015).</summary>
+    public bool Truncated { get; private set; }
+
+    public void Succeed(int count, string? outputPath, int requests, DateTimeOffset at, bool truncated = false)
     {
         Count = count;
         OutputPath = outputPath;
+        Truncated = truncated;
         End(count > 0 ? RunResult.Succeeded : RunResult.NothingNew, requests, at);
     }
 

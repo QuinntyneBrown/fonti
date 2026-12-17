@@ -12,11 +12,14 @@ internal static class CliRunner
         return Run(home, args);
     }
 
-    public static CliResult Run(TemporaryHome home, params string[] args)
+    public static CliResult Run(TemporaryHome home, params string[] args) => Run(home, CancellationToken.None, args);
+
+    /// <summary>Runs a command that the token can stop, as Ctrl+C does.</summary>
+    public static CliResult Run(TemporaryHome home, CancellationToken stop, params string[] args)
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        var exitCode = FontiCli.RunAsync(args, output, error, home.Variable, home.Replace).GetAwaiter().GetResult();
+        var exitCode = FontiCli.RunAsync(args, output, error, home.Variable, home.Replace, stop).GetAwaiter().GetResult();
         return new CliResult(exitCode, output.ToString(), error.ToString());
     }
 }

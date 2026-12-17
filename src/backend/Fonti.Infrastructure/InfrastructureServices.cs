@@ -1,3 +1,4 @@
+using Fonti.Infrastructure.Output;
 using Fonti.Application.Adapters;
 using Fonti.Application.Fetching;
 using Fonti.Application.Profiles;
@@ -41,6 +42,7 @@ public static class InfrastructureServices
         services.AddSingleton<RunRecorder>();
         services.AddSingleton<ISourceStore, CatalogSourceStore>();
         services.AddSingleton<IFixtureStore, FixtureFiles>();
+        services.AddSingleton<IEventFiles, EventFiles>();
         services.AddSingleton<ProfileFiles>();
         services.AddSingleton<IProfileStore>(provider => provider.GetRequiredService<ProfileFiles>());
         services.AddSingleton(DataFolder.Resolve(environment));

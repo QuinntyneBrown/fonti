@@ -3,6 +3,7 @@ using System.Text.Json;
 using Fonti.Adapters;
 using Fonti.Agent;
 using Fonti.Application.Adapters;
+using Fonti.Application.Runs;
 using Fonti.Application.Discovery;
 using Fonti.Application.Profiles;
 using Fonti.Application.Secrets;
@@ -43,6 +44,7 @@ internal sealed class CliContext(
             .AddScoped<TestAdapterHandler>()
             .AddScoped<MapSourceHandler>()
             .AddScoped<GenerateAdapterHandler>()
+            .AddScoped<RunJobHandler>()
             .AddScoped<DiscoverSourcesHandler>()
             .AddScoped<AutoApprover>()
             .AddScoped<ApproveSourceHandler>()
@@ -53,6 +55,7 @@ internal sealed class CliContext(
         replace?.Invoke(registered);
         services = registered.BuildServiceProvider(validateScopes: true);
         services.GetRequiredService<DataFolder>().Create();
+        services.GetRequiredService<IEventFiles>().Sweep();
         await services.GetRequiredService<ProfileFiles>().InstallAsync(cancellationToken);
         await using var scope = Scope();
         await scope.ServiceProvider.GetRequiredService<CatalogMigrator>().MigrateAsync(cancellationToken);

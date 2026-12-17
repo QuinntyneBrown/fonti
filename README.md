@@ -198,8 +198,9 @@ fonti source src_0001 --max-size 200   # read responses up to 200 MB from this s
 fonti source src_0002 --map items=data.events --map key=id --map next=links.next   # tell a JSON API adapter where its items are
 
 # Run jobs
-fonti run src_0001
-fonti run src_0001 --dry-run
+fonti run src_0001                 # writes output/<topic>/src_0001/<time>.json and prints its path
+fonti run src_0001 --dry-run       # reads as usual, shows the first 3 events, writes nothing
+fonti run src_0001 --limit 100     # stops after 100 events and marks the run truncated
 fonti run --topic gta-pregnancy-early-years
 fonti schedule src_0001 --every 6h
 fonti run --due
