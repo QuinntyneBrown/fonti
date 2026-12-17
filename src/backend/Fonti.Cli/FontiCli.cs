@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using Fonti.Application;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Fonti.Cli;
@@ -8,10 +9,12 @@ namespace Fonti.Cli;
 /// <summary>Parses the arguments, reports invalid input with exit code 2 and runs the command (L2-037).</summary>
 public static partial class FontiCli
 {
+    /// <param name="replace">Replaces registered services. Tests use it to run without a database or a network.</param>
     public static async Task<int> RunAsync(
-        string[] args, TextWriter output, TextWriter error, Func<string, string?> environment, CancellationToken cancellationToken = default)
+        string[] args, TextWriter output, TextWriter error, Func<string, string?> environment,
+        Action<IServiceCollection>? replace = null, CancellationToken cancellationToken = default)
     {
-        await using var context = new CliContext(output, error, environment);
+        await using var context = new CliContext(output, error, environment, replace);
         var result = CommandTree.Build(context).Parse(args);
 
         if (result.Errors.Count > 0 && !AsksForHelp(result))

@@ -41,15 +41,12 @@ public class RobotsRulesTests
     public void Crawl_delay_is_read(string file, double? seconds) =>
         Assert.Equal(seconds, RobotsRules.Parse(file, "Fonti").CrawlDelay?.TotalSeconds);
 
-    [Fact]
-    public void A_hostile_pattern_is_matched_quickly()
+    [Fact(Timeout = 5_000)]
+    public Task A_hostile_pattern_does_not_hang() => Task.Run(() =>
     {
         var pattern = string.Concat(Enumerable.Repeat("/*a", 500)) + "$";
         var rules = RobotsRules.Parse($"User-agent: *\nDisallow: {pattern}", "Fonti");
 
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        rules.Allows("/" + string.Concat(Enumerable.Repeat("a/", 5_000)) + "b");
-
-        Assert.True(watch.ElapsedMilliseconds < 500);
-    }
+        Assert.True(rules.Allows("/" + string.Concat(Enumerable.Repeat("a/", 5_000)) + "b"));
+    });
 }

@@ -5,8 +5,6 @@
 
 using System.Text.Json;
 using Fonti.Domain.Runs;
-using Fonti.Infrastructure.Catalog;
-using Microsoft.EntityFrameworkCore;
 
 namespace Fonti.Cli.Tests.Acceptance;
 
@@ -78,7 +76,7 @@ public class RunsCommandTests
     private static void Seed(TemporaryHome home)
     {
         CliRunner.Run(home, "runs");
-        using var catalog = new CatalogContext(new DbContextOptionsBuilder<CatalogContext>().UseSqlite($"Data Source={home.Catalog}").Options);
+        using var catalog = home.Catalog.CreateDbContext();
         var start = new DateTimeOffset(2026, 12, 17, 14, 0, 0, TimeSpan.Zero);
         var first = new Run(RunKind.Job, "src_0001", "gta", start);
         first.Succeed(23, "output/a.json", 2, start.AddSeconds(64));

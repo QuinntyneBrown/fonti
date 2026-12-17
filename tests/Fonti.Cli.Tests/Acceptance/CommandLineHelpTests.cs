@@ -41,13 +41,26 @@ public class CommandLineHelpTests
         }
     }
 
-    [Fact]
-    public void Unknown_command_suggests_the_closest_command_and_exits_with_2()
+    [Theory]
+    [InlineData("srouces", "sources")]
+    [InlineData("sorce", "source")]
+    [InlineData("campain", "campaign")]
+    [InlineData("profiels", "profiles")]
+    public void Unknown_command_suggests_the_closest_command_and_exits_with_2(string typed, string closest)
     {
-        var result = CliRunner.Run("srouces");
+        var result = CliRunner.Run(typed);
 
         Assert.Equal(2, result.ExitCode);
-        Assert.Contains("Did you mean 'sources'?", result.Error);
+        Assert.Contains($"Did you mean '{closest}'?", result.Error);
+    }
+
+    [Fact]
+    public void Unknown_command_like_no_other_gets_no_suggestion()
+    {
+        var result = CliRunner.Run("xyzzy");
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.DoesNotContain("Did you mean", result.Error);
     }
 
     [Fact]

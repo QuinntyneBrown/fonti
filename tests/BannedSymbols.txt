@@ -1,0 +1,10 @@
+N:Microsoft.Data.Sqlite;Tests run no database. Use FakeCatalog, or fake the port (docs/verification.md).
+N:Microsoft.Data.SqlClient;Tests run no database. Use FakeCatalog, or fake the port (docs/verification.md).
+N:Npgsql;Tests run no database. Use FakeCatalog, or fake the port (docs/verification.md).
+T:Microsoft.EntityFrameworkCore.SqliteDbContextOptionsBuilderExtensions;Tests run no database. Use FakeCatalog, or fake the port (docs/verification.md).
+M:System.Threading.Thread.Sleep(System.Int32);Tests do not wait. Use a fake clock.
+M:System.Threading.Thread.Sleep(System.TimeSpan);Tests do not wait. Use a fake clock.
+T:System.Diagnostics.Stopwatch;A test that measures time fails on a busy computer. Assert on behaviour.
+M:System.Net.Http.HttpClient.#ctor;Tests use no network. Pass a fake HttpMessageHandler.
+T:System.Net.Sockets.TcpListener;Tests use no network.
+T:System.Net.HttpListener;Tests use no network.

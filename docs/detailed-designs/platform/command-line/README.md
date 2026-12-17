@@ -19,6 +19,7 @@ Everything the web interface does is also available from the `fonti` command, so
 - **`DataFolder`** — resolves `FONTI_HOME` or `~/.fonti` and creates its sub-folders, readable by the owner only.
 - **`CatalogContext`** — the EF Core model of `fonti.db`. Each slice adds its tables with a migration in `Catalog/Migrations`.
 - **`CatalogMigrator`** — applies the pending EF Core migrations in order before any command. SQLite commits each migration on its own, so it copies the catalog first and puts the copy back if any migration fails (L2-005). It refuses a catalog made by a newer version of Fonti.
+- **`ICatalogDatabase`** — what the migrator needs of the database file: its migrations, a backup and a restore. `SqliteCatalogDatabase` is `fonti.db`. Tests use a fake, so that they run no database.
 - **`FontiSettings`** and **`SettingsFile`** — the settings, and the store that keeps them in `config.json`. It writes a new file and moves it into place.
 - **`Setting`** — one setting: its key, how its text is read and the rule its value must meet. The same rules check `fonti config set`, a `config.json` edited by hand and, later, the settings screen (L2-061).
 - **`FontiException`** and **`InvalidInputException`** — problems the owner can act on. `FontiCli` prints the message without a stack trace and exits with 1 or 2.
