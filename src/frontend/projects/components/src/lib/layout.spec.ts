@@ -39,7 +39,7 @@ import { render } from '../testing';
   template: ` <a fnSkipLink href="#main">Skip</a><a fnBackLinkAdmin href="/">Back</a>
     <fn-container narrow
       ><fn-page-header heading="Jobs" subtitle="Today"
-        ><button fnButton variant="primary" [busy]="busy()" (click)="runs++">
+        ><button fnButton variant="primary" [busy]="busy()" (click)="runs = runs + 1">
           Run
         </button></fn-page-header
       >
