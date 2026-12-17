@@ -1,6 +1,6 @@
 # Fonti
 
-Fonti finds data sources for a topic: feeds, APIs, endpoints and websites that can be scraped for local use. It stores them in a catalog database. Each source has an adapter that runs a job against it and writes a JSON file that can be imported into a database.
+Fonti is a local-only data mining tool. An AI agent finds data sources for a topic (feeds, APIs, endpoints and websites that can be scraped) and stores them in a catalog. Each source has an adapter that runs as a job and writes a JSON file in Oggio's event import format. The first topic is events for people who are pregnant and new parents in the GTA. `fonti serve` opens a simple local web interface for sources, jobs and campaigns.
 
 *Fonti* means "sources" in Italian.
 
