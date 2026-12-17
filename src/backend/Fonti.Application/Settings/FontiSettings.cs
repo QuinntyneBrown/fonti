@@ -18,4 +18,7 @@ public sealed record FontiSettings
 
     /// <summary>The most language-model tokens used in one local day.</summary>
     public int MaxTokensPerDay { get; init; } = 2_000_000;
+
+    /// <summary>The databases fonti import writes to (L2-022).</summary>
+    public IReadOnlyList<Imports.ImportTarget> Targets { get; init; } = [];
 }

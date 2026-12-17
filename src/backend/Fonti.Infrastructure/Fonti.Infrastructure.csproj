@@ -7,7 +7,11 @@
   <ItemGroup>
     <PackageReference Include="JsonSchema.Net" Version="7.4.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Npgsql" Version="10.0.4" />
+    <!-- Microsoft.Data.SqlClient 7.0.1 asks for 9.0.13, which has known vulnerabilities. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageReference Include="Serilog" Version="4.4.2" />
     <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.1.0" />
@@ -17,6 +21,7 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\..\profiles\*.json" LogicalName="profiles/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\..\docs\schema\profile.schema.json" LogicalName="schema/profile.schema.json" />
+    <EmbeddedResource Include="..\..\..\docs\schema\oggio-events.schema.json" LogicalName="schema/oggio-events.schema.json" />
   </ItemGroup>
 
 </Project>

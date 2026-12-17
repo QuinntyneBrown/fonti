@@ -39,15 +39,8 @@ internal static class CommandTree
             AdapterCommands.Test(context, SourceId())));
         root.Subcommands.Add(RunCommand.Build(context));
         root.Subcommands.Add(ScheduleCommand.Build(context, SourceId()));
-        root.Subcommands.Add(Leaf("import", "Import an output file or folder into a database",
-            Arg("path", "The output file or folder"),
-            Opt<string>("--target", "The import target's name")));
-        root.Subcommands.Add(Group("target", "Manage the databases that events are imported into",
-            Leaf("add", "Add an import target",
-                Arg("name", "The target's name"),
-                Opt<string>("--kind", "sqlite, postgres or sqlserver"),
-                Opt<string>("--path", "The SQLite file"),
-                Opt<string>("--connection-env", "The environment variable holding the connection string"))));
+        root.Subcommands.Add(ImportCommand.Build(context));
+        root.Subcommands.Add(TargetCommand.Build(context));
         root.Subcommands.Add(TopicsCommand.Build(context));
         root.Subcommands.Add(ProfilesCommand.Build(context));
         root.Subcommands.Add(ProfileCommand.Build(context));

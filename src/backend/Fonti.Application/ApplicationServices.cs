@@ -1,6 +1,7 @@
 using Fonti.Application.Adapters;
 using Fonti.Application.Discovery;
 using Fonti.Application.Events;
+using Fonti.Application.Imports;
 using Fonti.Application.Profiles;
 using Fonti.Application.Runs;
 using Fonti.Application.Settings;
@@ -31,6 +32,8 @@ public static class ApplicationServices
         services.TryAddScoped<ScheduleSourceHandler>();
         services.TryAddScoped<SetSettingHandler>();
         services.TryAddScoped<ListProfilesHandler>();
+        services.TryAddScoped<AddTargetHandler>();
+        services.TryAddScoped<ImportEventsHandler>();
         return services;
     }
 }

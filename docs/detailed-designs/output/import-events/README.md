@@ -9,11 +9,14 @@ Besides uploading a file to Oggio, the owner can import Fonti's files into a dat
 
 ## Description
 
-- **`ImportCommand`** — `fonti import <file-or-folder> --target <name>` in `Fonti.Cli`.
-- **`ImportEventsHandler`** — in `Fonti.Application`. Validates the whole file against the Oggio schema before writing; prints the first 10 problems with their JSON paths and writes nothing when the file is invalid (L2-021).
-- **`IImportTarget`** — port with `SqliteTarget`, `PostgresTarget` and `SqlServerTarget` in `Fonti.Infrastructure`. Each creates a `fonti_events` table keyed by `externalId` with a column per Oggio field.
-- **`ImportTransaction`** — wraps one file in one database transaction so that a failure leaves nothing from that file (L2-021).
-- **`TargetSettings`** — name, kind, and either a SQLite path or the name of the environment variable that holds the connection string (L2-022).
+- **`TargetCommand`** — `fonti target add <name> --kind sqlite --path <file>`, or `--kind postgres|sqlserver --connection-env <VARIABLE>`, in `Fonti.Cli`. `AddTargetHandler` keeps the target in `FontiSettings.Targets` in `config.json`: its name, kind, and either the full path of the SQLite file or the name of the variable that holds the connection string. The string itself is never stored (L2-022, L2-031).
+- **`ImportCommand`** — `fonti import <file-or-folder> --target <name>` in `Fonti.Cli`. It prints inserted, updated and unchanged for each file and in all.
+- **`ImportEventsHandler`** — in `Fonti.Application`. It reads every file before it writes anything:
+  - A folder means every `.json` file in it and its folders, in the time order of their names (L2-022).
+  - **`IEventFileReader`** (`EventFileReader` in `Fonti.Infrastructure`) checks each file against Oggio's schema, embedded from `docs/schema/oggio-events.schema.json`, and against what the schema cannot say: each event has the `externalId` it is matched by, ends after it starts, and has its ages in order. If any file has problems, nothing is written, the first 10 are printed with their files and JSON paths, and the exit code is 2 (L2-021).
+  - A server target's connection string is read from its variable, or from .NET user secrets, at the moment of the import, and masked in logs from then on.
+  - Each file is then written in one transaction: an event whose `externalId` is new is inserted, one whose fields changed is updated, and the rest are left unchanged. A failure rolls back that file, and says that files before it stay imported (L2-021).
+- **`IImportTargets`** — `DatabaseTargets` in `Fonti.Infrastructure` opens the target with `Microsoft.Data.Sqlite`, `Npgsql` or `Microsoft.Data.SqlClient` and begins a transaction. On first use it creates `fonti_events`, keyed by `externalId`, with a column for each field of Oggio's format in Oggio's order. Times are kept as written, with their offsets. Every value is a parameter (L2-030).
 
 ## Requirements
 
