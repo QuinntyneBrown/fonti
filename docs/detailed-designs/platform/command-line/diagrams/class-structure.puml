@@ -47,6 +47,16 @@ class DataFolder {
 class CatalogMigrator {
   +MigrateAsync(): Task
 }
+interface ICatalogDatabase {
+  +string Location
+  +IReadOnlyList<string> KnownMigrations
+  +OpenAsync(): Task<IReadOnlyList<string>>
+  +BackUpAsync(): Task
+  +MigrateAsync(): Task
+  +Restore(): void
+  +CloseAsync(): Task
+}
+class SqliteCatalogDatabase
 class CliContext {
   +PrepareAsync(): Task
   +Write(json: bool, value: object, text: string): void
@@ -80,6 +90,8 @@ OutputFormatter ..> CommandResult
 FontiCli ..> CliContext : prepares
 CliContext ..> DataFolder : creates
 CliContext ..> CatalogMigrator : runs first
+CatalogMigrator ..> ICatalogDatabase
+SqliteCatalogDatabase ..|> ICatalogDatabase
 SettingsFile ..|> ISettingsStore
 SettingsFile ..> DataFolder
 SetSettingHandler ..> ISettingsStore

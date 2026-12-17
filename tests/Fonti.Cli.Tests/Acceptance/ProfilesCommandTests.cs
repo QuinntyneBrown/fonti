@@ -5,8 +5,6 @@
 
 using System.Text.Json;
 using Fonti.Domain.Sources;
-using Fonti.Infrastructure.Catalog;
-using Microsoft.EntityFrameworkCore;
 
 namespace Fonti.Cli.Tests.Acceptance;
 
@@ -32,7 +30,7 @@ public class ProfilesCommandTests
     {
         using var home = new TemporaryHome();
         CliRunner.Run(home, "profiles");
-        using (var catalog = new CatalogContext(new DbContextOptionsBuilder<CatalogContext>().UseSqlite($"Data Source={home.Catalog}").Options))
+        using (var catalog = home.Catalog.CreateDbContext())
         {
             var profile = new Topic(First, "Pregnancy and the early years in the GTA");
             var other = new Topic("book-clubs", "Book clubs");

@@ -3,6 +3,7 @@
 // Description: every discovery, job and import leaves a run record, whether it succeeds, fails or
 // is stopped, with its requests counted and secrets masked.
 
+using System.Text.Json;
 using Fonti.Application;
 using Fonti.Application.Runs;
 using Fonti.Application.Secrets;
@@ -10,14 +11,15 @@ using Fonti.Domain.Runs;
 using Fonti.Infrastructure.Catalog;
 using Fonti.Infrastructure.Http;
 using Fonti.Infrastructure.Tests.Fakes;
+using Fonti.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Fonti.Infrastructure.Tests.Acceptance;
 
-public sealed class RunRecordTests : IDisposable
+public sealed class RunRecordTests
 {
     private readonly FakeClock clock = new();
-    private readonly MemoryCatalog catalog = new();
+    private readonly FakeCatalog catalog = new();
     private readonly SecretMasker masker = new();
     private readonly CatalogRunStore store;
     private readonly RunRecorder recorder;
@@ -27,8 +29,6 @@ public sealed class RunRecordTests : IDisposable
         store = new CatalogRunStore(catalog);
         recorder = new RunRecorder(store, masker, clock, NullLogger<RunRecorder>.Instance);
     }
-
-    public void Dispose() => catalog.Dispose();
 
     [Theory]
     [InlineData(RunKind.Job, "src_0001", "gta-pregnancy-early-years")]
@@ -76,7 +76,7 @@ public sealed class RunRecordTests : IDisposable
         Assert.Equal((RunResult.Failed, "GET https://a.example/?key=*** failed", 2), (run.Result, run.Error, run.Requests));
         Assert.NotNull(run.EndedAt);
         Assert.Equal(RunResult.Failed, returned.Result);
-        Assert.DoesNotContain("not-a-real-key", catalog.Dump("Runs"));
+        Assert.DoesNotContain("not-a-real-key", JsonSerializer.Serialize(run));
     }
 
     [Fact]

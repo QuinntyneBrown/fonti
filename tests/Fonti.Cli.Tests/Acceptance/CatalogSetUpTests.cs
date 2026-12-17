@@ -1,23 +1,20 @@
 // Acceptance Test
 // Traces to: L2-005
-// Description: any command creates fonti.db with the current schema in the data folder, which
-// FONTI_HOME sets. The file itself is what is under test, so these tests use a temporary folder.
-
-using Microsoft.Data.Sqlite;
+// Description: any command creates the data folder that FONTI_HOME names and brings the catalog to
+// the current schema, and a catalog that cannot be opened is reported.
 
 namespace Fonti.Cli.Tests.Acceptance;
 
 public class CatalogSetUpTests
 {
     [Fact]
-    public void Any_command_creates_the_catalog_with_the_current_schema_in_the_folder_FONTI_HOME_names()
+    public void Any_command_brings_the_catalog_to_the_current_schema()
     {
         using var home = new TemporaryHome();
 
         CliRunner.Run(home, "topics");
 
-        Assert.True(File.Exists(home.Catalog), "fonti.db was not created in FONTI_HOME");
-        Assert.Contains("Sources", Tables(home.Catalog));
+        Assert.Equal(home.Catalog.Database.KnownMigrations, home.Catalog.Database.Applied);
     }
 
     [Fact]
@@ -44,36 +41,21 @@ public class CatalogSetUpTests
         CliRunner.Run(home, argument);
 
         Assert.False(Directory.Exists(home.Path));
+        Assert.Empty(home.Catalog.Database.Applied);
     }
 
     [Fact]
     public void A_catalog_that_cannot_be_opened_is_reported_and_exits_with_1()
     {
         using var home = new TemporaryHome();
-        Directory.CreateDirectory(home.Path);
-        File.WriteAllText(home.Catalog, "This is not a database. It is long enough to be read as a header, though.");
+        home.Catalog.Database.Damage = "file is not a database";
 
         var result = CliRunner.Run(home, "topics");
 
         Assert.Equal(1, result.ExitCode);
         Assert.StartsWith("fonti: ", result.Error);
-        Assert.Contains(home.Catalog, result.Error);
+        Assert.Contains(home.Catalog.Database.Location, result.Error);
+        Assert.Contains("file is not a database", result.Error);
         Assert.DoesNotContain("   at ", result.Error);
-    }
-
-    private static List<string> Tables(string path)
-    {
-        using var connection = new SqliteConnection($"Data Source={path};Mode=ReadOnly");
-        connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table'";
-        using var reader = command.ExecuteReader();
-        var names = new List<string>();
-        while (reader.Read())
-        {
-            names.Add(reader.GetString(0));
-        }
-
-        return names;
     }
 }

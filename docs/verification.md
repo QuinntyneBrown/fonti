@@ -32,6 +32,25 @@ There is no web server, no port and no backend. [`e2e/fixtures/app.ts`](../src/f
 - Wait with `expect(locator)`. `waitForTimeout` fails lint, and so do `test.only`, `test.skip` and `test.fixme`.
 - Tests run in parallel and are never retried. Each must pass alone and in any order. One that passes only sometimes is a bug.
 
+## Backend tests
+
+No test runs a database engine, not even SQLite in memory. No test uses the network, or waits for real time to pass. [`tests/BannedSymbols.txt`](../tests/BannedSymbols.txt) makes breaking these rules a build error. Do not suppress it: use one of these instead.
+
+| The code under test uses | In the test, use |
+|---|---|
+| `IDbContextFactory<CatalogContext>` with LINQ | `new FakeCatalog()`, from `tests/Fonti.Testing`. One instance stands for one `fonti.db` across several runs |
+| SQL of its own, such as `ExecuteSqlAsync` or `ExecuteUpdateAsync` | Nothing: the fake cannot run it. Put it behind a port, as `IRobotsStore` is, keep the class free of decisions, and fake the port |
+| Migrations | `FakeCatalogDatabase` |
+| A `fonti` command | `CliRunner.Run(home, ...)`. `home.Catalog` is the fake, for seeding and checking |
+| The web | A fake `HttpMessageHandler`, such as `FakeWeb` |
+| The time, or a pause | `FakeClock` |
+
+- Test behaviour through a command, a handler or a port. Do not test a private helper on its own: cover it through what uses it.
+- Files are allowed, in a temporary folder of the test's own.
+- Test projects need only their project reference. `tests/Directory.Build.props` gives them xUnit and the analyzer.
+
+Fakes have a limit: no test proves that SQLite accepts a migration or a store's own SQL. EF Core checks that the migrations match the model, without a database. After adding a migration or SQL, run the command once by hand with `FONTI_HOME` set to an empty folder.
+
 ## Git workflow
 
 1. Work in your own worktree, so that agents never share a checkout:

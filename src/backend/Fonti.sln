@@ -37,6 +37,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Infrastructure.Tests"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Worker.Tests", "..\..\tests\Fonti.Worker.Tests\Fonti.Worker.Tests.csproj", "{1CB06165-5937-48E4-8CFE-3A81373FE5C3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Testing", "..\..\tests\Fonti.Testing\Fonti.Testing.csproj", "{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -239,6 +241,18 @@ Global
 		{1CB06165-5937-48E4-8CFE-3A81373FE5C3}.Release|x64.Build.0 = Release|Any CPU
 		{1CB06165-5937-48E4-8CFE-3A81373FE5C3}.Release|x86.ActiveCfg = Release|Any CPU
 		{1CB06165-5937-48E4-8CFE-3A81373FE5C3}.Release|x86.Build.0 = Release|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Debug|x64.Build.0 = Debug|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Debug|x86.Build.0 = Debug|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Release|x64.ActiveCfg = Release|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Release|x64.Build.0 = Release|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Release|x86.ActiveCfg = Release|Any CPU
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -252,5 +266,6 @@ Global
 		{7A4E5ED9-4A81-49DF-A4F5-560A165D4C4C} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{552D919A-9BB7-4CD7-81A6-6C2259C09119} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{1CB06165-5937-48E4-8CFE-3A81373FE5C3} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

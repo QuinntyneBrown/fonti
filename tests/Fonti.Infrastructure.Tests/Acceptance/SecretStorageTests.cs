@@ -5,36 +5,27 @@
 
 using Fonti.Domain.Secrets;
 using Fonti.Domain.Sources;
-using Fonti.Infrastructure.Catalog;
-using Microsoft.Data.Sqlite;
+using Fonti.Testing;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fonti.Infrastructure.Tests.Acceptance;
 
-public sealed class SecretStorageTests : IDisposable
+public class SecretStorageTests
 {
-    private readonly SqliteConnection connection = new("Data Source=:memory:");
-
-    public SecretStorageTests() => connection.Open();
-
-    public void Dispose() => connection.Dispose();
-
     [Fact]
     public async Task A_source_keeps_the_name_of_its_key_and_the_name_survives_a_reload()
     {
-        var options = new DbContextOptionsBuilder<CatalogContext>().UseSqlite(connection).Options;
-        await using (var catalog = new CatalogContext(options))
+        var fake = new FakeCatalog();
+        await using (var catalog = fake.CreateDbContext())
         {
-            await new CatalogMigrator(catalog).MigrateAsync(CancellationToken.None);
             var source = new Source("src_0001", "Toronto Open Data", new Uri("https://opendata.example/api"));
             source.UseApiKey(new SecretRef("OPEN_DATA_KEY"));
             catalog.Sources.Add(source);
             await catalog.SaveChangesAsync();
         }
 
-        await using var reopened = new CatalogContext(options);
+        await using var reopened = fake.CreateDbContext();
         Assert.Equal("OPEN_DATA_KEY", (await reopened.Sources.SingleAsync()).ApiKey?.Name);
-        Assert.Equal("OPEN_DATA_KEY", Stored("SELECT ApiKeyEnv FROM Sources"));
     }
 
     [Theory]
@@ -50,12 +41,5 @@ public sealed class SecretStorageTests : IDisposable
         {
             Assert.DoesNotContain(value, failure.Message);
         }
-    }
-
-    private object? Stored(string sql)
-    {
-        using var command = connection.CreateCommand();
-        command.CommandText = sql;
-        return command.ExecuteScalar();
     }
 }

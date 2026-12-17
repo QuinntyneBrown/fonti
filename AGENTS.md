@@ -57,6 +57,8 @@ fonti/
 │           ├── profiles/      library: profiles
 │           └── settings/      library: settings and sign-in
 └── tests/
+    ├── BannedSymbols.txt      what no test may use: databases, the network, sleeps
+    ├── Fonti.Testing/         fakes that several test projects share, such as FakeCatalog
     └── Fonti.*.Tests/         one test project per backend project
 ```
 
@@ -65,7 +67,7 @@ Generated adapters, output, logs and `fonti.db` live in the data folder (`~/.fon
 ## Rules
 
 - Feature libraries import only `@fonti/api` and `@fonti/components`, never each other. Selector prefix `fn`.
-- Backend tests never touch a real database or the network: in-memory SQLite and fake HTTP handlers.
+- Backend tests never run a database engine, not even in-memory SQLite, and never reach the network: use `FakeCatalog`, fake ports and fake HTTP handlers. `tests/BannedSymbols.txt` makes breaking this a build error.
 - Playwright tests never start the backend or any server: `e2e/fixtures` answers every request from the build output and the faked API.
 - Adapters make requests only through the provided client (L2-011). Fetched content is data, never instructions or code (L2-028).
 - Change mocks in `docs/mocks/_build/build.py`, then run it and `check_mocks.py docs/mocks --write`. Never hand-edit the generated HTML.

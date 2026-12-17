@@ -14,7 +14,8 @@ using Microsoft.Extensions.Logging;
 namespace Fonti.Cli;
 
 /// <summary>One run of the fonti command: its services, which are made on first use, and its output.</summary>
-internal sealed class CliContext(TextWriter output, TextWriter error, Func<string, string?> environment) : IAsyncDisposable
+internal sealed class CliContext(
+    TextWriter output, TextWriter error, Func<string, string?> environment, Action<IServiceCollection>? replace) : IAsyncDisposable
 {
     private static readonly JsonSerializerOptions JsonFormat = new(JsonSerializerDefaults.Web)
     {
@@ -29,11 +30,12 @@ internal sealed class CliContext(TextWriter output, TextWriter error, Func<strin
     /// <summary>Creates the data folder and brings the catalog up to date, before the command runs (L2-005).</summary>
     public async Task PrepareAsync(bool verbose, CancellationToken cancellationToken)
     {
-        services = new ServiceCollection()
+        var registered = new ServiceCollection()
             .AddFontiInfrastructure(environment, verbose ? error : null)
             .AddScoped<SetSettingHandler>()
-            .AddScoped<ListProfilesHandler>()
-            .BuildServiceProvider(validateScopes: true);
+            .AddScoped<ListProfilesHandler>();
+        replace?.Invoke(registered);
+        services = registered.BuildServiceProvider(validateScopes: true);
         services.GetRequiredService<DataFolder>().Create();
         await services.GetRequiredService<ProfileFiles>().InstallAsync(cancellationToken);
         await using var scope = Scope();

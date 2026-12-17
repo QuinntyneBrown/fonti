@@ -1,6 +1,4 @@
 using System.Data.Common;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 
 namespace Fonti.Infrastructure.Catalog;
 
@@ -8,33 +6,31 @@ namespace Fonti.Infrastructure.Catalog;
 /// Brings the catalog to the current schema before anything else runs. SQLite commits each
 /// migration on its own, so the catalog is copied first and put back if any of them fails (L2-005).
 /// </summary>
-public sealed class CatalogMigrator(DbContext catalog)
+public sealed class CatalogMigrator(ICatalogDatabase database)
 {
     public async Task MigrateAsync(CancellationToken cancellationToken)
     {
-        var connection = (SqliteConnection)catalog.Database.GetDbConnection();
         try
         {
-            await catalog.Database.OpenConnectionAsync(cancellationToken);
-            await MigrateAsync(connection, cancellationToken);
+            var applied = await database.OpenAsync(cancellationToken);
+            await MigrateAsync(applied, cancellationToken);
         }
-        catch (SqliteException failure)
+        catch (DbException failure)
         {
-            throw new CatalogException($"The catalog {connection.DataSource} could not be opened: {failure.Message}", failure);
+            throw new CatalogException($"The catalog {database.Location} could not be opened: {failure.Message}", failure);
         }
         finally
         {
-            await catalog.Database.CloseConnectionAsync();
+            await database.CloseAsync();
         }
     }
 
-    private async Task MigrateAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    private async Task MigrateAsync(IReadOnlyList<string> applied, CancellationToken cancellationToken)
     {
-        var known = catalog.Database.GetMigrations().ToList();
-        var applied = (await catalog.Database.GetAppliedMigrationsAsync(cancellationToken)).ToList();
+        var known = database.KnownMigrations;
         if (applied.Except(known).Any())
         {
-            throw new CatalogException($"The catalog {connection.DataSource} was made by a newer version of Fonti. Update Fonti to open it.");
+            throw new CatalogException($"The catalog {database.Location} was made by a newer version of Fonti. Update Fonti to open it.");
         }
 
         if (applied.Count == known.Count)
@@ -42,23 +38,21 @@ public sealed class CatalogMigrator(DbContext catalog)
             return;
         }
 
-        await using var copy = new SqliteConnection("Data Source=:memory:");
-        await copy.OpenAsync(cancellationToken);
-        connection.BackupDatabase(copy);
+        await database.BackUpAsync(cancellationToken);
         try
         {
-            await catalog.Database.MigrateAsync(cancellationToken);
+            await database.MigrateAsync(cancellationToken);
         }
         catch (Exception failure) when (failure is DbException or InvalidOperationException or OperationCanceledException)
         {
-            copy.BackupDatabase(connection);
+            database.Restore();
             if (failure is OperationCanceledException)
             {
                 throw;
             }
 
             throw new CatalogException(
-                $"The catalog {connection.DataSource} could not be updated and was left unchanged: {failure.Message}", failure);
+                $"The catalog {database.Location} could not be updated and was left unchanged: {failure.Message}", failure);
         }
     }
 }

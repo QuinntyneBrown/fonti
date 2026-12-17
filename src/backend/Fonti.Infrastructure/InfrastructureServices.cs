@@ -43,7 +43,8 @@ public static class InfrastructureServices
         services.AddSingleton<ISettingsStore, SettingsFile>();
         services.AddDbContextFactory<CatalogContext>((provider, options) => options.UseSqlite(
             new SqliteConnectionStringBuilder { DataSource = provider.GetRequiredService<DataFolder>().Catalog }.ToString()));
-        services.AddScoped(provider => new CatalogMigrator(provider.GetRequiredService<CatalogContext>()));
+        services.AddScoped<ICatalogDatabase, SqliteCatalogDatabase>();
+        services.AddScoped<CatalogMigrator>();
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPause, Pause>();

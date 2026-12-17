@@ -4,11 +4,8 @@
 // Crawl-delay, treats one it cannot read as disallowing everything, and keeps it for 24 hours.
 
 using Fonti.Application.Fetching;
-using Fonti.Infrastructure.Catalog;
 using Fonti.Infrastructure.Http;
 using Fonti.Infrastructure.Tests.Fakes;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 
 namespace Fonti.Infrastructure.Tests.Acceptance;
 
@@ -85,29 +82,21 @@ public class RobotsTests
     [Fact]
     public async Task Robots_is_kept_for_24_hours_across_runs()
     {
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        connection.Open();
-        var contexts = new Contexts(new DbContextOptionsBuilder<CatalogContext>().UseSqlite(connection).Options);
-        await new CatalogMigrator(contexts.CreateDbContext()).MigrateAsync(default);
+        var catalog = new MemoryRobotsStore();
         web.Answers(Robots, () => FakeWeb.Page("User-agent: *\nAllow: /", "text/plain"));
 
-        await Fetch(web.Client(new CatalogRobotsStore(contexts)));
+        await Fetch(web.Client(catalog));
         clock.Advance(TimeSpan.FromHours(23));
-        await Fetch(web.Client(new CatalogRobotsStore(contexts)));
+        await Fetch(web.Client(catalog));
         Assert.Single(web.Visits, v => v.Url == Robots);
 
         clock.Advance(TimeSpan.FromHours(2));
-        await Fetch(web.Client(new CatalogRobotsStore(contexts)));
+        await Fetch(web.Client(catalog));
         Assert.Equal(2, web.Visits.Count(v => v.Url == Robots));
     }
 
     private static async Task Fetch(PoliteHttpClient client)
     {
         await using var result = await client.FetchAsync(new FetchRequest(new Uri(Feed)), default);
-    }
-
-    private sealed class Contexts(DbContextOptions<CatalogContext> options) : IDbContextFactory<CatalogContext>
-    {
-        public CatalogContext CreateDbContext() => new(options);
     }
 }
