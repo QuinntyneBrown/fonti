@@ -51,6 +51,7 @@ No test runs a database engine, not even SQLite in memory. No test uses the netw
 
 - Test behaviour through a command, a handler or a port. Do not test a private helper on its own: cover it through what uses it.
 - Files are allowed, in a temporary folder of the test's own.
+- Tests pass on Windows, macOS and Linux. CI runs Linux only, so `verify` on your own computer is the check for the others. Compare JSON by parsing it, never as text: line endings and indenting differ.
 - Test projects need only their project reference. `tests/Directory.Build.props` gives them xUnit and the analyzer.
 
 Fakes have a limit: no test proves that SQLite accepts a migration or a store's own SQL. EF Core checks that the migrations match the model, without a database. After adding a migration or SQL, run the command once by hand with `FONTI_HOME` set to an empty folder.

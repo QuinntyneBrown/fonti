@@ -51,8 +51,8 @@ public sealed class MappingCommandTests : IDisposable
 
         Assert.Equal(0, mapped.ExitCode);
         Assert.Equal(
-            """{"items":"events","key":"id","title":"name"}""",
-            Source().GetProperty("mapping").GetRawText().Replace(" ", string.Empty).Replace("\n", string.Empty));
+            new Dictionary<string, string> { ["items"] = "events", ["key"] = "id", ["title"] = "name" },
+            Source().GetProperty("mapping").Deserialize<Dictionary<string, string>>());
         Assert.Contains("items=events", CliRunner.Run(home, "source", "src_0001").Output);
         Assert.Contains("Baby time", CliRunner.Run(home, "adapter", "record", "src_0001").Output);
         Assert.Equal(0, CliRunner.Run(home, "adapter", "test", "src_0001").ExitCode);
