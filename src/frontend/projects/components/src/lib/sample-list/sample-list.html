@@ -1,0 +1,10 @@
+<ul class="sample-list">
+  @for (item of items(); track $index) {
+    <li class="sample-list__item">
+      {{ item.title }}
+      @if (item.detail) {
+        <small>{{ item.detail }}</small>
+      }
+    </li>
+  }
+</ul>

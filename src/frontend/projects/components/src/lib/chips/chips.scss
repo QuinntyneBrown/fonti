@@ -1,0 +1,8 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+.chips-inline__item {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}

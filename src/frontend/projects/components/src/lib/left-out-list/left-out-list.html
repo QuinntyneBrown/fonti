@@ -1,0 +1,8 @@
+<ul class="left-out">
+  @for (item of items(); track $index) {
+    <li>
+      <span class="left-out__reason">{{ item.reason }}</span>
+      <b>{{ item.count }}</b>
+    </li>
+  }
+</ul>

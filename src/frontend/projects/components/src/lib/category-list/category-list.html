@@ -1,0 +1,8 @@
+<ol class="cat-list">
+  @for (item of items(); track $index) {
+    <li class="cat-list__item">
+      <b>{{ item.name }}</b>
+      <small>{{ item.description }}</small>
+    </li>
+  }
+</ol>

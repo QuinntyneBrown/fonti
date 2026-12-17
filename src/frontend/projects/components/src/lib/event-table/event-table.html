@@ -1,0 +1,43 @@
+<div class="event-table box">
+  <table class="ev-table">
+    <caption class="sr-only">First events in the file</caption>
+    <thead>
+      <tr>
+        <th scope="col">title</th>
+        <th scope="col">start · end</th>
+        <th scope="col">venue · area</th>
+        <th scope="col">category</th>
+        <th scope="col">price</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (event of preview(); track $index) {
+        <tr>
+          <td data-label="Title">
+            <b>{{ event.title }}</b>
+          </td>
+          <td data-label="When">
+            {{ event.start }}
+            @if (event.end) {
+              – {{ event.end }}
+            } @else {
+              <small>No end time stated</small>
+            }
+          </td>
+          <td data-label="Venue">
+            {{ event.venue ?? 'Not stated' }}
+            <small>{{ event.area }}</small>
+          </td>
+          <td data-label="Category">{{ event.category ?? 'Not stated' }}</td>
+          <td data-label="Price">
+            @if (event.price == null) {
+              <span class="event-table__missing missing">Not stated</span>
+            } @else {
+              {{ event.price }}
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
