@@ -1,0 +1,13 @@
+<ul class="steps-live" aria-live="polite">
+  @for (step of steps(); track $index) {
+    <li
+      class="steps-live__step"
+      [attr.data-step]="step.state"
+      [attr.aria-current]="step.state === 'now' ? 'step' : null"
+    >
+      <fn-icon size="sm" [name]="states[step.state].icon" />
+      <span class="sr-only">{{ states[step.state].text }}</span>
+      {{ step.label }}
+    </li>
+  }
+</ul>

@@ -1,0 +1,26 @@
+<article class="camp">
+  <div class="camp__heading cluster cluster--between">
+    <h2>
+      @if (href()) {
+        <a [href]="href()">{{ heading() }}</a>
+      } @else {
+        {{ heading() }}
+      }
+    </h2>
+    <fn-source-status [tone]="state() === 'running' || state() === 'complete' ? 'good' : 'quiet'">
+      {{ states[state()] }}
+    </fn-source-status>
+  </div>
+  <p>{{ window() }}</p>
+  <div class="camp__progress camp-progress">
+    <p>
+      <span>Plan steps</span>
+      <b>{{ completed() | number }} of {{ total() | number }}</b>
+    </p>
+    <fn-progress-bar label="Plan steps done" [value]="percent()" />
+  </div>
+  @if (summary()) {
+    <p>{{ summary() }}</p>
+  }
+  <ng-content />
+</article>

@@ -1,0 +1,8 @@
+<ol class="run-log" aria-label="Log lines">
+  @for (line of lines(); track $index) {
+    <li class="run-log__line" [attr.data-level]="line.level">
+      <time>{{ line.time }}</time>
+      {{ line.message }}
+    </li>
+  }
+</ol>

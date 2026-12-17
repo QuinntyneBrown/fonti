@@ -1,0 +1,61 @@
+<div class="coverage" role="region" tabindex="0" aria-label="Coverage by category and municipality">
+  <table>
+    <caption class="sr-only">
+      Sources and events found for each category in each municipality
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Category</th>
+        @for (m of municipalities(); track $index) {
+          <th scope="col">{{ m }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track $index) {
+        <tr>
+          <th scope="row">{{ row.category }}</th>
+          @for (m of municipalities(); track $index) {
+            @if (row.cells[$index]; as cell) {
+              <td [attr.data-cov]="cell.state">
+                {{ cell.sources | number }}
+                <span class="sr-only">sources</span>
+                @if (cell.state === 'now') {
+                  <span>Searching now</span>
+                  <span class="sr-only">{{ cell.events }} events</span>
+                } @else {
+                  <span>
+                    {{ cell.events | number }} {{ cell.events === 1 ? 'event' : 'events' }}
+                  </span>
+                  <span class="sr-only">
+                    {{ cell.state === 'low' ? 'Low coverage' : 'Sources found' }}
+                  </span>
+                }
+              </td>
+            } @else {
+              <td data-cov="none">
+                —
+                <span>Not yet</span>
+              </td>
+            }
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<p class="coverage__legend legend-row">
+  <span>
+    <i class="coverage__key coverage__key--ok"></i>
+    Sources found
+  </span>
+  <span>
+    <i class="coverage__key coverage__key--low"></i>
+    Searched, little or nothing found
+  </span>
+  <span>
+    <i class="coverage__key coverage__key--now"></i>
+    Searching now
+  </span>
+  <span>— Not searched yet</span>
+</p>

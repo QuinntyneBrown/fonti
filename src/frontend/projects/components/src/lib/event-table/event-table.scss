@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+.event-table {
+  padding: 0;
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+}
