@@ -1,5 +1,5 @@
 import { Component, input, model } from '@angular/core';
-import { SkipLink } from '../skip-link/skip-link';
+import { SkipLinkDirective } from '../skip-link/skip-link.directive';
 import { FontiLogo } from '../fonti-logo/fonti-logo';
 import { SidebarNavigation } from '../sidebar-navigation/sidebar-navigation';
 import { StatusFlag } from '../status-flag/status-flag';
@@ -11,7 +11,7 @@ import type { Section } from '../sidebar-navigation/sidebar-navigation';
 @Component({
   selector: 'fn-app-shell',
   imports: [
-    SkipLink,
+    SkipLinkDirective,
     FontiLogo,
     SidebarNavigation,
     StatusFlag,

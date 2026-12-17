@@ -7,12 +7,12 @@ import {
   afterRenderEffect,
   booleanAttribute,
 } from '@angular/core';
-import { Button } from '../button/button';
+import { ButtonDirective } from '../button/button.directive';
 import { Icon } from '../icon/icon';
 let nextId = 0;
 @Component({
   selector: 'fn-dialog',
-  imports: [Button, Icon],
+  imports: [ButtonDirective, Icon],
 
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',

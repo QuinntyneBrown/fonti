@@ -7,13 +7,16 @@ function key(node: Element, key: string) {
 }
 @Component({
   imports: [Tabs, Tab, Tooltip],
-  template: ` <fn-tabs label="Jobs"
-      ><fn-tab label="All">All jobs</fn-tab><fn-tab disabled label="Queued">Queue</fn-tab
-      ><fn-tab label="Done">Finished</fn-tab></fn-tabs
-    >
-    <fn-tooltip tipId="tip" text="Run again"
-      ><button aria-describedby="tip">Retry</button></fn-tooltip
-    >`,
+  template: `
+    <fn-tabs label="Jobs">
+      <fn-tab label="All">All jobs</fn-tab>
+      <fn-tab disabled label="Queued">Queue</fn-tab>
+      <fn-tab label="Done">Finished</fn-tab>
+    </fn-tabs>
+    <fn-tooltip tipId="tip" text="Run again">
+      <button aria-describedby="tip">Retry</button>
+    </fn-tooltip>
+  `,
 })
 class Example {}
 it('moves focus and selection together, skips disabled tabs and wraps', async () => {

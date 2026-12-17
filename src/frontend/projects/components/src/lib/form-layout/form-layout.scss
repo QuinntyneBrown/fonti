@@ -1,0 +1,7 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+.form-layout__actions:empty {
+  display: none;
+}

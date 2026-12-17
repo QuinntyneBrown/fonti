@@ -1,12 +1,14 @@
-import { Directive, input, booleanAttribute } from '@angular/core';
+import { Component, input, booleanAttribute } from '@angular/core';
+import { LinkDirective } from './link.directive';
+import { Icon } from '../icon/icon';
 
-@Directive({
-  selector: 'a[fnLink]',
-  host: {
-    '[attr.rel]': "external()?'noopener noreferrer':null",
-    '[attr.target]': "external()?'_blank':null",
-  },
+@Component({
+  selector: 'fn-link',
+  imports: [LinkDirective, Icon],
+  templateUrl: './link.html',
+  styleUrl: './link.scss',
 })
 export class Link {
+  readonly href = input.required<string>();
   readonly external = input(false, { transform: booleanAttribute });
 }

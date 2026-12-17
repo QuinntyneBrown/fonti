@@ -1,0 +1,15 @@
+<fn-form-field [controlId]="controlId()" [label]="label()" [help]="help()" [error]="error()">
+  <input
+    fnTextField
+    #control
+    [type]="type()"
+    [scale]="scale()"
+    [placeholder]="placeholder()"
+    [readOnly]="readOnly()"
+    [name]="controlId()"
+    [required]="required()"
+    [disabled]="disabled()"
+    [value]="value()"
+    (input)="value.set(control.value)"
+  />
+</fn-form-field>

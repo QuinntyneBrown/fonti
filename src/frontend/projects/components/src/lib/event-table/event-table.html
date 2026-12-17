@@ -30,7 +30,7 @@
           </td>
           <td data-label="Category">{{ event.category ?? 'Not stated' }}</td>
           <td data-label="Price">
-            @if (event.price == null) {
+            @if (event.price === null || event.price === undefined) {
               <span class="event-table__missing missing">Not stated</span>
             } @else {
               {{ event.price }}

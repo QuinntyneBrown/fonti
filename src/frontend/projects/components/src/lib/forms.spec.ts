@@ -3,49 +3,51 @@ import { Component, signal } from '@angular/core';
 import { render } from '../testing';
 import {
   FormField,
-  TextField,
-  Textarea,
-  Select,
+  TextFieldDirective,
+  TextareaDirective,
+  SelectDirective,
   Checkbox,
   RadioGroup,
   Switch,
   SettingsForm,
-  FormLayout,
+  FormLayoutDirective,
 } from '../public-api';
 
 @Component({
   imports: [
     FormField,
-    TextField,
-    Textarea,
-    Select,
+    TextFieldDirective,
+    TextareaDirective,
+    SelectDirective,
     Checkbox,
     RadioGroup,
     Switch,
     SettingsForm,
-    FormLayout,
+    FormLayoutDirective,
   ],
-  template: ` <fn-settings-form [busy]="busy()" saved="Saved" (saveRequested)="saves = saves + 1">
+  template: `
+    <fn-settings-form [busy]="busy()" saved="Saved" (saveRequested)="saves = saves + 1">
       <fieldset>
         <legend>Contact</legend>
-        <fn-form-field controlId="contact" label="Contact" help="Email" [error]="error()"
-          ><input fnTextField name="email"
-        /></fn-form-field>
+        <fn-form-field controlId="contact" label="Contact" help="Email" [error]="error()">
+          <input fnTextField name="email" />
+        </fn-form-field>
         <fn-form-field controlId="note" label="Note">
           <textarea fnTextarea></textarea>
         </fn-form-field>
-        <fn-form-field controlId="model" label="Model"
-          ><select fnSelect>
+        <fn-form-field controlId="model" label="Model">
+          <select fnSelect>
             <option>A</option>
-          </select></fn-form-field
-        >
-      </fieldset></fn-settings-form
-    >
+          </select>
+        </fn-form-field>
+      </fieldset>
+    </fn-settings-form>
     <form fnFormLayout>
       <fn-checkbox [(checked)]="yes">Enabled</fn-checkbox>
       <fn-switch [(checked)]="yes">Active</fn-switch>
       <fn-radio-group legend="Verdict" name="terms" [options]="options" [(value)]="choice" />
-    </form>`,
+    </form>
+  `,
 })
 class Example {
   busy = signal(false);
@@ -96,4 +98,47 @@ it('supports native radio and checkbox selection and two-way switch updates', as
   expect(instance.yes()).toBe(false);
   expect(instance.choice()).toBe('deny');
   expect(root.querySelectorAll('input[type=radio]:checked')).toHaveLength(1);
+});
+
+import * as ui from '../public-api';
+@Component({
+  imports: [ui.TextField, ui.Textarea, ui.Select, ui.FormLayout],
+  template: `
+    <fn-form-layout (submitted)="submitted = true">
+      <fn-text-field label="Contact" controlId="url" [(value)]="text" help="A URL" required />
+      <fn-textarea label="Reason" controlId="reason" [(value)]="text" error="Too short" />
+      <fn-select label="State" controlId="state" [options]="options" [(value)]="choice" />
+      <button actions type="submit">Save</button>
+    </fn-form-layout>
+  `,
+})
+class FieldExample {
+  text = signal('');
+  choice = signal('a');
+  submitted = false;
+  options = [
+    { label: 'All', value: 'a' },
+    { label: 'Failed', value: 'f' },
+  ];
+}
+it('offers labelled standalone fields and emits changes through the form layout', async () => {
+  const { root, instance, fixture } = await render(FieldExample);
+  const contact = root.querySelector<HTMLInputElement>('#url')!;
+  expect(contact.required).toBe(true);
+  contact.value = 'hello';
+  contact.dispatchEvent(new Event('input'));
+  await fixture.whenStable();
+  const reason = root.querySelector<HTMLTextAreaElement>('#reason')!;
+  expect(reason.value).toBe('hello');
+  expect(reason.getAttribute('aria-invalid')).toBe('true');
+  reason.value = 'update';
+  reason.dispatchEvent(new Event('input'));
+  const state = root.querySelector<HTMLSelectElement>('#state')!;
+  state.value = 'f';
+  state.dispatchEvent(new Event('change'));
+  await fixture.whenStable();
+  expect(instance.choice()).toBe('f');
+  expect(contact.value).toBe('update');
+  root.querySelector<HTMLButtonElement>('.form-actions button')!.click();
+  expect(instance.submitted).toBe(true);
 });
