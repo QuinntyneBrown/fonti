@@ -1,16 +1,17 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
+using Fonti.Application;
 
 namespace Fonti.Cli;
 
 /// <summary>Parses the arguments, reports invalid input with exit code 2 and runs the command (L2-037).</summary>
 public static class FontiCli
 {
-    public static int Run(string[] args, TextWriter output, TextWriter error)
+    public static async Task<int> RunAsync(
+        string[] args, TextWriter output, TextWriter error, Func<string, string?> environment, CancellationToken cancellationToken = default)
     {
-        var root = CommandTree.Build();
-        var result = root.Parse(args);
-        var configuration = new InvocationConfiguration { Output = output, Error = error };
+        await using var context = new CliContext(output, environment);
+        var result = CommandTree.Build(context).Parse(args);
 
         if (result.Errors.Count > 0 && !AsksForHelp(result))
         {
@@ -18,7 +19,28 @@ public static class FontiCli
             return ExitCodes.InvalidInput;
         }
 
-        return result.Invoke(configuration);
+        try
+        {
+            // Help and --version have actions of their own, and need no catalog.
+            if (ReferenceEquals(result.Action, result.CommandResult.Command.Action))
+            {
+                await context.PrepareAsync(cancellationToken);
+            }
+
+            return await result.InvokeAsync(
+                new InvocationConfiguration { Output = output, Error = error, EnableDefaultExceptionHandler = false },
+                cancellationToken);
+        }
+        catch (InvalidInputException problem)
+        {
+            error.WriteLine($"fonti: {problem.Message}");
+            return ExitCodes.InvalidInput;
+        }
+        catch (Exception problem) when (problem is FontiException or IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine($"fonti: {problem.Message}");
+            return ExitCodes.Failure;
+        }
     }
 
     private static bool AsksForHelp(ParseResult result) =>

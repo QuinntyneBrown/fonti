@@ -9,7 +9,7 @@ Three cross-cutting concerns apply to every feature. Secrets never land in Fonti
 
 ## Description
 
-- **`SecretRef`** — the name of an environment variable or user-secrets entry; the only form in which the catalog refers to a secret (L2-031).
+- **`SecretRef`** — the name of an environment variable or user-secrets entry; the only form in which the catalog refers to a secret (L2-031). It accepts only capitals, digits and underscores, so a pasted key is refused, and the error never repeats the value.
 - **`SecretMasker`** — Serilog enricher and output filter that replaces every configured secret value with `***` in log lines, error messages, run records and output, including inside URLs and headers.
 - **`FixtureScrubber`** — removes `Authorization`, `Cookie`, `Set-Cookie` and API-key headers and query parameters from recorded fixtures.
 - **`RunRecorder`** — writes the run record of every discovery, job and import (L2-036).

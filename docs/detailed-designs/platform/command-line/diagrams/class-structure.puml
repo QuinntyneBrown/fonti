@@ -12,11 +12,11 @@ skinparam class {
 title Class structure — Command-line interface and catalog set-up
 
 class FontiCli <<static>> {
-  +Run(args: string[], output: TextWriter, error: TextWriter): int
+  +RunAsync(args, output, error, environment): Task<int>
 }
 class CommandTree <<static>> {
   +Option<bool> Json
-  +Build(): RootCommand
+  +Build(context: CliContext): RootCommand
 }
 class Suggestions <<static>> {
   +Closest(typed: string, candidates: IEnumerable<string>): string?
@@ -38,17 +38,51 @@ class OutputFormatter {
 class DataFolder {
   +string Root
   +string Catalog
+  +string Config
   +string Profiles
   +string Adapters
   +string Output
   +string Logs
 }
 class CatalogMigrator {
-  +MigrateAsync(): Task<Result>
+  +MigrateAsync(): Task
+}
+class CliContext {
+  +PrepareAsync(): Task
+  +Write(json: bool, value: object, text: string): void
+}
+interface ISettingsStore {
+  +LoadAsync(): Task<FontiSettings>
+  +SaveAsync(settings: FontiSettings): Task
+}
+class SettingsFile
+class FontiSettings {
+  +string? Contact
+  +double DelaySeconds
+  +int MaxRequestsPerDay
+  +string Model
+  +string ModelKeyEnv
+  +int MaxTokensPerDay
+}
+class Setting {
+  +string Key
+  +string Rule
+  +Apply(settings: FontiSettings, text: string): FontiSettings
+}
+class SetSettingHandler {
+  +HandleAsync(setting: Setting, value: string): Task
 }
 FontiCli ..> CommandTree : builds
 FontiCli ..> Suggestions : unknown command or option
 FontiCli ..> ExitCode
 CommandResult --> ExitCode
 OutputFormatter ..> CommandResult
+FontiCli ..> CliContext : prepares
+CliContext ..> DataFolder : creates
+CliContext ..> CatalogMigrator : runs first
+SettingsFile ..|> ISettingsStore
+SettingsFile ..> DataFolder
+SetSettingHandler ..> ISettingsStore
+SetSettingHandler ..> Setting
+Setting ..> FontiSettings : changes
 @enduml

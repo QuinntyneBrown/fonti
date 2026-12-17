@@ -138,9 +138,11 @@ The first command you run creates the data folder and the catalog (`fonti.db`).
 
 | Setting | How to set it | Notes |
 |---|---|---|
-| Data folder | `FONTI_HOME` environment variable | Defaults to `~/.fonti`. Holds the catalog, profiles, output, adapters and logs. |
+| Data folder | `FONTI_HOME` environment variable | Defaults to `~/.fonti`. Holds the catalog, settings, profiles, output, adapters and logs. |
 | Contact | `fonti config set contact <email-or-url>` | **Required.** Fonti makes no request until a contact is set. Every request identifies itself as `Fonti/<version> (+<contact>)`. |
-| Language model API key | An environment variable named in your configuration, such as `ANTHROPIC_API_KEY` | Used for discovery, terms verdicts and adapter generation. It is never stored in the catalog, output or logs. |
+| Request limits | `fonti config set delay <seconds>` and `fonti config set max-requests-per-day <number>` | At least 1 second between requests to one host, and 20,000 requests a day for a campaign by default. |
+| Language model | `fonti config set model <name>` and `fonti config set max-tokens-per-day <number>` | |
+| Language model API key | An environment variable, named with `fonti config set model-key-env <NAME>` | `ANTHROPIC_API_KEY` by default. Used for discovery, terms verdicts and adapter generation. It is never stored in the catalog, output or logs. |
 | Source API keys | Environment variables or user secrets, referenced by name | The catalog stores only the name, never the key. |
 | Import targets | `fonti target add <name> --kind sqlite --path <file>` | Connection strings for PostgreSQL and SQL Server come from environment variables. |
 
@@ -273,7 +275,7 @@ fonti/
 └── README.md
 ```
 
-At run time, the data folder (`~/.fonti` by default) holds `fonti.db`, `profiles/`, `adapters/`, `output/` and `logs/`.
+At run time, the data folder (`~/.fonti` by default) holds `fonti.db`, `config.json`, `profiles/`, `adapters/`, `output/` and `logs/`.
 
 ## Documentation
 

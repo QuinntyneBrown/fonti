@@ -1,4 +1,5 @@
 using System.CommandLine;
+using Fonti.Cli.Commands;
 
 namespace Fonti.Cli;
 
@@ -6,7 +7,7 @@ namespace Fonti.Cli;
 /// The fonti commands and their options. Each command's behaviour arrives in the slice that
 /// implements it; until then it reports that it is not available yet and exits with code 1.
 /// </summary>
-public static class CommandTree
+internal static class CommandTree
 {
     public static readonly Option<bool> Json = new("--json")
     {
@@ -14,7 +15,7 @@ public static class CommandTree
         Recursive = true,
     };
 
-    public static RootCommand Build()
+    public static RootCommand Build(CliContext context)
     {
         var root = new RootCommand("Fonti finds data sources for a topic, collects their events and imports them.");
         root.Options.Add(Json);
@@ -65,9 +66,7 @@ public static class CommandTree
             Opt<bool>("--failed", "Only failed runs"),
             Opt<string>("--source", "Only runs of this source")));
         root.Subcommands.Add(Group("config", "Change Fonti's settings",
-            Leaf("set", "Set a configuration value",
-                Arg("key", "The setting's name"),
-                Arg("value", "The new value"))));
+            ConfigSetCommand.Build(context)));
         root.Subcommands.Add(Leaf("serve", "Start the local web interface and the worker",
             Opt<int>("--port", "The port on 127.0.0.1 to listen on"),
             Opt<bool>("--no-open", "Do not open the browser")));

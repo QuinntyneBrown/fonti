@@ -20,7 +20,7 @@ The whole of Fonti, backend and frontend, in 29 slices of at most 4 effort days,
 | # | Slice | Epic | Issue | Effort (days) | Depends on | Requirements |
 |---:|---|---|---|---:|---|---|
 | 01 | Workspace, CI and the fonti command | A | [#9](https://github.com/QuinntyneBrown/fonti/issues/9) | 3 | — | L2-037, L2-005 |
-| 02 | Catalog database, data folder and configuration | A | [#10](https://github.com/QuinntyneBrown/fonti/issues/10) | 3 | 01 | L2-005, L2-024, L2-031 |
+| 02 | Catalog database, data folder and configuration | A | [#10](https://github.com/QuinntyneBrown/fonti/issues/10) | 3 | 01 | L2-005, L2-024, L2-031, L2-061 |
 | 03 | Polite HTTP client | A | [#11](https://github.com/QuinntyneBrown/fonti/issues/11) | 4 | 02 | L2-023, L2-024, L2-026, L2-028, L2-029, L2-033 |
 | 04 | Run records, logs and secret masking | A | [#12](https://github.com/QuinntyneBrown/fonti/issues/12) | 3 | 02 | L2-036, L2-031 |
 | 05 | Topic profiles and the GTA pregnancy profile | B | [#13](https://github.com/QuinntyneBrown/fonti/issues/13) | 3 | 02 | L2-038, L2-040, L2-041, L2-042, L2-043 |
