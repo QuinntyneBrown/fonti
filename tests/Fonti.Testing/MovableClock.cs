@@ -7,6 +7,10 @@ public sealed class MovableClock : TimeProvider
 
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
+
+    /// <summary>Toronto, whatever the computer's own zone, so that a test gives the same result everywhere.</summary>
+    public override TimeZoneInfo LocalTimeZone { get; } = TimeZoneInfo.FindSystemTimeZoneById("America/Toronto");
+
     public void Advance(TimeSpan time) => now += time;
 
     public override DateTimeOffset GetUtcNow() => now;

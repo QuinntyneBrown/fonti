@@ -62,7 +62,7 @@ No test runs a database engine, not even SQLite in memory. No test uses the netw
 | `IPoliteHttpClient` | `FakeSites`: `sites.Has(url, body)`. `Visits` lists what was requested |
 | `ILanguageModel` | `FakeLanguageModel`: `model.Finds(url)` sets what a search returns |
 | `HttpClient` itself | A fake `HttpMessageHandler`, such as `FakeWeb` |
-| The time | `MovableClock`. It stands still until the test calls `Advance`, so assert the exact time |
+| The time | `MovableClock`. It stands still until the test calls `Advance`, so assert the exact time. Its local zone is Toronto on every computer |
 | A pause between requests | `FakeClock`, which moves on by itself when Fonti pauses |
 
 - Test behaviour through a command, a handler or a port. Do not test a private helper on its own: cover it through what uses it.
