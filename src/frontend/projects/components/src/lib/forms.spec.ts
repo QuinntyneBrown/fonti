@@ -25,7 +25,7 @@ import {
     SettingsForm,
     FormLayout,
   ],
-  template: ` <fn-settings-form [busy]="busy()" saved="Saved" (saveRequested)="saves++">
+  template: ` <fn-settings-form [busy]="busy()" saved="Saved" (saveRequested)="saves = saves + 1">
       <fieldset>
         <legend>Contact</legend>
         <fn-form-field controlId="contact" label="Contact" help="Email" [error]="error()"
