@@ -44,6 +44,7 @@ internal static class ProfileCommand
         lifeStages = profile.LifeStages,
         categories = profile.Categories,
         excludedPhrases = profile.ExcludedPhrases,
+        oldestAge = profile.OldestAge,
         timeZone = profile.TimeZone,
         autoApprove = profile.AutoApprove,
     };
@@ -56,6 +57,7 @@ internal static class ProfileCommand
             ("Area", $"{profile.Area.Name}, {profile.Area.Municipalities.Count.ToString(CultureInfo.InvariantCulture)} municipalities"),
             ("Audience", profile.Audience),
             ("Leaves out", string.Join(", ", profile.ExcludedPhrases)),
+            ("Ages", profile.OldestAge is { } oldest ? $"Events whose ages start at {oldest} or younger" : "Any"),
             ("Time zone", profile.TimeZone),
             ("Automatic approval", profile.AutoApprove ? "On" : "Off"),
         ];

@@ -1,4 +1,4 @@
-using Fonti.Domain.Sources;
+using Fonti.Domain.Events;
 
 namespace Fonti.Application.Runs;
 
@@ -21,7 +21,7 @@ public interface IEventFiles
 /// </summary>
 public interface IEventFile : IAsyncDisposable
 {
-    Task WriteAsync(SourceItem item, CancellationToken cancellationToken);
+    Task WriteAsync(OggioEvent item, CancellationToken cancellationToken);
 
     /// <returns>The final path.</returns>
     Task<string> CommitAsync(CancellationToken cancellationToken);

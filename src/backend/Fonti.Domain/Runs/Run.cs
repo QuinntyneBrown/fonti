@@ -52,11 +52,21 @@ public sealed class Run(RunKind kind, string? sourceId, string? topic, DateTimeO
     /// <summary>The job stopped at its limit before it read every item (L2-015).</summary>
     public bool Truncated { get; private set; }
 
-    public void Succeed(int count, string? outputPath, int requests, DateTimeOffset at, bool truncated = false)
+    /// <summary>How many items were not written, by reason (L2-050).</summary>
+    public IReadOnlyDictionary<string, int> LeftOut { get; private set; } = new Dictionary<string, int>();
+
+    /// <summary>Values left out because they broke Oggio's rules: the item's key, the field and the rule (L2-020).</summary>
+    public IReadOnlyList<string> Notes { get; private set; } = [];
+
+    public void Succeed(
+        int count, string? outputPath, int requests, DateTimeOffset at, bool truncated = false,
+        IReadOnlyDictionary<string, int>? leftOut = null, IReadOnlyList<string>? notes = null)
     {
         Count = count;
         OutputPath = outputPath;
         Truncated = truncated;
+        LeftOut = leftOut ?? new Dictionary<string, int>();
+        Notes = notes ?? [];
         End(count > 0 ? RunResult.Succeeded : RunResult.NothingNew, requests, at);
     }
 

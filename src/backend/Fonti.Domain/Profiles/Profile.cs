@@ -26,6 +26,9 @@ public sealed record Profile
     /// <summary>The IANA time zone of event times that have no offset.</summary>
     public required string TimeZone { get; init; }
 
+    /// <summary>The oldest age, in years, at which an event's stated ages may start. Older is out of scope (L2-040).</summary>
+    public int? OldestAge { get; init; }
+
     /// <summary>Whether sources that pass every rule are approved without the owner.</summary>
     public required bool AutoApprove { get; init; }
 

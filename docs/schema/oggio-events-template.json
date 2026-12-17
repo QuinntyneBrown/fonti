@@ -1,0 +1,17 @@
+[
+  {
+    "externalId": "my-org-2025-06-21-rockpools",
+    "title": "Rock pool rummage",
+    "start": "2025-06-21T10:00:00+01:00",
+    "end": "2025-06-21T11:30:00+01:00",
+    "venue": "Hove Lagoon",
+    "area": "Hove",
+    "organiser": "Sussex Wildlife Trust",
+    "ageMin": 4,
+    "ageMax": 11,
+    "price": 0,
+    "category": "Nature",
+    "url": "https://example.org/events/rockpools",
+    "image": "https://example.org/images/rockpools.jpg"
+  }
+]

@@ -3,6 +3,7 @@ using System.Text.Json;
 using Fonti.Adapters;
 using Fonti.Agent;
 using Fonti.Application.Adapters;
+using Fonti.Application.Events;
 using Fonti.Application.Runs;
 using Fonti.Application.Discovery;
 using Fonti.Application.Profiles;
@@ -45,6 +46,7 @@ internal sealed class CliContext(
             .AddScoped<MapSourceHandler>()
             .AddScoped<GenerateAdapterHandler>()
             .AddScoped<RunJobHandler>()
+            .AddScoped<EventSelection>()
             .AddScoped<DiscoverSourcesHandler>()
             .AddScoped<AutoApprover>()
             .AddScoped<ApproveSourceHandler>()

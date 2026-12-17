@@ -1,5 +1,7 @@
 using Fonti.Agent.Adapters;
 using Fonti.Agent.Claude;
+using Fonti.Agent.Events;
+using Fonti.Application.Events;
 using Fonti.Application.Adapters;
 using Fonti.Agent.Discovery;
 using Fonti.Application.Discovery;
@@ -26,6 +28,7 @@ public static class AgentServices
         services.AddSingleton<ITermsReader, TermsReader>();
         services.AddSingleton<IDiscoveryAgent, DiscoveryAgent>();
         services.AddSingleton<IAdapterWriter, AdapterWriter>();
+        services.AddSingleton<IEventSorter, EventSorter>();
         return services;
     }
 }

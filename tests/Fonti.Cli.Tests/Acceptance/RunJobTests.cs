@@ -96,7 +96,7 @@ public sealed class RunJobTests : IDisposable
     public void A_job_that_fails_leaves_no_file()
     {
         Ready(Items(2));
-        home.Sites.Has(Feed, Rss(ItemXml(1) + "<item><guid>2</guid><title>Broken"), "application/rss+xml");
+        home.Sites.Has(Feed, Rss(ItemXml(1) + "<item><guid>2</guid><title>Broken").Replace("</channel></rss>", string.Empty), "application/rss+xml");
 
         var result = CliRunner.Run(home, "run", "src_0001");
 
@@ -150,7 +150,7 @@ public sealed class RunJobTests : IDisposable
     [Fact]
     public void A_secret_in_the_events_is_masked_in_the_file()
     {
-        Ready(Rss("<item><guid>1</guid><title>Key sk-secret-123 leaked</title></item>"));
+        Ready(Rss("<item><guid>1</guid><title>Key sk-secret-123 leaked</title><ev:startdate>2026-12-20T10:00:00Z</ev:startdate></item>"));
 
         CliRunner.Run(home, "run", "src_0001");
 
@@ -211,7 +211,8 @@ public sealed class RunJobTests : IDisposable
 
     private static string Items(int count) => Rss(string.Concat(Enumerable.Range(1, count).Select(ItemXml)));
 
-    private static string ItemXml(int number) => $"<item><guid>{number}</guid><title>Event {number}</title></item>";
+    private static string ItemXml(int number) => $"<item><guid>{number}</guid><title>Event {number}</title><ev:startdate>2026-12-2{number}T10:00:00Z</ev:startdate></item>";
 
-    private static string Rss(string items) => $"<rss version=\"2.0\"><channel><title>Events</title>{items}</channel></rss>";
+    private static string Rss(string items) =>
+        $"<rss version=\"2.0\" xmlns:ev=\"http://purl.org/rss/1.0/modules/event/\"><channel><title>Events</title>{items}</channel></rss>";
 }

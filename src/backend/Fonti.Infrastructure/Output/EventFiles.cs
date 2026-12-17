@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Fonti.Application.Runs;
 using Fonti.Application.Secrets;
-using Fonti.Domain.Sources;
+using Fonti.Domain.Events;
 using Fonti.Infrastructure.DataFolders;
 
 namespace Fonti.Infrastructure.Output;
@@ -77,7 +77,7 @@ public sealed partial class EventFiles(DataFolder folder, SecretMasker masker, T
         private Utf8JsonWriter? writer;
         private bool committed;
 
-        public async Task WriteAsync(SourceItem item, CancellationToken cancellationToken)
+        public async Task WriteAsync(OggioEvent item, CancellationToken cancellationToken)
         {
             if (writer is null)
             {
