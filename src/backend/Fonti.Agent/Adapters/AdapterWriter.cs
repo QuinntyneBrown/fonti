@@ -32,7 +32,10 @@ public sealed class AdapterWriter(ILanguageModel model) : IAdapterWriter
                 AdapterInfo Describe();   // return new("generated", "1.0.0", [SourceType.Html], []);
                 IAsyncEnumerable<SourceItem> ReadAsync(AdapterContext context, [EnumeratorCancellation] CancellationToken cancellationToken);
             }
-            public sealed record AdapterContext(Uri Url, IReadOnlyDictionary<string, string> Config, string? Cursor, IPoliteHttpClient Http);
+            public sealed record AdapterContext(Uri Url, IReadOnlyDictionary<string, string> Config, string? Cursor, IPoliteHttpClient Http)
+            {
+                string? NextCursor { get; set; }   // where this run stopped; the next run gets it as Cursor
+            }
             public interface IPoliteHttpClient { Task<FetchResult> FetchAsync(FetchRequest request, CancellationToken cancellationToken); }
             public sealed record FetchRequest(Uri Url);
             public sealed class FetchResult : IAsyncDisposable { Uri Url; int Status; IReadOnlyDictionary<string, string> Headers; Stream Body; }
@@ -44,6 +47,8 @@ public sealed class AdapterWriter(ILanguageModel model) : IAdapterWriter
 
         Rules:
         - Request pages only with context.Http, starting from context.Url. Resolve links against FetchResult.Url.
+        - Leave context.Cursor and context.NextCursor alone unless the source can be asked for the items after a point, such as a
+          page token or a date in its query string. Then start after context.Cursor if it is set, and set context.NextCursor.
         - Key is stable and unique: the item's own ID or address, never its position on the page.
         - Start and End are ISO 8601, such as 2026-12-19T10:30:00, with an offset only if the page states one, or a date alone.
         - Parse HTML with AngleSharp: await new HtmlParser().ParseDocumentAsync(result.Body, cancellationToken), then QuerySelectorAll.

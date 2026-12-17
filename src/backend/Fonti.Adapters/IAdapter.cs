@@ -22,4 +22,11 @@ public interface IAdapter
 /// <param name="Config">The source's mapping, with every setting the adapter requires.</param>
 /// <param name="Cursor">Where the last successful run stopped, if the adapter keeps one.</param>
 /// <param name="Http">Applies robots.txt, the rate limits and the safety limits. The only way to the network.</param>
-public sealed record AdapterContext(Uri Url, IReadOnlyDictionary<string, string> Config, string? Cursor, IPoliteHttpClient Http);
+public sealed record AdapterContext(Uri Url, IReadOnlyDictionary<string, string> Config, string? Cursor, IPoliteHttpClient Http)
+{
+    /// <summary>
+    /// Where this run stopped, for an adapter that can ask its source for what came after it. The
+    /// next run gets it as <see cref="Cursor"/>, but only if this run read every item and the job succeeded.
+    /// </summary>
+    public string? NextCursor { get; set; }
+}

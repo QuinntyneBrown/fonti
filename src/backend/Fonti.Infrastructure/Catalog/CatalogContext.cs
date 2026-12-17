@@ -41,6 +41,25 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
                         (a, b) => a!.SequenceEqual(b!),
                         fields => fields.Aggregate(0, (hash, field) => HashCode.Combine(hash, field.Key, field.Value)),
                         fields => new SortedDictionary<string, string>(fields, StringComparer.Ordinal)));
+            source.Property(s => s.Cursor);
+            source.Property(s => s.Versions)
+                .HasDefaultValueSql("'{}'")
+                .HasConversion(
+                    versions => JsonSerializer.Serialize(versions, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<Dictionary<string, PageVersion>>(json, (JsonSerializerOptions?)null)!,
+                    new ValueComparer<IReadOnlyDictionary<string, PageVersion>>(
+                        (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
+                        versions => versions.Aggregate(0, (hash, version) => HashCode.Combine(hash, version.Key, version.Value)),
+                        versions => new Dictionary<string, PageVersion>(versions)));
+            source.Property(s => s.Fingerprints)
+                .HasDefaultValueSql("'{}'")
+                .HasConversion(
+                    prints => JsonSerializer.Serialize(prints, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<Dictionary<string, string>>(json, (JsonSerializerOptions?)null)!,
+                    new ValueComparer<IReadOnlyDictionary<string, string>>(
+                        (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
+                        prints => prints.Aggregate(0, (hash, print) => HashCode.Combine(hash, print.Key, print.Value)),
+                        prints => new Dictionary<string, string>(prints)));
             source.HasIndex(s => s.CanonicalUrl).IsUnique();
             source.Property(s => s.Name);
             source.Property(s => s.EntryUrl);

@@ -36,6 +36,26 @@ class RunJob {
   +string SourceId
   +int? Limit
   +bool DryRun
+  +bool Full
+}
+class Source {
+  +string? Cursor
+  +Versions: map<address, PageVersion>
+  +Fingerprints: map<externalId, string>
+  +Remember(cursor, versions, fingerprints)
+}
+class PageVersion <<record>> {
+  +string? ETag
+  +string? LastModified
+}
+class AdapterCursor {
+  +string? Saved
+  +string? Next
+}
+class ConditionalClient {
+  +bool NotModified
+  +Versions: map<address, PageVersion>
+  +FetchAsync(request): FetchResult
 }
 class RunJobHandler {
   +HandleAsync(job: RunJob): Task<JobReport>
@@ -44,14 +64,14 @@ class RunRecorder {
   +RecordAsync(subject, work): Task<Run>
 }
 interface IAdapters {
-  +ReadAsync(source, cursor, http): IAsyncEnumerable<SourceItem>
+  +ReadAsync(source, cursor: AdapterCursor, http): IAsyncEnumerable<SourceItem>
 }
 interface IEventFiles {
   +Create(topic, sourceId, at): IEventFile
   +Sweep(): void
 }
 interface IEventFile {
-  +WriteAsync(item: SourceItem): Task
+  +WriteAsync(event: OggioEvent): Task
   +CommitAsync(): Task<string>
   +DisposeAsync(): deletes if not committed
 }
@@ -64,4 +84,9 @@ RunJobHandler ..> IEventFiles : writes through
 IEventFiles <|.. EventFiles
 IEventFiles ..> IEventFile
 RunRecorder ..> Run
+RunJobHandler ..> ConditionalClient : asks through
+RunJobHandler ..> AdapterCursor
+RunJobHandler ..> Source : remembers on success
+Source --> PageVersion
+ConditionalClient ..> PageVersion
 @enduml

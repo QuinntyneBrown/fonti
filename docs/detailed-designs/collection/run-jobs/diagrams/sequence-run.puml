@@ -24,24 +24,25 @@ handler -> db : Load source and cursor
 handler -> handler : RunGate.Check: approved, adapter tested (L2-010, L2-014)
 handler -> db : Create run record
 handler -> runner : RecordAsync(job)
-runner -> adapter : ReadAsync(context with cursor and ETag) (L2-019)
+runner -> adapter : ReadAsync(cursor, conditional client); --full sends neither (L2-019)
 alt 304 Not Modified
   adapter --> runner : No items
-  runner -> db : Run succeeded, 0 events, no file (L2-017)
 else items
-  runner -> writer : Temporary file in the final folder, at the first event (L2-034)
-  loop each item
-    adapter --> runner : SourceItem
-    runner -> writer : Write event, secrets masked (L2-031); stop at --limit (L2-015)
-  end
+  adapter --> runner : SourceItems; stop at --limit (L2-015)
+end
+runner -> runner : Select and map, then keep events whose fingerprint changed (L2-017)
+alt nothing new
+  runner -> db : Run NothingNew, 0 events, no file (L2-017)
+else new or changed events
+  runner -> writer : Temporary file, secrets masked (L2-031, L2-034)
   alt success
     runner -> writer : Commit and rename
-    runner -> db : Save cursor and run record (L2-019)
   else failure or Ctrl+C
     runner -> writer : Dispose: delete the temporary file (L2-034)
-    runner -> db : Run failed or cancelled, cursor unchanged
+    runner -> db : Run failed or cancelled; cursor, versions and fingerprints unchanged (L2-019)
   end
 end
+runner -> db : On success: save cursor, page versions and fingerprints (L2-019)
 runner --> handler : Run
 handler --> cmd : Path and event count (L2-015)
 cmd --> actor : Exit code

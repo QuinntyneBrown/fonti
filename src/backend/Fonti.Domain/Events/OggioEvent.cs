@@ -33,6 +33,10 @@ public sealed record OggioEvent
     public string? Url { get; init; }
 
     public string? Image { get; init; }
+
+    /// <summary>The first 16 hexadecimal characters of the SHA-256 of the event's JSON: the same for the same values.</summary>
+    public string Fingerprint() =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(this)))[..16];
 }
 
 /// <summary>Where a profile places an event: the name of its category and its area, either of which may be unknown.</summary>
@@ -54,6 +58,9 @@ public static class LeftOutBecause
     public const string Ended = "Ended";
     public const string Duplicate = "Duplicate";
 
+    /// <summary>The same as when the source last gave it (L2-017).</summary>
+    public const string Unchanged = "Unchanged";
+
     /// <summary>The order in which counts are shown.</summary>
-    public static IReadOnlyList<string> Order { get; } = [OutOfScope, OutsideTheArea, Undated, Ended, Duplicate];
+    public static IReadOnlyList<string> Order { get; } = [OutOfScope, OutsideTheArea, Undated, Ended, Duplicate, Unchanged];
 }

@@ -6,7 +6,7 @@ namespace Fonti.Application.Adapters;
 /// <summary>Reads a source with adapter code that was built and checked.</summary>
 public interface IAdapterReader
 {
-    IAsyncEnumerable<SourceItem> ReadAsync(Source source, string? cursor, IPoliteHttpClient http, CancellationToken cancellationToken);
+    IAsyncEnumerable<SourceItem> ReadAsync(Source source, AdapterCursor? cursor, IPoliteHttpClient http, CancellationToken cancellationToken);
 }
 
 /// <summary>Adapter code that was compiled and checked (L2-030).</summary>
