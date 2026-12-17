@@ -37,6 +37,9 @@ internal static class SourceCommand
         type = source.Type.KebabName(),
         state = source.State.ToString(),
         approvedAt = source.ApprovedAt,
+        approvedBy = source.ApprovedBy?.KebabName(),
+        approvalRules = source.ApprovalRules,
+        waitsBecause = source.WaitsBecause,
         rejectedAt = source.RejectedAt,
         rejectedReason = source.RejectedReason,
         retiredAt = source.RetiredAt,
@@ -47,6 +50,7 @@ internal static class SourceCommand
         apiKeyEnv = source.ApiKey?.Name,
         termsUrl = source.TermsUrl,
         terms = source.Terms?.KebabName(),
+        termsQuote = source.TermsQuote,
         robots = source.RobotsVerdict,
         rateLimit = source.RateLimit,
         origin = source.Origin,
@@ -62,7 +66,10 @@ internal static class SourceCommand
         [
             ("Address", source.EntryUrl.AbsoluteUri),
             ("State", source.State.ToString()),
+            ("Waits because", source.WaitsBecause),
             ("Approved", TimeOrNull(source.ApprovedAt)),
+            ("Decided", source.ApprovedBy switch { ApprovedBy.Rule => "Approved by rule", ApprovedBy.Owner => "Approved by you", _ => null }),
+            ("Rules passed", string.Join(". ", source.ApprovalRules)),
             ("Rejected", TimeOrNull(source.RejectedAt)),
             ("Retired", TimeOrNull(source.RetiredAt)),
             ("Rejected for", source.RejectedReason),
@@ -74,6 +81,7 @@ internal static class SourceCommand
             ("API key in", source.ApiKey?.Name),
             ("Terms", source.TermsUrl?.AbsoluteUri),
             ("Terms say", Words(source.Terms)),
+            ("They state", source.TermsQuote),
             ("robots.txt", source.RobotsVerdict),
             ("Rate limit", source.RateLimit),
             ("Found on", source.Origin?.AbsoluteUri),
@@ -88,13 +96,8 @@ internal static class SourceCommand
         return string.Join(Environment.NewLine, lines);
     }
 
-    private static string? Words(TermsVerdict? terms) => terms switch
-    {
-        TermsVerdict.Allows => "Allow automated access",
-        TermsVerdict.Silent => "Say nothing about automated access",
-        TermsVerdict.Forbids => "Forbid automated access",
-        _ => null,
-    };
+    /// <summary>The words with a capital, because here they start a line.</summary>
+    private static string? Words(TermsVerdict? terms) => terms?.Words() is { } words ? char.ToUpperInvariant(words[0]) + words[1..] : null;
 
     private static string? TimeOrNull(DateTimeOffset? time) => time is { } at ? Time(at) : null;
 

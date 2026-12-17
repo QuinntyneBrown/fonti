@@ -37,6 +37,7 @@ internal sealed class CliContext(
             .AddFontiInfrastructure(environment, verbose ? error : null)
             .AddFontiAgent(InfrastructureServices.CreateServiceTransport)
             .AddScoped<DiscoverSourcesHandler>()
+            .AddScoped<AutoApprover>()
             .AddScoped<ApproveSourceHandler>()
             .AddScoped<RejectSourceHandler>()
             .AddScoped<RetireSourceHandler>()

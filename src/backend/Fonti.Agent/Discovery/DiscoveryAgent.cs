@@ -1,8 +1,8 @@
-using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Fonti.Application.Discovery;
 using Fonti.Application.Fetching;
+using Fonti.Application.Sources;
 using Fonti.Domain;
 using Fonti.Domain.Sources;
 
@@ -13,7 +13,7 @@ namespace Fonti.Agent.Discovery;
 /// judge it. The model only describes pages. Every address it gives is requested before it is
 /// proposed, and every item it names must be in the page.
 /// </summary>
-public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClient http, TimeProvider clock) : IDiscoveryAgent
+public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClient http, ITermsReader terms, TimeProvider clock) : IDiscoveryAgent
 {
     private const int SearchesForATopic = 6;
     private const int SearchesForAPlannedQuery = 1;
@@ -86,6 +86,11 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
             }
 
             var finding = await CheckBetterAsync(brief, better, url, page.Url, cancellationToken);
+            if (isPlatform || judgement.Platform)
+            {
+                finding = await CheckPlatformTermsAsync(finding, cancellationToken);
+            }
+
             hasBetter |= finding.Rejection is null;
             yield return finding;
         }
@@ -98,6 +103,18 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
         yield return isPlatform || judgement.Platform
             ? Finding.Rejected(hit.Url, "An event platform is read only through its official API")
             : Describe(page, judgement, sampledAt, hit.Url, hit.Title);
+    }
+
+    /// <summary>A platform is not proposed if its terms forbid automated access (L2-043). If they are unclear, the owner decides.</summary>
+    private async Task<Finding> CheckPlatformTermsAsync(Finding finding, CancellationToken cancellationToken)
+    {
+        if (finding is not { Rejection: null, Source: { TermsUrl: { } url } api } || await terms.ReadAsync(url, cancellationToken) is not { } reading)
+        {
+            return finding;
+        }
+
+        api.RecordTerms(reading);
+        return reading.Verdict == TermsVerdict.Forbids ? Finding.Rejected(finding.Url, $"Its terms {reading.Verdict.Words()}") : finding;
     }
 
     private async Task<Finding> CheckBetterAsync(
@@ -159,12 +176,11 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
 
     private static List<SampleItem> Sample(Page page, IEnumerable<JudgedItem> items)
     {
-        var text = Letters(page.Text);
         return
         [
-            .. items.Where(item => Letters(item.Title) is { Length: > 0 } title && text.Contains(title, StringComparison.Ordinal))
+            .. items.Where(item => page.Holds(item.Title))
                 .Take(MostItems)
-                .Select(item => new SampleItem(Text(item.Title)!, Time(item.Start), Text(item.Venue), Resolve(page.Url, item.Url)?.AbsoluteUri)),
+                .Select(item => new SampleItem(Text(item.Title)!, Time(item.Start), Text(item.Venue), Resolve(page.Url, item.Url)?.AbsoluteUri, item.Fits)),
         ];
     }
 
@@ -190,7 +206,7 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
         judgement is null ? "The language model could not judge it" : OrElse(judgement.Reason, "It is not about the topic");
 
     // The client asks robots.txt before every request, so an address that answered is allowed.
-    private static string Allowed(Uri url) => $"Allows {url.AbsolutePath}";
+    private static string Allowed(Uri url) => Source.RobotsAllow + url.AbsolutePath;
 
     private static SourceType TypeNamed(string? name) =>
         EnumNames.All<SourceType>().Contains(name) ? EnumNames.Parse<SourceType>(name!) : SourceType.JsonApi;
@@ -210,10 +226,6 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
         && DateTimeOffset.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var time)
             ? time
             : null;
-
-    /// <summary>Only letters and digits, because spaces, punctuation and entities are written in many ways.</summary>
-    private static string Letters(string? text) =>
-        string.Concat(WebUtility.HtmlDecode(text ?? string.Empty).Where(char.IsLetterOrDigit)).ToLowerInvariant();
 
     [GeneratedRegex(@"T\d{2}:\d{2}.*(Z|[+-]\d{2}:?\d{2})$")]
     private static partial Regex HasOffset();

@@ -23,23 +23,28 @@ enum ApprovedBy {
 class Source {
   +SourceState State
   +TermsVerdict? Terms
-  +string TermsQuote
+  +string? TermsQuote
   +ApprovedBy? ApprovedBy
   +DateTimeOffset? ApprovedAt
+  +List<string> ApprovalRules
+  +string? WaitsBecause
   +DateTimeOffset? RejectedAt
   +string? RejectedReason
   +DateTimeOffset? RetiredAt
   +Approve(terms: TermsVerdict?, at: DateTimeOffset): string?
   +Reject(reason: string, at: DateTimeOffset): string?
   +Retire(at: DateTimeOffset): string?
+  +RecordTerms(reading: TermsReading)
+  +ReviewByRule(decision: ApprovalDecision, at: DateTimeOffset)
 }
 class AutoApprovalPolicy {
-  +Evaluate(source: Source, profile: Profile): ApprovalDecision
+  +Evaluate(source: Source, profile: Profile, now: DateTimeOffset): ApprovalDecision
 }
 class ApprovalDecision {
-  +bool Approve
-  +List<string> Passed
-  +List<string> Failed
+  +List<RuleResult> Rules
+  +bool OnlyTermsMatter
+  +bool Approves
+  +string Failures
 }
 class RunGate {
   +Check(source: Source)
@@ -54,7 +59,20 @@ ApproveSourceHandler ..> ISourceStore
 RejectSourceHandler ..> ISourceStore
 RetireSourceHandler ..> ISourceStore
 ISourceStore ..> Source : loads and saves
-note bottom of ApprovalDecision : AutoApprovalPolicy, ApprovedBy and TermsQuote\narrive with slice 09 (#17)
+class AutoApprover {
+  +ReviewAsync(candidate: Source, profile: Profile): Source
+}
+interface ITermsReader {
+  +ReadAsync(url: Uri): TermsReading?
+}
+class TermsReading {
+  +TermsVerdict Verdict
+  +string Sentence
+}
+AutoApprover ..> AutoApprovalPolicy
+AutoApprover ..> ITermsReader
+AutoApprover ..> ISourceStore
+ITermsReader ..> TermsReading : returns
 Source --> TermsVerdict
 Source --> ApprovedBy
 AutoApprovalPolicy ..> ApprovalDecision : returns

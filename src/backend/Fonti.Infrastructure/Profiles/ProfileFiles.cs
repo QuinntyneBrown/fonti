@@ -32,11 +32,17 @@ public sealed class ProfileFiles(DataFolder folder) : IProfileStore
 
     public async Task<Profile> LoadAsync(string id, CancellationToken cancellationToken)
     {
-        // Compared with the files that exist, so that an ID can never lead out of the folder.
-        var file = Files().FirstOrDefault(f => Path.GetFileNameWithoutExtension(f) == id)
-            ?? throw new InvalidInputException("No profile with that ID.");
+        var file = FileOf(id);
         var (profile, problems) = await ReadAsync(file, cancellationToken);
         return profile ?? throw new InvalidProfileException([new InvalidProfile(file, problems)]);
+    }
+
+    public async Task SetAutoApproveAsync(string id, bool isOn, CancellationToken cancellationToken)
+    {
+        await LoadAsync(id, cancellationToken);
+        var file = FileOf(id);
+        var text = ProfileReader.WithAutoApprove(await File.ReadAllTextAsync(file, cancellationToken), isOn);
+        await AtomicFile.WriteAsync(file, stream => stream.WriteAsync(text, cancellationToken).AsTask());
     }
 
     public async Task<IReadOnlyList<Profile>> ListAsync(CancellationToken cancellationToken)
@@ -61,6 +67,10 @@ public sealed class ProfileFiles(DataFolder folder) : IProfileStore
 
     private static async Task<(Profile? Profile, IReadOnlyList<string> Problems)> ReadAsync(string file, CancellationToken cancellationToken) =>
         ProfileReader.Read(await File.ReadAllTextAsync(file, cancellationToken), Path.GetFileNameWithoutExtension(file));
+
+    // Compared with the files that exist, so that an ID can never lead out of the folder.
+    private string FileOf(string id) =>
+        Files().FirstOrDefault(f => Path.GetFileNameWithoutExtension(f) == id) ?? throw new InvalidInputException("No profile with that ID.");
 
     private IEnumerable<string> Files() => Directory.EnumerateFiles(folder.Profiles, "*.json").Order(StringComparer.Ordinal);
 }

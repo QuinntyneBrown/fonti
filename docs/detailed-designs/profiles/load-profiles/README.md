@@ -12,7 +12,7 @@ The first profile covers events for people who are pregnant and new parents in t
 
 ## Description
 
-- **`ProfileFiles`** — in `Fonti.Infrastructure`, behind the port `IProfileStore`. It reads `profiles/*.json` each time it is asked, so a change to a file applies at the next load. If the folder has no profile, it installs the ones that Fonti ships, which are embedded in the assembly; it never replaces a file.
+- **`ProfileFiles`** — in `Fonti.Infrastructure`, behind the port `IProfileStore`. It reads `profiles/*.json` each time it is asked, so a change to a file applies at the next load. If the folder has no profile, it installs the ones that Fonti ships, which are embedded in the assembly; it never replaces a file. `SetAutoApproveAsync` replaces only the value of `autoApprove`, so the owner's layout stays (L2-048).
 - **`ProfileReader`** — checks a file against `docs/schema/profile.schema.json`, which is also embedded, and then for what a schema cannot say: the ID matches the file's name, the time zone exists, category IDs and names are unique, and each seed query names a category. It returns the profile, or every problem with its JSON path.
 - **`InvalidProfileException`** — carries the problems of every invalid file. Commands print them and exit with 1 before anything runs.
 - **`Profile`** — domain type with the profile's ID, name, description, area, life stages, audience, ordered categories, seed queries, excluded phrases, time zone, automatic approval flag and campaign defaults. `PlanSearches` lists every search it calls for: each municipality in order, and in it each category in order. Campaigns build their plan from it (L2-045).

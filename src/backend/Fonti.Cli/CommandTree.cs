@@ -51,7 +51,7 @@ internal static class CommandTree
                 Opt<string>("--connection-env", "The environment variable holding the connection string"))));
         root.Subcommands.Add(TopicsCommand.Build(context));
         root.Subcommands.Add(ProfilesCommand.Build(context));
-        root.Subcommands.Add(Leaf("profile", "Show one topic profile", Arg("profile-id", "The profile's ID")));
+        root.Subcommands.Add(ProfileCommand.Build(context));
         root.Subcommands.Add(Group("campaign", "Run discovery and collection for a profile unattended",
             Leaf("start", "Start a campaign for a profile",
                 Arg("profile-id", "The profile's ID"),

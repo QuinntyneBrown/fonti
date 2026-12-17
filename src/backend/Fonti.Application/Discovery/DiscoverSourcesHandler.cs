@@ -32,7 +32,7 @@ public sealed record DiscoveryReport(
 
 /// <summary>Runs one discovery and saves each candidate as it is found (L2-001 to L2-004).</summary>
 public sealed partial class DiscoverSourcesHandler(
-    IDiscoveryAgent agent, IProfileStore profiles, ISettingsStore settings, ISourceStore sources,
+    IDiscoveryAgent agent, IProfileStore profiles, ISettingsStore settings, ISourceStore sources, AutoApprover approver,
     RunRecorder recorder, TimeProvider clock, ILogger<DiscoverSourcesHandler> log)
 {
     public async Task<DiscoveryReport> HandleAsync(DiscoverSources command, CancellationToken cancellationToken)
@@ -71,6 +71,11 @@ public sealed partial class DiscoverSourcesHandler(
                     }
 
                     (saved!.Added ? added : known).Add(saved.Source);
+                    if (saved.Added && brief.Profile is { AutoApprove: true } profile)
+                    {
+                        added[^1] = await approver.ReviewAsync(saved.Source, profile, either.Token);
+                    }
+
                     if (added.Count == command.Limit)
                     {
                         break;

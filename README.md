@@ -91,7 +91,7 @@ Fonti ships with the `gta-pregnancy-early-years` profile, **Pregnancy and the ea
 | Clothing, gear and stroller sales | Consignment and resale sales of children's clothing, gear and strollers |
 | Childcare | Open houses, information sessions, registration openings, new centres |
 
-Fonti adds the profile to `~/.fonti/profiles/` the first time you run it. The file is yours to edit, and Fonti never replaces it. To add a topic, put another file beside it that follows [`profile.schema.json`](docs/schema/profile.schema.json). `fonti profiles` lists your profiles, and names every problem in a file that has one.
+Fonti adds the profile to `~/.fonti/profiles/` the first time you run it. The file is yours to edit, and Fonti never replaces it. The profile approves sources that pass every rule by itself: open access, allowed by robots.txt and by their terms, with a coming event in the area and in scope. `fonti profile gta-pregnancy-early-years --auto-approve off` leaves every decision to you. To add a topic, put another file beside it that follows [`profile.schema.json`](docs/schema/profile.schema.json). `fonti profiles` lists your profiles, and names every problem in a file that has one.
 
 Fonti collects dated events only. It gives no medical advice and builds no directory of practitioners.
 
@@ -185,6 +185,10 @@ fonti source src_0005
 fonti approve src_0005 --terms silent   # what its terms say about automated access: allows, silent or forbids
 fonti reject src_0008 --reason "Terms forbid automated access"
 fonti retire src_0012
+
+# Show a profile, or stop approving its sources automatically
+fonti profile gta-pregnancy-early-years
+fonti profile gta-pregnancy-early-years --auto-approve off
 
 # Adapters
 fonti adapter generate src_0011

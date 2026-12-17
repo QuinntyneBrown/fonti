@@ -42,6 +42,8 @@ internal static class Questions
         "terms_url" is the address of its terms of use, if the page links to them. "rate_limit" is the limit its documentation states, in its words.
         "items" are the first 5 events on the page at most. Copy each title exactly as the page has it and never invent one. Give "start" as
         ISO 8601 with an offset, using "brief.timeZone" if the page gives no zone, and leave it out if the page does not give the date and time.
+        Set "fits" to true only if the page shows that the event is on the topic, suits the audience and takes place in the area
+        or one of "brief.municipalities". If you are not sure, set it to false.
         "better" are feeds or APIs of the same events that the page points to, at most 3, the best first. Give the full address to request.
         For an event platform, give its official API with a query limited to the area and the topic. Leave "better" empty if there is none.
         {Untrusted}
@@ -72,8 +74,8 @@ internal static class Questions
             "terms_url": { "type": "string" },
             "rate_limit": { "type": "string" },
             "items": { "type": "array", "items": {
-              "type": "object", "additionalProperties": false, "required": ["title"],
-              "properties": { "title": { "type": "string" }, "start": { "type": "string" }, "venue": { "type": "string" }, "url": { "type": "string" } } } },
+              "type": "object", "additionalProperties": false, "required": ["title", "fits"],
+              "properties": { "fits": { "type": "boolean" }, "title": { "type": "string" }, "start": { "type": "string" }, "venue": { "type": "string" }, "url": { "type": "string" } } } },
             "better": { "type": "array", "items": {
               "type": "object", "additionalProperties": false, "required": ["url", "type", "access", "name", "description", "reason"],
               "properties": {
@@ -85,6 +87,28 @@ internal static class Questions
                 "reason": { "type": "string" },
                 "terms_url": { "type": "string" },
                 "rate_limit": { "type": "string" } } } }
+          }
+        }
+        """;
+
+    private const string TermsInstructions = $"""
+        You read a website's terms of use to see whether a program may read the site's public pages automatically: slowly,
+        one page at a time, for personal use, without copying the site.
+        "verdict" is "forbids" if they rule out robots, scrapers, crawlers, data mining or other automated access, or allow it only with
+        permission. It is "allows" if they permit such access, or permit personal use in words that clearly include it. It is "silent"
+        if these are complete terms of use and no part of them limits how the site is accessed. In every other case it is "unclear":
+        when you are in any doubt, when the text is not terms of use, or when it only points to terms elsewhere.
+        "sentence" is the one sentence the verdict is based on, copied exactly. For "silent", give the sentence that says the most
+        about how the site may be used.
+        {Untrusted}
+        """;
+
+    private const string TermsSchema = """
+        {
+          "type": "object", "additionalProperties": false, "required": ["verdict", "sentence"],
+          "properties": {
+            "verdict": { "type": "string", "enum": ["allows", "silent", "forbids", "unclear"] },
+            "sentence": { "type": "string" }
           }
         }
         """;
@@ -105,6 +129,9 @@ internal static class Questions
     public static ModelQuestion Judge(DiscoveryBrief brief, Page page) =>
         new(JudgeInstructions, Document(new { brief = About(brief), page = new { url = page.Url, isCut = page.IsCut, text = page.Text } }), JudgementSchema);
 
+    public static ModelQuestion ReadTerms(Page page) =>
+        new(TermsInstructions, Document(new { terms = new { url = page.Url, isCut = page.IsCut, text = page.Text } }), TermsSchema);
+
     private static string Document(object value) => JsonSerializer.Serialize(value, Format);
 
     private static object About(DiscoveryBrief brief) => brief.Profile is not { } profile
@@ -114,6 +141,7 @@ internal static class Questions
             topic = profile.Name,
             description = profile.Description,
             area = profile.Area.Name,
+            municipalities = profile.Area.Municipalities,
             audience = profile.Audience,
             categories = profile.Categories.Select(c => c.Name),
             excluded = profile.ExcludedPhrases,

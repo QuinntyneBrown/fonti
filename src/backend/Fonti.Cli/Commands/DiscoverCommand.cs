@@ -1,6 +1,7 @@
 using System.CommandLine;
 using Fonti.Application.Discovery;
 using Fonti.Domain.Runs;
+using Fonti.Domain.Sources;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Fonti.Cli.Commands;
@@ -48,11 +49,14 @@ internal static class DiscoverCommand
         run = report.Run.Id,
         topic = report.Topic.Slug,
         added = report.Added.Select(s => s.Id),
+        approved = Approved(report).Select(s => s.Id),
         alreadyInCatalog = report.AlreadyKnown.Select(s => s.Id),
         rejected = report.Rejected.Select(r => new { url = r.Url, reason = r.Rejection }),
         limitReached = report.LimitReached,
         error = report.Run.Error,
     };
+
+    private static IEnumerable<Source> Approved(DiscoveryReport report) => report.Added.Where(s => s.State == SourceState.Approved);
 
     private static string Text(DiscoveryReport report)
     {
@@ -62,7 +66,13 @@ internal static class DiscoverCommand
             lines.Add("Stopped at the discovery limit.");
         }
 
-        if (report.Added.Count > 0)
+        var approved = Approved(report).Count();
+        if (approved > 0)
+        {
+            lines.Add($"Approved {approved} by rule. To see them: fonti sources --topic {report.Topic.Slug} --state Approved");
+        }
+
+        if (report.Added.Count > approved)
         {
             lines.Add($"To see them: fonti sources --topic {report.Topic.Slug} --state Proposed");
         }

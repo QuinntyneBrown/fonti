@@ -31,7 +31,10 @@ internal sealed record Judgement
     public IReadOnlyList<BetterSource>? Better { get; init; }
 }
 
-internal sealed record JudgedItem(string? Title, string? Start, string? Venue, string? Url);
+internal sealed record JudgedItem(string? Title, string? Start, string? Venue, string? Url, bool? Fits);
+
+/// <summary>What the model says of terms of use, and the sentence it says so from.</summary>
+internal sealed record TermsAnswer(string? Verdict, string? Sentence);
 
 /// <summary>A feed or an API that a page points to.</summary>
 internal sealed record BetterSource

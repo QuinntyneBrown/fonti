@@ -11,6 +11,7 @@ namespace Fonti.Testing;
 public sealed class FakeLanguageModel : ILanguageModel
 {
     private readonly Dictionary<string, object> judgements = [];
+    private readonly Dictionary<string, object> verdicts = [];
     private readonly List<SearchHit> hits = [];
 
     public List<ModelQuestion> Searches { get; } = [];
@@ -38,6 +39,13 @@ public sealed class FakeLanguageModel : ILanguageModel
         return this;
     }
 
+    /// <summary>What the model says of the terms of use at an address. Otherwise it finds them unclear.</summary>
+    public FakeLanguageModel Reads(string termsUrl, string verdict, string sentence)
+    {
+        verdicts[termsUrl] = new { verdict, sentence };
+        return this;
+    }
+
     public Task<IReadOnlyList<SearchHit>> SearchAsync(ModelQuestion question, int searches, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -57,6 +65,11 @@ public sealed class FakeLanguageModel : ILanguageModel
             {
                 pages = results.Select(r => new { number = (int)r!["number"]!, platform = Platforms.Contains((string)r["url"]!) }),
             });
+        }
+
+        if (data["terms"] is { } terms)
+        {
+            return Answer(verdicts.GetValueOrDefault((string)terms["url"]!, new { verdict = "unclear", sentence = "" }));
         }
 
         var url = (string)data["page"]!["url"]!;

@@ -1,0 +1,37 @@
+@startuml
+title UML sequence behaviour — Approve by rule
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+box "Backend — Fonti Application and Domain" #ECFDF3
+  participant "DiscoverSourcesHandler" as handler
+  participant "AutoApprover" as approver
+  participant "AutoApprovalPolicy" as policy
+  participant "Source" as entity
+end box
+box "Backend — Fonti.Agent" #E0F2FE
+  participant "TermsReader" as terms
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  database "Catalog" as db
+end box
+handler -> db : Save the new candidate as Proposed (L2-001)
+handler -> approver : ReviewAsync(candidate, profile)
+approver -> policy : Evaluate(candidate, profile, now)
+policy --> approver : Rules passed and failed
+opt only the terms are left to judge
+  approver -> terms : ReadAsync(terms URL)
+  terms --> approver : Verdict and its sentence, or nothing if in doubt (L2-048)
+end
+approver -> db : Change the source
+db -> entity : RecordTerms(reading)
+db -> policy : Evaluate(source, profile, now)
+alt every rule passed
+  db -> entity : Approve by rule, with the rules it passed (L2-048)
+else any rule failed
+  db -> entity : Stay Proposed, with why it waits
+end
+approver --> handler : The source as saved
+@enduml
