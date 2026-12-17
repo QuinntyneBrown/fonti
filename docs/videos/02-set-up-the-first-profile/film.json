@@ -1,0 +1,85 @@
+{
+  "title": "Set up the first profile",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0.0,
+  "scenes": [
+    {
+      "id": "title", "type": "title", "theme": "spring", "bars": 4,
+      "kicker": "Journey 02", "headline": "Set up the first profile",
+      "lines": [
+        { "beat": 2, "text": "A new baby changes everything. And finding what's on nearby shouldn't be one more job." },
+        { "beat": 10.5, "text": "So that's where Fonti starts." }
+      ]
+    },
+    {
+      "id": "profile", "type": "clip", "clip": "profile", "theme": "paper", "bars": 6,
+      "kicker": "The profile", "headline": "One file *describes the topic*",
+      "lines": [
+        { "beat": 1.5, "text": "In Fonti, a topic is a profile: one plain file that says what to look for, and where." },
+        { "beat": 11.5, "text": "This first one covers twenty five municipalities, from pregnancy to a child's third birthday." }
+      ]
+    },
+    {
+      "id": "categories", "type": "blocks", "theme": "night", "bars": 5,
+      "kicker": "What it looks for", "headline": "Eight categories, *four life stages*",
+      "groups": [
+        {
+          "title": "Categories", "columns": 2, "width": 490, "left": -850, "size": 27,
+          "names": ["Prenatal classes and workshops", "Health care", "Postpartum and parent support", "Drop-ins and play", "Stroller and fitness", "Baby shows and fairs", "Clothing, gear and stroller sales", "Childcare"]
+        },
+        { "title": "Life stages", "columns": 1, "width": 520, "left": 270, "size": 27, "names": ["Pregnancy", "Birth and the newborn weeks", "The first year", "Toddlers up to the third birthday"] }
+      ],
+      "lines": [
+        { "beat": 2, "text": "There are eight categories. Prenatal classes, parent support, library drop-ins, stroller fitness, and more. And four life stages to match." }
+      ]
+    },
+    {
+      "id": "searches", "type": "clip", "clip": "searches", "theme": "paper", "bars": 4,
+      "kicker": "Where it looks", "headline": "Twelve searches, *any town*",
+      "lines": [
+        { "beat": 1.5, "text": "Further down are twelve searches. Each has a blank where the municipality goes." }
+      ]
+    },
+    {
+      "id": "grid", "type": "grid", "theme": "spring", "bars": 5, "columns": 25, "rows": 12,
+      "caption": ["planned searches", "25 places × 12 searches"],
+      "kicker": "The plan", "headline": "Fill in the blank, *everywhere*",
+      "lines": [
+        { "beat": 2, "text": "Fill in every one, and you have a plan of three hundred searches, ready to guide Fonti when it looks for sources." }
+      ]
+    },
+    {
+      "id": "source", "type": "clip", "clip": "source", "theme": "paper", "bars": 7,
+      "kicker": "A real source", "headline": "What's *out there*",
+      "lines": [
+        { "beat": 1.5, "text": "And there's good data out there. This is the City of Toronto's list of EarlyON centres, refreshed every day, under an open licence." },
+        { "beat": 16, "text": "It even comes as JSON, through a public A P I. That's the kind of source Fonti prefers." }
+      ]
+    },
+    {
+      "id": "command", "type": "clip", "clip": "command", "theme": "night", "bars": 9,
+      "kicker": "On your computer", "headline": "It's *already there*",
+      "lines": [
+        { "beat": 1.5, "text": "On your computer, there's nothing to set up. Ask for your profiles, and the first one is already installed." },
+        { "beat": 14, "text": "It's your file now, so change it. Here, we give it a new name." },
+        { "beat": 25.5, "text": "List them again, and your version stays. Fonti never replaces it." }
+      ]
+    },
+    {
+      "id": "tests", "type": "clip", "clip": "tests", "theme": "spring", "bars": 4,
+      "kicker": "The proof", "headline": "Five tests *hold it in place*",
+      "lines": [
+        { "beat": 1.5, "text": "Five acceptance tests check its scope, its categories, its places and its plan. All five pass." }
+      ]
+    },
+    {
+      "id": "close", "type": "close", "theme": "spring", "bars": 4,
+      "kicker": "Journey 02 · Complete", "headline": "Your first profile *is ready*",
+      "lines": [
+        { "beat": 2, "text": "One topic, described once, ready for every family in the G T A. Now, let's go looking." }
+      ]
+    }
+  ]
+}

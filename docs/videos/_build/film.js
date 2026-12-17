@@ -148,7 +148,7 @@ const makers = {
     const blocks = [];
     spec.groups.forEach((set, side) => {
       const columns = set.columns;
-      const left = side === 0 ? -800 : 60;
+      const left = set.left ?? (side === 0 ? -800 : 60);
       const title = flat(700, 60, (c) => { c.font = '600 32px "Film Text"'; c.fillStyle = '#93a39f'; c.fillText(set.title, 0, 40); });
       title.position.set(left + 350, 265, 10);
       group.add(title);
@@ -156,7 +156,7 @@ const makers = {
         const [w, h] = [set.width, 128];
         const block = new THREE.Group();
         block.add(new THREE.Mesh(new RoundedBoxGeometry(w, h, 70, 4, 16), new THREE.MeshStandardMaterial({ color: side === 0 ? C.spring : 0x24463f, roughness: 0.45 })));
-        const label = flat(w, h, (c) => { c.font = '600 31px "Film Display"'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, w / 2, h / 2 + 1); });
+        const label = flat(w, h, (c) => { c.font = `600 ${set.size ?? 31}px "Film Display"`; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, w / 2, h / 2 + 1); });
         label.position.z = 44;
         block.add(label);
         block.userData = { x: left + w / 2 + (i % columns) * (w + 26), y: 150 - Math.floor(i / columns) * (h + 18), at: 0.35 + (side * 8 + i) * beat * 0.5 };
@@ -173,6 +173,55 @@ const makers = {
           block.position.set(block.userData.x, block.userData.y + (1 - back(p)) * 900, (1 - out(p)) * 500 + Math.sin(time * 1.4 + block.userData.x) * 5);
           block.rotation.set((1 - out(p)) * 1.2, 0, (1 - out(p)) * 0.5);
         }
+      },
+    };
+  },
+
+  /** Every combination of two lists, as a field of tiles that rises from the first column to the last. */
+  grid(scene, spec) {
+    lights(scene);
+    const group = new THREE.Group();
+    scene.add(group);
+    const { columns, rows } = spec;
+    const [dx, dy] = [1280 / columns, 560 / rows];
+    const tiles = new THREE.InstancedMesh(new RoundedBoxGeometry(dx - 9, dy - 9, 30, 3, 7), new THREE.MeshStandardMaterial({ roughness: 0.4 }), columns * rows);
+    tiles.frustumCulled = false;
+    const tints = [C.bright, 0x17a191, C.light, 0x2fb5a2].map((color) => new THREE.Color(color));
+    for (let i = 0; i < columns * rows; i++) tiles.setColorAt(i, tints[Math.floor(i / columns) % tints.length]);
+    group.add(tiles);
+    const counter = flat(460, 330, () => {});
+    counter.position.set(650, 0, 60);
+    scene.add(counter);
+    const item = new THREE.Object3D();
+    let shown = -1;
+    return {
+      update: (t, time) => {
+        group.position.set(-165, -60, 0);
+        group.scale.setScalar(0.9);
+        group.rotation.set(lerp(-0.95, -0.5, out(t / 4)), lerp(0.1, 0.22, out(t / 5)), 0.04);
+        let up = 0;
+        for (let i = 0; i < columns * rows; i++) {
+          const [x, y] = [i % columns, Math.floor(i / columns)];
+          const p = clamp((t - 0.6 - x * 0.13 - y * 0.03) / 0.55);
+          if (p > 0.5) up++;
+          item.position.set((x - (columns - 1) / 2) * dx, ((rows - 1) / 2 - y) * dy, (1 - back(p)) * -300 + Math.sin(x * 0.55 + y * 0.4 - time * 2.2) * 16 * p);
+          item.scale.setScalar(Math.max(0.0001, back(p)));
+          item.updateMatrix();
+          tiles.setMatrixAt(i, item.matrix);
+        }
+        tiles.instanceMatrix.needsUpdate = true;
+        if (up === shown) return;
+        shown = up;
+        const c = counter.context;
+        c.clearRect(0, 0, 460, 330);
+        c.textAlign = 'center';
+        c.fillStyle = '#ffffff';
+        c.font = '800 170px "Film Display"';
+        c.fillText(String(up), 230, 150);
+        c.font = '600 34px "Film Text"';
+        c.fillStyle = '#cfeee8';
+        spec.caption.forEach((line, i) => c.fillText(line, 230, 215 + i * 46));
+        counter.texture.needsUpdate = true;
       },
     };
   },

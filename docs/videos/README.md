@@ -5,6 +5,7 @@ One short, narrated film for each journey in [journeys.md](../journeys.md), made
 | Journey | Video | Length |
 |---|---|---:|
 | Set up the workspace | [01-set-up-the-workspace.mp4](01-set-up-the-workspace/01-set-up-the-workspace.mp4) | 2:17 |
+| Set up the first profile | [02-set-up-the-first-profile.mp4](02-set-up-the-first-profile/02-set-up-the-first-profile.mp4) | 2:04 |
 
 ## The standard
 
@@ -25,7 +26,7 @@ npm ci && npx playwright install chromium
 node record.mjs ../NN-journey [clip ...]      # real screens
 node narrate.mjs ../NN-journey                # voice and music; stops if a line does not fit its scene
 node render.mjs ../NN-journey --frame 12 a.jpg   # one still, to check before rendering
-node render.mjs ../NN-journey                 # NN-journey.mp4
+node render.mjs ../NN-journey                 # NN-journey.mp4; run it again if it is interrupted
 ```
 
 | Variable | What it is |
