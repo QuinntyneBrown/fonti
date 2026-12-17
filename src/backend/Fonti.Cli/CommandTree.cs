@@ -60,7 +60,7 @@ internal static class CommandTree
                 Opt<string>("--path", "The SQLite file"),
                 Opt<string>("--connection-env", "The environment variable holding the connection string"))));
         root.Subcommands.Add(Leaf("topics", "List the topics with their sources in each state"));
-        root.Subcommands.Add(Leaf("profiles", "List the topic profiles"));
+        root.Subcommands.Add(ProfilesCommand.Build(context));
         root.Subcommands.Add(Leaf("profile", "Show one topic profile", Arg("profile-id", "The profile's ID")));
         root.Subcommands.Add(Group("campaign", "Run discovery and collection for a profile unattended",
             Leaf("start", "Start a campaign for a profile",

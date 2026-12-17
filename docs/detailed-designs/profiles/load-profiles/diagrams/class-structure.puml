@@ -14,15 +14,21 @@ title Class structure — Load and apply topic profiles
 class Profile {
   +string Id
   +string Name
-  +List<string> Municipalities
-  +List<string> LifeStages
+  +string Description
+  +Area Area
   +string Audience
+  +List<string> LifeStages
   +List<Category> Categories
-  +List<string> SeedQueries
-  +List<string> Exclusions
+  +List<SeedQuery> SeedQueries
+  +List<string> ExcludedPhrases
   +string TimeZone
   +bool AutoApprove
   +CampaignDefaults Campaign
+  +PlanSearches(): List<PlannedSearch>
+}
+class Area {
+  +string Name
+  +List<string> Municipalities
 }
 class Category {
   +string Id
@@ -30,15 +36,35 @@ class Category {
   +string Description
   +List<string> Examples
 }
-class CampaignDefaults {
-  +TimeSpan Duration
-  +int MaxRequestsPerDay
-  +long ModelTokensPerDay
-  +TimeSpan SourceInterval
+class SeedQuery {
+  +string Query
+  +string Category
+  +string Organisation
 }
-class ProfileStore {
-  +Load(id: string): Result<Profile>
-  +List(): IReadOnlyList<Profile>
+class PlannedSearch {
+  +string Municipality
+  +Category Category
+  +string Organisation
+  +string Query
+}
+class CampaignDefaults {
+  +int DurationHours
+  +int MaxRequestsPerDay
+  +long MaxTokensPerDay
+  +int SourceIntervalHours
+}
+interface IProfileStore {
+  +LoadAsync(id: string): Task<Profile>
+  +ListAsync(): Task<IReadOnlyList<Profile>>
+}
+class ProfileFiles {
+  +InstallAsync(): Task
+}
+class ProfileReader <<static>> {
+  +Read(text: string, id: string): Profile or problems
+}
+class ListProfilesHandler {
+  +HandleAsync(): Task<IReadOnlyList<ProfileSummary>>
 }
 class Categorizer {
   +Assign(item: SourceItem, profile: Profile): Category?
@@ -51,7 +77,13 @@ class AreaResolver {
 }
 Profile "1" *-- "1..*" Category
 Profile *-- CampaignDefaults
-ProfileStore ..> Profile : loads
+Profile *-- Area
+Profile "1" *-- "1..*" SeedQuery
+Profile ..> PlannedSearch : plans
+ProfileFiles ..|> IProfileStore
+ProfileFiles ..> ProfileReader : checks with
+ProfileReader ..> Profile : creates
+ListProfilesHandler --> IProfileStore
 Categorizer ..> Profile
 ScopeFilter ..> AreaResolver : uses
 @enduml

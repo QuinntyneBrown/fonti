@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Fonti.Application;
 using Fonti.Application.Settings;
 using Fonti.Infrastructure.DataFolders;
+using Fonti.Infrastructure.Files;
 
 namespace Fonti.Infrastructure.Settings;
 
@@ -45,22 +46,6 @@ public sealed class SettingsFile(DataFolder folder) : ISettingsStore
         return settings;
     }
 
-    public async Task SaveAsync(FontiSettings settings, CancellationToken cancellationToken)
-    {
-        // Written beside the file and moved over it, so that a crash never leaves half a file.
-        var draft = $"{folder.Config}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await using (var file = File.Create(draft))
-            {
-                await JsonSerializer.SerializeAsync(file, settings, Json, cancellationToken);
-            }
-
-            File.Move(draft, folder.Config, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(draft);
-        }
-    }
+    public Task SaveAsync(FontiSettings settings, CancellationToken cancellationToken) =>
+        AtomicFile.WriteAsync(folder.Config, file => JsonSerializer.SerializeAsync(file, settings, Json, cancellationToken));
 }

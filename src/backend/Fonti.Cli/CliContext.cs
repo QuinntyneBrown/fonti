@@ -1,10 +1,12 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Fonti.Application.Profiles;
 using Fonti.Application.Secrets;
 using Fonti.Application.Settings;
 using Fonti.Infrastructure;
 using Fonti.Infrastructure.Catalog;
 using Fonti.Infrastructure.DataFolders;
+using Fonti.Infrastructure.Profiles;
 using Fonti.Infrastructure.Secrets;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -30,8 +32,10 @@ internal sealed class CliContext(TextWriter output, TextWriter error, Func<strin
         services = new ServiceCollection()
             .AddFontiInfrastructure(environment, verbose ? error : null)
             .AddScoped<SetSettingHandler>()
+            .AddScoped<ListProfilesHandler>()
             .BuildServiceProvider(validateScopes: true);
         services.GetRequiredService<DataFolder>().Create();
+        await services.GetRequiredService<ProfileFiles>().InstallAsync(cancellationToken);
         await using var scope = Scope();
         await scope.ServiceProvider.GetRequiredService<CatalogMigrator>().MigrateAsync(cancellationToken);
         await services.GetRequiredService<KnownSecrets>().MaskAsync(cancellationToken);

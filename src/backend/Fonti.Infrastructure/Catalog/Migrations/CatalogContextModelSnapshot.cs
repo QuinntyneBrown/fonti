@@ -89,6 +89,20 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.ToTable("Sources");
                 });
 
+            modelBuilder.Entity("Fonti.Domain.Sources.Topic", b =>
+                {
+                    b.Property<string>("Slug")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Slug");
+
+                    b.ToTable("Topics");
+                });
+
             modelBuilder.Entity("Fonti.Infrastructure.Http.RobotsFile", b =>
                 {
                     b.Property<string>("Origin")
@@ -104,6 +118,36 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.HasKey("Origin");
 
                     b.ToTable("RobotsFiles");
+                });
+
+            modelBuilder.Entity("SourceTopics", b =>
+                {
+                    b.Property<string>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TopicsSlug")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("SourceId", "TopicsSlug");
+
+                    b.HasIndex("TopicsSlug");
+
+                    b.ToTable("SourceTopics");
+                });
+
+            modelBuilder.Entity("SourceTopics", b =>
+                {
+                    b.HasOne("Fonti.Domain.Sources.Source", null)
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Fonti.Domain.Sources.Topic", null)
+                        .WithMany()
+                        .HasForeignKey("TopicsSlug")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

@@ -12,6 +12,8 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
 {
     public DbSet<Source> Sources => Set<Source>();
 
+    public DbSet<Topic> Topics => Set<Topic>();
+
     public DbSet<Run> Runs => Set<Run>();
 
     public DbSet<RobotsFile> RobotsFiles => Set<RobotsFile>();
@@ -27,6 +29,13 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.Property(s => s.ApiKey)
                 .HasColumnName("ApiKeyEnv")
                 .HasConversion(key => key!.Name, name => new SecretRef(name));
+            source.HasMany(s => s.Topics).WithMany().UsingEntity("SourceTopics");
+        });
+
+        modelBuilder.Entity<Topic>(topic =>
+        {
+            topic.HasKey(t => t.Slug);
+            topic.Property(t => t.Name);
         });
 
         modelBuilder.Entity<Run>(run =>

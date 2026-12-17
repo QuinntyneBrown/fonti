@@ -5,8 +5,8 @@
 | Set up the workspace | Clone, build and test the .NET solution and Angular workspace | 3 | 100% |
 | Configure Fonti | Set the contact, request limits, language model and data folder | 2 | 75% |
 | Open the local web interface | Start fonti serve and sign in with the one-time link | 3 | 0% |
-| Load a topic profile | Read, validate and list profiles from the profiles folder | 2 | 0% |
-| Set up the first profile | Ship the GTA pregnancy and early years profile | 2 | 0% |
+| Load a topic profile | Read, validate and list profiles from the profiles folder | 2 | 90% |
+| Set up the first profile | Ship the GTA pregnancy and early years profile | 2 | 100% |
 | Discover sources for a topic | Agent searches, checks and proposes sources into the catalog | 5 | 0% |
 | Review a source | Inspect a candidate, then approve, reject or retire it | 3 | 0% |
 | Approve sources by rule | Approve candidates automatically when every rule passes | 2 | 0% |

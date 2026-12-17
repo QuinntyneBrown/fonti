@@ -1,11 +1,14 @@
 using Fonti.Application.Fetching;
+using Fonti.Application.Profiles;
 using Fonti.Application.Runs;
 using Fonti.Application.Secrets;
 using Fonti.Application.Settings;
+using Fonti.Application.Sources;
 using Fonti.Infrastructure.Catalog;
 using Fonti.Infrastructure.DataFolders;
 using Fonti.Infrastructure.Http;
 using Fonti.Infrastructure.Logging;
+using Fonti.Infrastructure.Profiles;
 using Fonti.Infrastructure.Secrets;
 using Fonti.Infrastructure.Settings;
 using Microsoft.Data.Sqlite;
@@ -33,6 +36,9 @@ public static class InfrastructureServices
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         services.AddSingleton<IRunStore, CatalogRunStore>();
         services.AddSingleton<RunRecorder>();
+        services.AddSingleton<ISourceStore, CatalogSourceStore>();
+        services.AddSingleton<ProfileFiles>();
+        services.AddSingleton<IProfileStore>(provider => provider.GetRequiredService<ProfileFiles>());
         services.AddSingleton(DataFolder.Resolve(environment));
         services.AddSingleton<ISettingsStore, SettingsFile>();
         services.AddDbContextFactory<CatalogContext>((provider, options) => options.UseSqlite(

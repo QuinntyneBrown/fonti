@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/QuinntyneBrown/fonti/main/docs/schema/profile.schema.json",
+  "title": "Fonti topic profile",
+  "description": "What a topic covers, where, for whom, and how Fonti searches for it (L2-038). The file is named after the profile's ID.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "description", "area", "audience", "lifeStages", "categories", "seedQueries", "excludedPhrases", "timeZone", "autoApprove", "campaign"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "$ref": "#/$defs/id", "description": "Also the file's name, without .json." },
+    "name": { "$ref": "#/$defs/text" },
+    "description": { "$ref": "#/$defs/text" },
+    "area": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "municipalities"],
+      "properties": {
+        "name": { "$ref": "#/$defs/text" },
+        "municipalities": { "$ref": "#/$defs/texts", "description": "In the order a campaign searches them." }
+      }
+    },
+    "audience": { "$ref": "#/$defs/text" },
+    "lifeStages": { "$ref": "#/$defs/texts" },
+    "categories": {
+      "description": "In order: an event takes the first category it fits.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "description", "examples"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "$ref": "#/$defs/text" },
+          "description": { "$ref": "#/$defs/text" },
+          "examples": { "$ref": "#/$defs/texts" }
+        }
+      }
+    },
+    "seedQueries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query", "category", "organisation"],
+        "properties": {
+          "query": { "type": "string", "pattern": "\\{municipality\\}", "description": "Searched once for each municipality, whose name replaces {municipality}." },
+          "category": { "$ref": "#/$defs/id", "description": "The ID of the category it looks for." },
+          "organisation": { "$ref": "#/$defs/text", "description": "The kind of organisation it looks for." }
+        }
+      }
+    },
+    "excludedPhrases": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+    "timeZone": { "$ref": "#/$defs/text", "description": "The IANA time zone of event times, such as America/Toronto." },
+    "autoApprove": { "type": "boolean", "description": "Whether sources that pass every rule are approved without the owner." },
+    "campaign": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["durationHours", "maxRequestsPerDay", "maxTokensPerDay", "sourceIntervalHours"],
+      "properties": {
+        "durationHours": { "type": "integer", "minimum": 1, "maximum": 720 },
+        "maxRequestsPerDay": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "maxTokensPerDay": { "type": "integer", "minimum": 1, "maximum": 1000000000000 },
+        "sourceIntervalHours": { "type": "integer", "minimum": 1, "maximum": 720 }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 100 },
+    "text": { "type": "string", "pattern": "\\S" },
+    "texts": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/text" } }
+  }
+}

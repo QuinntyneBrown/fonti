@@ -4,8 +4,8 @@ LAYOUT_WITH_LEGEND()
 title Components — Load and apply topic profiles
 
 Container_Boundary(b, "Fonti.Infrastructure and Fonti.Domain") {
-  Component(store, "ProfileStore", "Fonti.Infrastructure", "Reads, validates, watches")
-  Component(schema, "ProfileSchema", "JSON Schema", "profile.schema.json")
+  Component(store, "ProfileFiles", "Fonti.Infrastructure", "Installs and reads profiles")
+  Component(reader, "ProfileReader", "Fonti.Infrastructure", "Checks against profile.schema.json")
   Component(cat, "Categorizer", "Domain", "First matching category")
   Component(scope, "ScopeFilter", "Domain", "Area, life stages, audience")
   Component(area, "AreaResolver", "Domain", "Municipality or Online")
@@ -13,7 +13,7 @@ Container_Boundary(b, "Fonti.Infrastructure and Fonti.Domain") {
 }
 
 Rel(store, files, "Reads")
-Rel(store, schema, "Validates against")
+Rel(store, reader, "Checks files with")
 Rel(scope, area, "Uses")
 Rel(cat, store, "Gets categories from")
 @enduml
