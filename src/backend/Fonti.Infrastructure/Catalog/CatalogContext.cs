@@ -3,7 +3,9 @@ using Fonti.Domain.Runs;
 using Fonti.Domain.Secrets;
 using Fonti.Domain.Sources;
 using Fonti.Infrastructure.Http;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Design;
 
 namespace Fonti.Infrastructure.Catalog;
@@ -28,6 +30,17 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.Ignore(s => s.Id);
             source.Ignore(s => s.SampleNote);
             source.Ignore(s => s.MaxBytes);
+            source.Ignore(s => s.Mapping);
+            source.Property<SortedDictionary<string, string>>("mapping")
+                .HasColumnName("Mapping")
+                .HasDefaultValueSql("'{}'")
+                .HasConversion(
+                    fields => JsonSerializer.Serialize(fields, (JsonSerializerOptions?)null),
+                    json => new SortedDictionary<string, string>(JsonSerializer.Deserialize<Dictionary<string, string>>(json, (JsonSerializerOptions?)null)!, StringComparer.Ordinal),
+                    new ValueComparer<SortedDictionary<string, string>>(
+                        (a, b) => a!.SequenceEqual(b!),
+                        fields => fields.Aggregate(0, (hash, field) => HashCode.Combine(hash, field.Key, field.Value)),
+                        fields => new SortedDictionary<string, string>(fields, StringComparer.Ordinal)));
             source.HasIndex(s => s.CanonicalUrl).IsUnique();
             source.Property(s => s.Name);
             source.Property(s => s.EntryUrl);

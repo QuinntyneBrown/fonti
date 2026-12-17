@@ -18,7 +18,7 @@ public sealed class AdapterSet(IEnumerable<IAdapter> registered) : IAdapters
         Source source, string? cursor, IPoliteHttpClient http, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var adapter = Find(source)?.Adapter ?? throw new AdapterException("No adapter fits this source yet.");
-        var context = new AdapterContext(source.EntryUrl, new Dictionary<string, string>(), cursor, http);
+        var context = new AdapterContext(source.EntryUrl, source.Mapping, cursor, http);
         await foreach (var item in adapter.ReadAsync(context, cancellationToken))
         {
             yield return string.IsNullOrWhiteSpace(item?.Key) ? throw new AdapterException("The adapter gave an item without a key.") : item;
@@ -37,6 +37,9 @@ public static class AdapterServices
     public static IServiceCollection AddFontiAdapters(this IServiceCollection services)
     {
         services.AddSingleton<IAdapter, FeedAdapter>();
+        services.AddSingleton<IAdapter, JsonApiAdapter>();
+        services.AddSingleton<IAdapter, CsvAdapter>();
+        services.AddSingleton<IAdapter, SitemapAdapter>();
         services.AddSingleton<IAdapters, AdapterSet>();
         return services;
     }

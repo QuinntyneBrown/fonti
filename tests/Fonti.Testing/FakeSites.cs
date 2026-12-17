@@ -14,11 +14,12 @@ public sealed class FakeSites : IPoliteHttpClient
     /// <summary>The same visits, with what each request asked for.</summary>
     public List<FetchRequest> Requests { get; } = [];
 
-    public FakeSites Has(string url, string body, string type = "text/html; charset=utf-8")
+    public FakeSites Has(string url, string body, string type = "text/html; charset=utf-8") => Has(url, Encoding.UTF8.GetBytes(body), type);
+
+    public FakeSites Has(string url, byte[] body, string type)
     {
         pages[url] = () => new FetchResult(
-            new Uri(url), 200, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Content-Type"] = type },
-            new MemoryStream(Encoding.UTF8.GetBytes(body)));
+            new Uri(url), 200, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Content-Type"] = type }, new MemoryStream(body));
         return this;
     }
 

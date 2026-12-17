@@ -19,6 +19,7 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     private readonly List<Topic> topics = [];
     private readonly List<SampleItem> sample = [];
     private List<string> approvalRules = [];
+    private SortedDictionary<string, string> mapping = new(StringComparer.Ordinal);
 
     /// <summary>Counted up by the catalog, so that two sources found at the same time never share an ID.</summary>
     public int Number { get; private set; }
@@ -58,6 +59,9 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
 
     /// <summary>When its adapter last passed its test against the current fixture. Null until then (L2-014).</summary>
     public DateTimeOffset? AdapterTestedAt { get; private set; }
+
+    /// <summary>What the owner told its adapter about the source, such as where the items are (L2-012).</summary>
+    public IReadOnlyDictionary<string, string> Mapping => mapping;
 
     /// <summary>The largest response to read from it, in MB, if the owner raised it (L2-029).</summary>
     public int? MaxSize { get; private set; }
@@ -238,6 +242,24 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     public void RecordedFixture(string adapter)
     {
         UseAdapter(adapter);
+        AdapterTestedAt = null;
+    }
+
+    /// <summary>Sets each field, or removes it if its value is empty. A new mapping needs a new test.</summary>
+    public void Map(IReadOnlyDictionary<string, string> fields)
+    {
+        foreach (var (name, value) in fields)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                mapping.Remove(name);
+            }
+            else
+            {
+                mapping[name] = value.Trim();
+            }
+        }
+
         AdapterTestedAt = null;
     }
 

@@ -36,6 +36,14 @@ public static class RunGate
     }
 
     /// <exception cref="InvalidInputException">No adapter fits the source.</exception>
-    public static AdapterInfo AdapterOf(Source source, IAdapters adapters) =>
-        adapters.For(source) ?? throw new InvalidInputException("No adapter fits this source yet.");
+    /// <exception cref="InvalidInputException">The source's mapping lacks a field the adapter needs (L2-012).</exception>
+    public static AdapterInfo AdapterOf(Source source, IAdapters adapters)
+    {
+        var adapter = adapters.For(source) ?? throw new InvalidInputException("No adapter fits this source yet.");
+        var missing = adapter.RequiredConfig.Where(field => !source.Mapping.ContainsKey(field)).ToList();
+        return missing.Count == 0
+            ? adapter
+            : throw new InvalidInputException(
+                $"This source's mapping needs {Words.List(missing)}. Add it with: fonti source {source.Id} --map {missing[0]}=<value>");
+    }
 }

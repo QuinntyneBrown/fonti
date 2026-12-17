@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using Fonti.Application;
+using Fonti.Application.Adapters;
 using Fonti.Application.Runs;
 using Fonti.Application.Sources;
 using Fonti.Domain;
@@ -19,10 +20,25 @@ internal static class SourceCommand
         {
             Description = $"The largest response to read from it, in MB: {Source.DefaultMaxSize} unless you raise it, up to {Source.LargestMaxSize}",
         };
-        var command = new Command("source", "Show one source, or change how much is read from it") { id, maxSize };
+        var map = new Option<string[]>("--map")
+        {
+            Description = "Set a field of the source's mapping, written as name=value, such as items=data.events. An empty value removes the field",
+        };
+        var command = new Command("source", "Show one source, change its mapping, or change how much is read from it") { id, maxSize, map };
         command.SetAction(async (result, cancellationToken) =>
         {
             await using var scope = context.Scope();
+            if (result.GetValue(map) is { Length: > 0 } fields)
+            {
+                var mapped = await scope.ServiceProvider.GetRequiredService<MapSourceHandler>()
+                    .HandleAsync(new MapSource(result.GetRequiredValue(id), fields), cancellationToken);
+                context.Write(
+                    result.GetValue(CommandTree.Json),
+                    new { id = mapped.Id, mapping = mapped.Mapping },
+                    mapped.Mapping.Count == 0 ? $"{mapped.Id} has no mapping." : $"{mapped.Id}'s mapping: {Mapping(mapped)}.");
+                return ExitCodes.Success;
+            }
+
             if (result.GetValue(maxSize) is { } size)
             {
                 if (size is < 1 or > Source.LargestMaxSize)
@@ -67,6 +83,7 @@ internal static class SourceCommand
         apiKeyEnv = source.ApiKey?.Name,
         adapter = source.Adapter,
         adapterTestedAt = source.AdapterTestedAt,
+        mapping = source.Mapping,
         maxSize = source.MaxSize ?? Source.DefaultMaxSize,
         termsUrl = source.TermsUrl,
         terms = source.Terms?.KebabName(),
@@ -100,6 +117,7 @@ internal static class SourceCommand
             ("Access", source.Access.KebabName()),
             ("API key in", source.ApiKey?.Name),
             ("Adapter", source.Adapter is { } adapter ? $"{adapter} · {(source.AdapterTestedAt is { } tested ? $"passed its test {Time(tested)}" : "not tested")}" : null),
+            ("Mapping", source.Mapping.Count > 0 ? Mapping(source) : null),
             ("Largest read", source.MaxSize is { } mb ? $"{mb} MB" : null),
             ("Terms", source.TermsUrl?.AbsoluteUri),
             ("Terms say", Words(source.Terms)),
@@ -124,4 +142,6 @@ internal static class SourceCommand
     private static string? TimeOrNull(DateTimeOffset? time) => time is { } at ? Time(at) : null;
 
     private static string Time(DateTimeOffset time) => time.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+
+    private static string Mapping(Source source) => string.Join(", ", source.Mapping.Select(f => $"{f.Key}={f.Value}"));
 }
