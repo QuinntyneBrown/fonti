@@ -2,7 +2,7 @@
 
 **Find the data sources for a topic, collect their events, and import them anywhere. On your own computer.**
 
-Fonti is a local data-mining tool. Give it a topic and an AI agent searches for the feeds, APIs, endpoints and websites that publish data about it. Fonti keeps every source it finds in a local catalog. Once a source is approved, Fonti runs a tested adapter against it and writes the events it collects as JSON in [Oggio](https://github.com/QuinntyneBrown/oggio)'s event import format. You can upload that file to Oggio as it is, or import it into a database of your choice.
+Fonti is a local data-mining tool. Give it a topic and an AI agent searches for the feeds, APIs, endpoints and websites that publish data about it. Fonti keeps every source it finds in a local catalog. Once a source is approved, Fonti runs a tested adapter against it and writes the events it collects as JSON in Oggio's event import format. You can upload that file to Oggio as it is, or import it into a database of your choice.
 
 *Fonti* means “sources” in Italian.
 

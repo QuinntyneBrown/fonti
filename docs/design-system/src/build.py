@@ -4,7 +4,7 @@
     python docs/design-system/src/build.py
 
 Fonti inherits Oggio's design system (tokens, components.css, admin.css and the pages for every
-component Fonti's mocks use, copied from QuinntyneBrown/oggio at commit 7a7a79b). This script:
+component Fonti's mocks use, adopted as the base design system). This script:
   1. writes one page per Fonti component from the specimens the mock builder draws,
   2. rebuilds the navigation on every page so it lists exactly the pages that exist,
   3. points inherited links to Oggio mocks at the Oggio repository, and
@@ -21,8 +21,6 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 MOCKS = ROOT.parent / "mocks"
-OGGIO = "https://github.com/QuinntyneBrown/oggio/blob/7a7a79b/docs"
-OGGIO_RAW = "https://raw.githubusercontent.com/QuinntyneBrown/oggio/7a7a79b/docs"
 
 _spec = importlib.util.spec_from_file_location("mockbuild", MOCKS / "_build" / "build.py")
 M = importlib.util.module_from_spec(_spec)
@@ -421,16 +419,17 @@ def adopt(path: Path, prefix: str) -> None:
         s = s.replace(f'<link rel="stylesheet" href="{prefix}assets/ds.css">', f'<link rel="stylesheet" href="{prefix}assets/fonti.css">\n<link rel="stylesheet" href="{prefix}assets/ds.css">')
         if f'{prefix}assets/admin.css' not in s:
             s = s.replace(f'<link rel="stylesheet" href="{prefix}assets/fonti.css">', f'<link rel="stylesheet" href="{prefix}assets/admin.css">\n<link rel="stylesheet" href="{prefix}assets/fonti.css">')
-    # Links to Oggio's mocks and assets go to the Oggio repository at the copied commit.
-    s = re.sub(r'href="\.\./\.\./mocks/([^"]+)"', lambda m: f'href="{OGGIO}/mocks/{m.group(1)}"' if not (MOCKS / m.group(1).split("#")[0]).exists() else m.group(0), s)
-    s = re.sub(r'href="\.\./\.\./([\w./-]+\.md)(#[^"]*)?"', lambda m: f'href="{OGGIO}/{m.group(1)}{m.group(2) or ""}"' if not (ROOT.parent / m.group(1)).exists() else m.group(0), s)
-    s = re.sub(r'src="\.\./\.\./mocks/([^"]+)"', lambda m: f'src="{OGGIO_RAW}/mocks/{m.group(1)}"', s)
+    # Links to mocks and docs that Fonti doesn't have become plain text; their images are dropped.
+    s = re.sub(r'<a href="\.\./\.\./mocks/([^"#]+)[^"]*"[^>]*>(.*?)</a>', lambda m: m.group(0) if (MOCKS / m.group(1)).exists() else m.group(2), s, flags=re.S)
+    s = re.sub(r'<a href="\.\./\.\./([\w./-]+\.md)[^"]*"[^>]*>(.*?)</a>', lambda m: m.group(0) if (ROOT.parent / m.group(1)).exists() else m.group(2), s, flags=re.S)
+    s = re.sub(r'<img[^>]*src="\.\./\.\./mocks/[^"]*"[^>]*>', '', s)
     # Links to pages that were not carried over become plain text.
     def keep(m):
         target = (path.parent / m.group(1).split("#")[0]).resolve()
         return m.group(0) if target.exists() else None
     s = re.sub(r'<a href="((?:\.\./)?(?:components|patterns|foundations)?/?[\w-]+\.html(?:#[\w-]+)?)"[^>]*>(.*?)</a>',
                lambda m: m.group(0) if (path.parent / m.group(1).split("#")[0]).resolve().exists() else m.group(2), s)
+    s = s.replace('<p>Mocks it was extracted from:</p>', '<p>Inherited from the base design system. Examples it was extracted from:</p>')
     if "<!--NAV-->" not in s:
         s = re.sub(r'<nav class="ds-nav".*?</nav>', "<!--NAV-->", s, count=1, flags=re.S)
     path.write_text(s, encoding="utf-8")
@@ -468,7 +467,7 @@ def index_page():
 {section("components", "All components", cards("components"))}
 {section("patterns", "Patterns", cards("patterns"))}
 {section("use", "How to use", "<ol><li>Link <code>tokens/tokens.css</code>, <code>assets/components.css</code>, <code>assets/admin.css</code> and <code>assets/fonti.css</code>, in that order.</li><li>Build the shell from <a href=\"components/app-shell.html\">App shell</a>: side rail from 768px, bottom bar below it.</li><li>Change a colour, size or duration only in <code>tokens/tokens.css</code>; the Angular <code>components</code> library reads the same tokens.</li><li>Rebuild these pages with <code>python docs/design-system/src/build.py</code> after a mock changes.</li></ol>")}
-{section("provenance", "Provenance", f'<p>Tokens, <code>components.css</code>, <code>admin.css</code>, the foundations, the patterns and the inherited component pages come from <a href="{OGGIO}/design-system/README.md">Oggio’s design system</a> at commit <code>7a7a79b</code>. Their examples and source links are Oggio’s. Fonti’s pages and <code>fonti.css</code> come from <a href="../mocks/README.md">Fonti’s mocks</a>.</p>')}
+{section("provenance", "Provenance", f'<p>Tokens, <code>components.css</code>, <code>admin.css</code>, the foundations, the patterns and the inherited component pages are the base design system, adopted in full. Their examples come from the product it was first drawn for. Fonti’s pages and <code>fonti.css</code> come from <a href="../mocks/README.md">Fonti’s mocks</a>.</p>')}
 '''
     return out + FOOT.format(p=p)
 
@@ -510,7 +509,7 @@ The mocks link these files directly, so a token change shows in every mock.
 
 ## Components from Oggio
 
-These pages are Oggio's, unchanged apart from navigation and links. Their examples show Oggio content; the classes are the ones Fonti's mocks use.
+These pages come from the base design system, unchanged apart from navigation. Their examples come from the product it was first drawn for; the classes are the ones Fonti's mocks use.
 
 | Component | Purpose |
 |---|---|

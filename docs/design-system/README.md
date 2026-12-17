@@ -52,7 +52,7 @@ The mocks link these files directly, so a token change shows in every mock.
 
 ## Components from Oggio
 
-These pages are Oggio's, unchanged apart from navigation and links. Their examples show Oggio content; the classes are the ones Fonti's mocks use.
+These pages come from the base design system, unchanged apart from navigation. Their examples come from the product it was first drawn for; the classes are the ones Fonti's mocks use.
 
 | Component | Purpose |
 |---|---|

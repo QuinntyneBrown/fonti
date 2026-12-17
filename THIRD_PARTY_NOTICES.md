@@ -5,7 +5,7 @@ Fonti is licensed under the [MIT License](LICENSE). It includes the third-party 
 ## Oggio design system
 
 - **Where:** `docs/design-system/` (`tokens/tokens.css`, `assets/components.css`, `assets/admin.css` and the inherited pages)
-- **Source:** the design system of [Oggio](https://github.com/QuinntyneBrown/oggio), by Quinntyne Brown
+- **Source:** the design system of Oggio, by Quinntyne Brown
 - **Use:** the layout, spacing, navigation and components of Fonti's HTML mocks follow Oggio Admin
 
 ## DM Sans
