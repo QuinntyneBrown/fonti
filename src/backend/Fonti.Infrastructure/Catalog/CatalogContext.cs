@@ -30,10 +30,15 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.HasIndex(s => s.CanonicalUrl).IsUnique();
             source.Property(s => s.Name);
             source.Property(s => s.EntryUrl);
-            source.Property(s => s.State).HasConversion<string>();
+            source.Property(s => s.State).HasConversion<string>().IsConcurrencyToken();
+            source.Property(s => s.Terms).HasConversion(terms => terms!.Value.KebabName(), name => EnumNames.Parse<TermsVerdict>(name));
             source.Property(s => s.Type).HasConversion(type => type.KebabName(), name => EnumNames.Parse<SourceType>(name));
             source.Property(s => s.Access).HasConversion(access => access.KebabName(), name => EnumNames.Parse<SourceAccess>(name));
-            source.Property(s => s.SampledAt).HasConversion(time => time!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+            foreach (var time in new[] { nameof(Source.SampledAt), nameof(Source.ApprovedAt), nameof(Source.RejectedAt), nameof(Source.RetiredAt) })
+            {
+                source.Property<DateTimeOffset?>(time).HasConversion(t => t!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+            }
+
             source.OwnsMany(s => s.Sample, sample => sample.ToJson());
             source.Property(s => s.ApiKey)
                 .HasColumnName("ApiKeyEnv")

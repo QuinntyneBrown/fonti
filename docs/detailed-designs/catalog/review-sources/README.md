@@ -11,13 +11,15 @@ The owner can reject a candidate with a reason, which keeps later campaigns from
 
 ## Description
 
-- **`SourceLifecycle`** — state machine on the `Source` entity in `Fonti.Domain`. Its `Approve`, `Reject`, `Retire` and `ClearAttention` methods enforce the allowed transitions.
-- **`ApproveSourceHandler`** — application handler. It requires a recorded terms verdict and refuses the verdict `forbids` (L2-025).
+- **`Source`** — entity in `Fonti.Domain`. Its `Approve`, `Reject` and `Retire` methods hold the allowed transitions. Each returns the reason it refused, or nothing if it changed the state. A source can be rejected while `Proposed` or `Approved`, and retired only while `Approved`. `Rejected` and `Retired` are final.
+- **`ApproveSourceHandler`** — application handler. A source with a terms of use URL needs a terms verdict, recorded once; a source with no known terms does not. The verdict `forbids` refuses approval. A verdict is kept even when approval is refused, so giving `forbids` for an `Approved` source stops it from running (L2-010, L2-025).
 - **`RejectSourceHandler`** and **`RetireSourceHandler`** — application handlers for the other transitions; rejecting requires a reason.
-- **`AutoApprovalPolicy`** — in `Fonti.Domain`. It evaluates the rules of L2-048 against a candidate and returns the rules passed and failed.
-- **`TermsReader`** — in `Fonti.Agent`. Under automatic approval, it records a verdict and the sentence of the terms it based the verdict on; any doubt returns `Unclear`.
-- **`SourcesEndpoints`** — routes in `Fonti.Api` used by the source drawer and its dialogs.
-- **`RunGate`** — in `Fonti.Application`. Every job asks it whether a source may run (L2-010).
+- **`ISourceStore.ChangeAsync`** — port that loads a source, applies a change and saves it. The catalog uses the state as a concurrency token: if another run changed the state first, the change is decided again on what that run saved.
+- **`ReviewCommands`** — `fonti approve`, `fonti reject` and `fonti retire` in `Fonti.Cli`. A refusal is printed and exits with 2.
+- **`AutoApprovalPolicy`** — planned (#17): in `Fonti.Domain`. It evaluates the rules of L2-048 against a candidate and returns the rules passed and failed.
+- **`TermsReader`** — planned (#17): in `Fonti.Agent`. Under automatic approval, it records a verdict and the sentence of the terms it based the verdict on; any doubt leaves the verdict empty and the candidate `Proposed`.
+- **`SourcesEndpoints`** — planned (#32): routes in `Fonti.Api` used by the source drawer and its dialogs.
+- **`RunGate`** — in `Fonti.Application`. Every job asks it whether a source may run, before any request (L2-010). `fonti run` uses it; the job itself arrives with slice 13 (#21).
 
 ## Requirements
 
@@ -47,7 +49,7 @@ The web interface and the CLI both change a source through the same application 
 
 ### Components
 
-Handlers load the source, ask the lifecycle to change state, and save it; the policy and terms reader serve automatic approval.
+Handlers load the source, ask it to change state, and save it; the policy and terms reader serve automatic approval.
 
 ![C4 component view: review and approve sources](diagrams/c4-component.png)
 

@@ -1,7 +1,8 @@
 // Acceptance Test
-// Traces to: L2-006, L2-007
+// Traces to: L2-006, L2-007, L2-009
 // Description: a source found again is linked to the new topic and not added, however its address
-// is written, and a feed keeps the page that links to it as its origin.
+// is written, and a feed keeps the page that links to it as its origin. Two reviews of one source
+// at the same time do not overwrite each other.
 
 using Fonti.Application.Sources;
 using Fonti.Domain.Sources;
@@ -100,6 +101,22 @@ public sealed class SourceCatalogTests
         Assert.Equal(page, (await store.FindAsync(feed.Source.Id, default))!.Origin);
     }
 
+    [Fact]
+    public async Task A_review_is_decided_again_when_another_run_changes_the_source_first()
+    {
+        var at = new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
+        await store.SaveAsync(Feed("https://library.example/events"), Libraries, default);
+        var rejectedFirst = new Meanwhile(() => store.ChangeAsync("src_0001", s => s.Reject("Outside the area", at), default));
+        string? refusal = null;
+
+        var source = await new CatalogSourceStore(catalog.With(rejectedFirst)).ChangeAsync("src_0001", s => refusal = s.Approve(null, at), default);
+
+        Assert.Equal("Only a proposed source can be approved. This one is rejected.", refusal);
+        Assert.Equal(SourceState.Rejected, source!.State);
+        var saved = (await store.FindAsync("src_0001", default))!;
+        Assert.Equal((SourceState.Rejected, null), (saved.State, saved.ApprovedAt));
+    }
+
     private static Source Feed(string url) => new("Library", new Uri(url), SourceType.Rss);
 
     /// <summary>Refuses the first save, as the unique index does, after another run has saved.</summary>
@@ -119,6 +136,24 @@ public sealed class SourceCatalogTests
                 lost = true;
                 await other();
                 throw new DbUpdateException("UNIQUE constraint failed: Sources.CanonicalUrl");
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>Lets another run save just before the first save.</summary>
+    private sealed class Meanwhile(Func<Task> other) : SaveChangesInterceptor
+    {
+        private bool done;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (!done)
+            {
+                done = true;
+                await other();
             }
 
             return result;

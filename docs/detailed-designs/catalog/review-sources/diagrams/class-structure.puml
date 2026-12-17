@@ -15,7 +15,6 @@ enum TermsVerdict {
   Allows
   Silent
   Forbids
-  Unclear
 }
 enum ApprovedBy {
   Owner
@@ -23,15 +22,16 @@ enum ApprovedBy {
 }
 class Source {
   +SourceState State
-  +TermsVerdict? Verdict
-  +string VerdictQuote
+  +TermsVerdict? Terms
+  +string TermsQuote
   +ApprovedBy? ApprovedBy
   +DateTimeOffset? ApprovedAt
-  +string RejectReason
-  +Approve(verdict: TermsVerdict, by: ApprovedBy): Result
-  +Reject(reason: string): Result
-  +Retire(): Result
-  +ClearAttention(): Result
+  +DateTimeOffset? RejectedAt
+  +string? RejectedReason
+  +DateTimeOffset? RetiredAt
+  +Approve(terms: TermsVerdict?, at: DateTimeOffset): string?
+  +Reject(reason: string, at: DateTimeOffset): string?
+  +Retire(at: DateTimeOffset): string?
 }
 class AutoApprovalPolicy {
   +Evaluate(source: Source, profile: Profile): ApprovalDecision
@@ -42,8 +42,19 @@ class ApprovalDecision {
   +List<string> Failed
 }
 class RunGate {
-  +CanRun(source: Source): Result
+  +Check(source: Source)
 }
+interface ISourceStore {
+  +ChangeAsync(id: string, change: Action<Source>): Source?
+}
+class ApproveSourceHandler
+class RejectSourceHandler
+class RetireSourceHandler
+ApproveSourceHandler ..> ISourceStore
+RejectSourceHandler ..> ISourceStore
+RetireSourceHandler ..> ISourceStore
+ISourceStore ..> Source : loads and saves
+note bottom of ApprovalDecision : AutoApprovalPolicy, ApprovedBy and TermsQuote\narrive with slice 09 (#17)
 Source --> TermsVerdict
 Source --> ApprovedBy
 AutoApprovalPolicy ..> ApprovalDecision : returns

@@ -182,7 +182,7 @@ fonti topics
 fonti sources --topic gta-pregnancy-early-years --state Proposed
 fonti sources --type rss
 fonti source src_0005
-fonti approve src_0005
+fonti approve src_0005 --terms silent   # what its terms say about automated access: allows, silent or forbids
 fonti reject src_0008 --reason "Terms forbid automated access"
 fonti retire src_0012
 

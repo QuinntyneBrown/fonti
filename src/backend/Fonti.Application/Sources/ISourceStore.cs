@@ -15,6 +15,13 @@ public interface ISourceStore
     /// <summary>The source with its topics, or null if there is none with that ID.</summary>
     Task<Source?> FindAsync(string id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Changes a source and saves it. If another run changes its state at the same time, the change
+    /// is made again on what that run saved.
+    /// </summary>
+    /// <returns>The changed source, or null if there is none with that ID.</returns>
+    Task<Source?> ChangeAsync(string id, Action<Source> change, CancellationToken cancellationToken);
+
     /// <summary>The sources that match every filter given, by ID.</summary>
     Task<IReadOnlyList<SourceSummary>> ListAsync(SourceFilter filter, CancellationToken cancellationToken);
 
@@ -25,6 +32,9 @@ public interface ISourceStore
 /// <param name="Source">The source as the catalog has it.</param>
 /// <param name="Added">False if it was already in the catalog.</param>
 public sealed record SavedSource(Source Source, bool Added);
+
+/// <summary>A command named a source that is not in the catalog.</summary>
+public sealed class SourceNotFoundException() : InvalidInputException("No source with that ID.");
 
 public sealed record SourceFilter
 {

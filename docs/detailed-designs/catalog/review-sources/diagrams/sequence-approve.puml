@@ -27,11 +27,12 @@ ep -> ep : Check session, Host and CSRF (L2-052)
 ep -> handler : Send ApproveSource
 handler -> db : Load source
 alt verdict is forbids
+  handler -> db : Keep the verdict
   handler --> ep : Refused (L2-025)
   ep --> client : 409 ProblemDetails
   client --> page : Show "This source's terms forbid automated access."
 else allows or silent
-  handler -> entity : Approve(verdict, Owner) (L2-009)
+  handler -> entity : Approve(verdict, now) (L2-009)
   entity --> handler : Approved
   handler -> db : Save in one unit of work
   handler --> ep : Approved

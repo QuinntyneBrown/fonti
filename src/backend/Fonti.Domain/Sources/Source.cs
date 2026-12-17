@@ -6,6 +6,8 @@ namespace Fonti.Domain.Sources;
 /// <summary>A place on the web that publishes data, kept in the catalog.</summary>
 public sealed class Source(string name, Uri entryUrl, SourceType type)
 {
+    public const string TermsForbidIt = "This source's terms forbid automated access.";
+
     private const string Prefix = "src_";
 
     private readonly List<Topic> topics = [];
@@ -27,8 +29,14 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
 
     public SourceState State { get; private set; } = SourceState.Proposed;
 
+    public DateTimeOffset? ApprovedAt { get; private set; }
+
+    public DateTimeOffset? RejectedAt { get; private set; }
+
     /// <summary>Why it was rejected, if it was.</summary>
     public string? RejectedReason { get; private set; }
+
+    public DateTimeOffset? RetiredAt { get; private set; }
 
     public string? Description { get; init; }
 
@@ -38,6 +46,9 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     public SourceAccess Access { get; init; }
 
     public Uri? TermsUrl { get; init; }
+
+    /// <summary>What its terms say, or null if nobody has said yet.</summary>
+    public TermsVerdict? Terms { get; private set; }
 
     /// <summary>What robots.txt says about the entry address, in words.</summary>
     public string? RobotsVerdict { get; init; }
@@ -86,11 +97,66 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
         return true;
     }
 
-    public void Reject(string reason)
+    /// <summary>
+    /// Lets the source run, or says why it may not. A verdict that is given is kept either way, so
+    /// the owner can also say later that the terms of an approved source forbid it.
+    /// </summary>
+    /// <returns>Why it was refused, or null if it is approved.</returns>
+    public string? Approve(TermsVerdict? terms, DateTimeOffset at)
     {
+        if (State is SourceState.Rejected or SourceState.Retired)
+        {
+            return $"Only a proposed source can be approved. {ThisOneIs}";
+        }
+
+        Terms = terms ?? Terms;
+        if (Terms is null && TermsUrl is not null)
+        {
+            return $"Say what its terms of use say about automated access, with --terms allows, silent or forbids. Read them at {TermsUrl}";
+        }
+
+        if (Terms == TermsVerdict.Forbids)
+        {
+            return TermsForbidIt;
+        }
+
+        if (State != SourceState.Approved)
+        {
+            State = SourceState.Approved;
+            ApprovedAt = at;
+        }
+
+        return null;
+    }
+
+    /// <returns>Why it was refused, or null if it is rejected.</returns>
+    public string? Reject(string reason, DateTimeOffset at)
+    {
+        if (State is not (SourceState.Proposed or SourceState.Approved))
+        {
+            return $"Only a proposed or approved source can be rejected. {ThisOneIs}";
+        }
+
         State = SourceState.Rejected;
         RejectedReason = reason;
+        RejectedAt = at;
+        return null;
+    }
+
+    /// <returns>Why it was refused, or null if it is retired.</returns>
+    public string? Retire(DateTimeOffset at)
+    {
+        if (State != SourceState.Approved)
+        {
+            return $"Only an approved source can be retired. {ThisOneIs}";
+        }
+
+        State = SourceState.Retired;
+        RetiredAt = at;
+        return null;
     }
 
     public void UseApiKey(SecretRef? apiKey) => ApiKey = apiKey;
+
+    private string ThisOneIs => $"This one is {State.ToString().ToLowerInvariant()}.";
 }

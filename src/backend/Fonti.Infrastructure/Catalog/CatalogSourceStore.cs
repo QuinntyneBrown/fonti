@@ -35,6 +35,34 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
         return await catalog.Sources.AsNoTracking().Include(s => s.Topics).SingleOrDefaultAsync(s => s.Number == number, cancellationToken);
     }
 
+    public async Task<Source?> ChangeAsync(string id, Action<Source> change, CancellationToken cancellationToken)
+    {
+        if (Source.NumberIn(id) is not { } number)
+        {
+            return null;
+        }
+
+        for (var attempt = 1; ; attempt++)
+        {
+            await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+            if (await catalog.Sources.Include(s => s.Topics).SingleOrDefaultAsync(s => s.Number == number, cancellationToken) is not { } source)
+            {
+                return null;
+            }
+
+            change(source);
+            try
+            {
+                await catalog.SaveChangesAsync(cancellationToken);
+                return source;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < Attempts)
+            {
+                // Another run changed its state first. Read it again and decide on that.
+            }
+        }
+    }
+
     public async Task<IReadOnlyList<SourceSummary>> ListAsync(SourceFilter filter, CancellationToken cancellationToken)
     {
         await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
