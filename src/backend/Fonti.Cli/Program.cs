@@ -1,1 +1,1 @@
-return Fonti.Cli.FontiCli.Run(args, Console.Out, Console.Error);
+return await Fonti.Cli.FontiCli.RunAsync(args, Console.Out, Console.Error, Environment.GetEnvironmentVariable);

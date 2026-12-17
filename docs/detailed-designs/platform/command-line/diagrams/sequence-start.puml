@@ -19,8 +19,9 @@ actor -> prog : fonti sources --state Approved --json
 prog -> folder : Resolve FONTI_HOME or ~/.fonti
 folder --> prog : Paths, created if missing
 prog -> mig : Migrate (L2-005)
-mig -> db : Apply pending migrations in one transaction
+mig -> db : Copy the catalog, then apply pending migrations in order
 alt migration fails
+  mig -> db : Put the copy back
   mig --> prog : Failure, database unchanged
   prog --> actor : Error and exit code 1
 else up to date

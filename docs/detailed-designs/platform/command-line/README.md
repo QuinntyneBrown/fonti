@@ -4,7 +4,7 @@
 
 Everything the web interface does is also available from the `fonti` command, so scripts and scheduled tasks can drive Fonti. The first command run on a computer creates the data folder and the catalog.
 
-- **data folder** — `~/.fonti`, or the path in `FONTI_HOME`, holding `fonti.db`, `profiles/`, `adapters/`, `output/` and `logs/`
+- **data folder** — `~/.fonti`, or the path in `FONTI_HOME`, holding `fonti.db`, `config.json`, `profiles/`, `adapters/`, `output/` and `logs/`
 - **exit code** — 0 success, 1 failure, 2 invalid input, 3 batch with some failures
 
 ## Description
@@ -15,8 +15,13 @@ Everything the web interface does is also available from the `fonti` command, so
 - **`ExitCodes`** — the constants 0, 1, 2 and 3 (L2-037).
 - **`OutputFormatter`** — human-readable tables by default; with `--json`, one JSON document on standard output and messages on standard error (L2-037).
 - **`Suggestions`** — for an unknown command or option, suggests the closest valid one by edit distance, counting a swap of two neighbouring letters as one edit. It suggests nothing when no name is close.
-- **`DataFolder`** — resolves `FONTI_HOME` or `~/.fonti` and creates its sub-folders.
-- **`CatalogMigrator`** — EF Core migrations applied in order in one transaction before any command; a failed migration leaves the database unchanged (L2-005).
+- **`CliContext`** — one run of the command. It builds the services on first use, prepares the data folder and the catalog before a command's action, and prints the result. Help, `--version` and invalid input never reach it, so they create nothing.
+- **`DataFolder`** — resolves `FONTI_HOME` or `~/.fonti` and creates its sub-folders, readable by the owner only.
+- **`CatalogContext`** — the EF Core model of `fonti.db`. Each slice adds its tables with a migration in `Catalog/Migrations`.
+- **`CatalogMigrator`** — applies the pending EF Core migrations in order before any command. SQLite commits each migration on its own, so it copies the catalog first and puts the copy back if any migration fails (L2-005). It refuses a catalog made by a newer version of Fonti.
+- **`FontiSettings`** and **`SettingsFile`** — the settings, and the store that keeps them in `config.json`. It writes a new file and moves it into place.
+- **`Setting`** — one setting: its key, how its text is read and the rule its value must meet. The same rules check `fonti config set`, a `config.json` edited by hand and, later, the settings screen (L2-061).
+- **`FontiException`** and **`InvalidInputException`** — problems the owner can act on. `FontiCli` prints the message without a stack trace and exits with 1 or 2.
 
 ## Requirements
 
@@ -26,6 +31,7 @@ The feature realizes the following level-2 (L2) requirements. Each L2 requiremen
 |-------|--------------|-------------|
 | `L2-005` | `L1-002` | The catalog shall be one SQLite file in the Fonti data folder, created and migrated on first use, with failed migrations leaving it unchanged. |
 | `L2-037` | `L1-014` | The CLI shall offer help, `--json` output and exit codes 0, 1, 2 and 3. |
+| `L2-061` | `L1-014` | The owner's settings shall be kept in `config.json` and changed with `fonti config set`, which refuses a value that breaks the setting's rule. |
 
 ## Diagrams
 

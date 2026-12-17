@@ -65,7 +65,7 @@ The CLI, catalog set-up, secrets, logs and performance.
 
 | Feature | L2 requirements |
 |---------|-----------------|
-| [Command-line interface and catalog set-up](platform/command-line/README.md) | `L2-005`, `L2-037` |
+| [Command-line interface and catalog set-up](platform/command-line/README.md) | `L2-005`, `L2-037`, `L2-061` |
 | [Secrets, logs and performance](platform/secrets-logs-performance/README.md) | `L2-031`, `L2-032`, `L2-036` |
 
 ## Diagrams

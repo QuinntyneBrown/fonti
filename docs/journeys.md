@@ -3,7 +3,7 @@
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
 | Set up the workspace | Clone, build and test the .NET solution and Angular workspace | 3 | 100% |
-| Configure Fonti | Set the contact, request limits, language model and data folder | 2 | 0% |
+| Configure Fonti | Set the contact, request limits, language model and data folder | 2 | 75% |
 | Open the local web interface | Start fonti serve and sign in with the one-time link | 3 | 0% |
 | Load a topic profile | Read, validate and list profiles from the profiles folder | 2 | 0% |
 | Set up the first profile | Ship the GTA pregnancy and early years profile | 2 | 0% |

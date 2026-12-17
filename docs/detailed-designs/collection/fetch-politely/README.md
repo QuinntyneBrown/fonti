@@ -12,7 +12,7 @@ Every request Fonti makes, from discovery, adapters or fixtures, goes through on
 - **`PoliteHttpClient`** — in `Fonti.Infrastructure`. A `HttpClient` built from a chain of delegating handlers, in this order: `AddressGuardHandler`, `RobotsHandler`, `HostDelayHandler`, `IdentityHandler`, `LimitsHandler`, `ChallengeDetector`.
 - **`RobotsHandler`** — fetches and caches robots.txt for 24 hours per host; refuses disallowed paths; treats a 5xx or timeout as fully disallowed and a 404 as allowing everything (L2-023).
 - **`HostDelayHandler`** — waits at least 1 second, the crawl delay, or the source's recorded limit, whichever is longest, between requests to one host; honours `Retry-After` up to 10 minutes (L2-024).
-- **`IdentityHandler`** — sets `User-Agent: Fonti/<version> (+<contact>)` and refuses to send anything until a contact is set.
+- **`IdentityHandler`** — sets `User-Agent: Fonti/<version> (+<contact>)` and refuses to send anything until a contact is set in `config.json` (L2-061). It replaces any user agent a caller sets.
 - **`LimitsHandler`** — 30-second timeouts, a 50 MB body limit (raisable per source to 1 GB), and at most 5 redirects, each checked again (L2-029).
 - **`ChallengeDetector`** — recognises sign-in pages, paywalls and bot checks and fails the request without trying another way (L2-026).
 
