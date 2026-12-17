@@ -33,6 +33,22 @@ There is no web server, no port and no backend. [`e2e/fixtures/app.ts`](../src/f
 - Tests run in parallel and are never retried. Each must pass alone and in any order. One that passes only sometimes is a bug.
 - A failed test keeps a trace in `e2e/test-results`. In CI it is the `playwright-traces` artifact of the run. Open it with `npx playwright show-trace <trace.zip>` to see each step, request and screenshot. Fix the cause: do not raise a timeout or add a wait.
 
+### Testing a screen
+
+Each screen has a page object in `e2e/pages/<screen>.page.ts`, which finds things the way a person does, and a spec in `e2e/tests/<screen>.spec.ts` that names the L2 criteria it covers. Type fake data with the DTOs from `@fonti/api`: `import type { SourceDto } from '@fonti/api'`.
+
+| To test | Use |
+|---|---|
+| Data on the screen | `api.json('GET', '/api/sources', [...])` before `page.goto` |
+| An error, or not signed in | `api.json('GET', '/api/sources', { title: 'Broken' }, 500)`, or `401` |
+| A loading state | `const release = api.hold('GET', '/api/sources', [...])`, check the loading state, then `release()` |
+| What an action sent | `await expect.poll(() => api.sent('POST', '/api/sources/src_0001/approve')).toHaveLength(1)`. Each entry has `query` and `body` |
+| A filter in the address | `api.sent('GET', '/api/sources')[0].query.get('state')` |
+| A live update (L2-057) | `await api.push('source', { id: 'src_0001', state: 'Approved' })` |
+| Losing the connection | `await api.disconnect()` |
+
+`push` and `disconnect` drive `/api/stream` through a stand-in for `EventSource`, because a faked response can only be sent whole. The app must read the stream with `EventSource`.
+
 ## Backend tests
 
 No test runs a database engine, not even SQLite in memory. No test uses the network, reads the real time or waits for it to pass. [`tests/BannedSymbols.txt`](../tests/BannedSymbols.txt) makes breaking these rules a build error. Do not suppress it: use one of these instead.
