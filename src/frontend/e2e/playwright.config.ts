@@ -17,7 +17,8 @@ export default defineConfig({
   reporter: process.env['CI'] ? [['github'], ['line']] : 'line',
   use: {
     baseURL: APP_ORIGIN,
-    trace: 'off',
+    // Kept only when a test fails, so that a failure seen once can still be explained.
+    trace: 'retain-on-failure',
   },
   projects: [
     {
