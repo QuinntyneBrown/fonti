@@ -2,7 +2,7 @@
 
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
-| Set up the workspace | Clone, build and test the .NET solution and Angular workspace | 3 | 0% |
+| Set up the workspace | Clone, build and test the .NET solution and Angular workspace | 3 | 100% |
 | Configure Fonti | Set the contact, request limits, language model and data folder | 2 | 0% |
 | Open the local web interface | Start fonti serve and sign in with the one-time link | 3 | 0% |
 | Load a topic profile | Read, validate and list profiles from the profiles folder | 2 | 0% |
@@ -24,5 +24,5 @@
 | Follow a campaign | Watch progress, budgets and coverage by category and municipality | 3 | 0% |
 | See the dashboard | Sources, running jobs, campaign progress and what needs attention | 2 | 0% |
 | Follow jobs and runs | List runs, open one, cancel it and download its JSON | 3 | 0% |
-| Use the command line | Do everything from fonti with scriptable output and exit codes | 3 | 0% |
+| Use the command line | Do everything from fonti with scriptable output and exit codes | 3 | 25% |
 | Review logs and run history | Read run records and daily logs, secrets always masked | 2 | 0% |

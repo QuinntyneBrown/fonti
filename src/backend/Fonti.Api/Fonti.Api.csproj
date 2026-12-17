@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fonti.Application\Fonti.Application.csproj" />
+    <ProjectReference Include="..\Fonti.Infrastructure\Fonti.Infrastructure.csproj" />
+    <ProjectReference Include="..\Fonti.Agent\Fonti.Agent.csproj" />
+    <ProjectReference Include="..\Fonti.Adapters\Fonti.Adapters.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+  </PropertyGroup>
+
+</Project>

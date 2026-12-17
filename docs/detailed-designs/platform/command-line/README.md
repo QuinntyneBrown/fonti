@@ -9,9 +9,12 @@ Everything the web interface does is also available from the `fonti` command, so
 
 ## Description
 
-- **`Program`** — `Fonti.Cli` entry point built with `System.CommandLine`. Commands: `discover`, `sources`, `source`, `approve`, `reject`, `retire`, `adapter generate|test|record`, `run`, `schedule`, `import`, `target add`, `topics`, `profiles`, `profile`, `campaign start|stop|resume|status`, `runs`, `config set`, `serve`.
+- **`Program`** — `Fonti.Cli` entry point, packed as the .NET tool `fonti`. It hands the arguments and the standard streams to `FontiCli`.
+- **`FontiCli`** — parses the arguments with `System.CommandLine`. Invalid input (an unknown command or option, a missing argument, a group run without a subcommand) prints the problem and a pointer to `--help` on standard error and exits with 2. Otherwise it runs the command's action. Tests call it in process with their own writers.
+- **`CommandTree`** — builds the commands, each with a one-line description, and the recursive `--json` option: `discover`, `sources`, `source`, `approve`, `reject`, `retire`, `adapter generate|test|record`, `run`, `schedule`, `import`, `target add`, `topics`, `profiles`, `profile`, `campaign start|stop|resume|status`, `runs`, `config set`, `serve`. Until a command's slice lands, its action reports `fonti <command> is not available yet.` and exits with 1.
+- **`ExitCodes`** — the constants 0, 1, 2 and 3 (L2-037).
 - **`OutputFormatter`** — human-readable tables by default; with `--json`, one JSON document on standard output and messages on standard error (L2-037).
-- **`Suggestions`** — for an unknown command or option, suggests the closest valid one.
+- **`Suggestions`** — for an unknown command or option, suggests the closest valid one by edit distance, counting a swap of two neighbouring letters as one edit. It suggests nothing when no name is close.
 - **`DataFolder`** — resolves `FONTI_HOME` or `~/.fonti` and creates its sub-folders.
 - **`CatalogMigrator`** — EF Core migrations applied in order in one transaction before any command; a failed migration leaves the database unchanged (L2-005).
 

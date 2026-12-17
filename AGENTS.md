@@ -19,6 +19,8 @@ Every file lands in one of these folders. Add a folder here before creating it.
 fonti/
 ├── AGENTS.md                  CLAUDE.md and GEMINI.md import this file
 ├── README.md
+├── Directory.Build.props      shared .NET settings: net10.0, nullable, warnings as errors
+├── global.json                pins the .NET 10 SDK
 ├── .github/                   issue and PR templates, workflows/ci.yml
 ├── docs/
 │   ├── definition-of-done.md

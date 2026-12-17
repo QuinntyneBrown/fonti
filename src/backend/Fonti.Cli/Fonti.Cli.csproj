@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fonti.Application\Fonti.Application.csproj" />
+    <ProjectReference Include="..\Fonti.Infrastructure\Fonti.Infrastructure.csproj" />
+    <ProjectReference Include="..\Fonti.Agent\Fonti.Agent.csproj" />
+    <ProjectReference Include="..\Fonti.Adapters\Fonti.Adapters.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" Version="3.0.1" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>fonti</AssemblyName>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>fonti</ToolCommandName>
+  </PropertyGroup>
+
+</Project>

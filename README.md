@@ -92,6 +92,8 @@ Fonti collects dated events only. It gives no medical advice and builds no direc
 
 - A computer running Windows, macOS or Linux.
 - [Git](https://git-scm.com/).
+- The [.NET 10 SDK](https://dotnet.microsoft.com/download) to build the `fonti` command.
+- [Node.js 22](https://nodejs.org/) to build the web interface.
 - An API key for the language model you choose. Fonti reads it from an environment variable and never stores it.
 
 ### Installation
@@ -101,7 +103,23 @@ git clone https://github.com/QuinntyneBrown/fonti.git
 cd fonti
 ```
 
-Then follow the build steps for your platform in [docs/](docs/). After the build, check that the `fonti` command is on your path:
+Build the `fonti` command and install it as a .NET tool:
+
+```sh
+dotnet test src/backend/Fonti.sln
+dotnet pack src/backend/Fonti.Cli -o artifacts
+dotnet tool install --global fonti --add-source artifacts
+```
+
+Build and check the web interface:
+
+```sh
+cd src/frontend
+npm ci
+npm run lint && npm run build && npm run e2e
+```
+
+Then check that the `fonti` command is on your path:
 
 ```sh
 fonti --help

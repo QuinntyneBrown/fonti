@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <UserSecretsId>dotnet-Fonti.Worker-3d3b2a5e-fea4-4603-a66d-51b31e8c404f</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fonti.Application\Fonti.Application.csproj" />
+    <ProjectReference Include="..\Fonti.Infrastructure\Fonti.Infrastructure.csproj" />
+    <ProjectReference Include="..\Fonti.Agent\Fonti.Agent.csproj" />
+    <ProjectReference Include="..\Fonti.Adapters\Fonti.Adapters.csproj" />
+  </ItemGroup>
+</Project>
