@@ -1,5 +1,5 @@
 // L2-051, L2-057, L2-058, L2-059
-import { AppShell, AuthPage, AdminLogo } from '../public-api';
+import { AppShell, AuthPage, AdminLogo, FontiLogo } from '../public-api';
 import { render } from '../testing';
 it('presents all six destinations in the rail, four and More on phones', async () => {
   const { root, update } = await render(AppShell, {
@@ -37,8 +37,19 @@ it('labels local sign-in and the separate admin wordmark', async () => {
   const { root } = await render(AuthPage, { heading: 'Sign in', address: 'localhost' });
   expect(root.querySelector('.adm-entry h1')?.textContent).toContain('Sign in');
   expect(root.querySelector('.adm-logo .adm-flag')?.textContent).toContain('Local');
-  expect(root.querySelector('.fonti-drop')).toBeTruthy();
+  expect(root.querySelector('.wordmark')?.getAttribute('aria-label')).toBe('Fonti');
   expect(root.querySelector('footer')?.textContent).toContain('localhost');
   const admin = await render(AdminLogo);
   expect(admin.root.querySelector('.adm-flag')?.textContent).toBe('Admin');
+});
+it('draws the mark and the wordmark in each lockup of the design', async () => {
+  const { root, update } = await render(FontiLogo);
+  expect(root.querySelector('.mark')?.getAttribute('viewBox')).toBe('0 0 32 32');
+  expect(root.querySelectorAll('.mark__streams, .mark__record')).toHaveLength(2);
+  expect(root.querySelector('.wordmark__text')?.textContent).toBe('font\u0131');
+  expect(root.querySelector('.wordmark__text')?.getAttribute('aria-hidden')).toBe('true');
+  await update({ layout: 'stacked', mono: true, flag: null });
+  expect(root.querySelector('.wordmark')?.className).toContain('wordmark--stacked');
+  expect(root.querySelector('.wordmark')?.className).toContain('wordmark--mono');
+  expect(root.querySelector('.adm-flag')).toBeNull();
 });

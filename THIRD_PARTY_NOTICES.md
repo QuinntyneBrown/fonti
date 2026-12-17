@@ -14,11 +14,11 @@ Fonti is licensed under the [MIT License](LICENSE). It includes the third-party 
 - **Copyright:** The DM Sans Project Authors
 - **Licence:** [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)
 
-## Fredoka
+## Inter Tight
 
-- **Where:** `docs/design-system/assets/fonts/fredoka.woff2`
-- **Copyright:** The Fredoka Project Authors
-- **Licence:** [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)
+- **Where:** `docs/design-system/assets/fonts/inter-tight.woff2`
+- **Copyright:** 2022 The Inter Project Authors (https://github.com/rsms/inter-tight)
+- **Licence:** [SIL Open Font License 1.1](docs/design-system/assets/fonts/inter-tight-OFL.txt)
 
 The fonts may be used, studied, modified and redistributed, including bundled with software, but may not be sold on their own. A modified version may not use the reserved font name.
 

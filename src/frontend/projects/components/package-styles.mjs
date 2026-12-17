@@ -7,7 +7,8 @@ const styles = (await readFile('styles.css', 'utf8')).replaceAll(base, './');
 const files = [...styles.matchAll(/@import '\.\/(.*?)'/g)].map((match) => match[1]);
 for (const file of [
   ...files,
-  'assets/fonts/fredoka.woff2',
+  'assets/fonts/inter-tight.woff2',
+  'assets/fonts/inter-tight-OFL.txt',
   'assets/fonts/dm-sans.woff2',
   'assets/LICENSE-lucide.txt',
 ]) {

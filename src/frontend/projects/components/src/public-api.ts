@@ -42,6 +42,7 @@ export * from './lib/dialog/dialog';
 export * from './lib/tooltip/tooltip';
 export * from './lib/pagination/pagination';
 export * from './lib/fonti-logo/fonti-logo';
+export * from './lib/fonti-mark/fonti-mark';
 export * from './lib/admin-logo/admin-logo';
 export * from './lib/server-line/server-line';
 export * from './lib/appearance-switch/appearance-switch';

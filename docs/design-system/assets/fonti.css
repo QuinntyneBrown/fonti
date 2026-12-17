@@ -2,8 +2,7 @@
    The shell, spacing, headings, lists, dialogs and toasts are Oggio Admin's (vendored in base/).
    This file adds only what Fonti has and Oggio Admin does not. Tokens only. */
 
-/* == component: fonti-wordmark == "fonti" with its spring drop */
-.wordmark .fonti-drop { fill: var(--color-brand-accent); }
+/* == component: fonti-logo == the lockup is .wordmark in components.css */
 .adm-flag .dot--live { width: var(--space-1-5); height: var(--space-1-5); border-radius: var(--radius-full); background: var(--color-success-fg); }
 
 /* == component: server-line == where the local server listens, at the foot of the rail */

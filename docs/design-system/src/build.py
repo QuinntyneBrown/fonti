@@ -43,6 +43,16 @@ def esc(text: str) -> str:
 
 
 # ── Specimens, drawn by the mock builder so they cannot drift ─────────────
+def wm(size="", kind=""):
+    cls = "wordmark" + (f" wordmark--{size}" if size else "") + (f" wordmark--{kind}" if kind else "")
+    return f'<span class="{cls}" role="img" aria-label="Fonti">{M.LOCKUP}</span>'
+
+
+def app_icon(px):
+    return f'<img src="../assets/app-icon.svg" alt="Fonti app icon at {px} pixels" width="{px}" height="{px}">'
+
+
+APP_ICONS = '<div class="cluster">' + "".join(app_icon(px) for px in (96, 64, 32, 16)) + "</div>"
 WORDMARK = M.logo()
 WORDMARK_SM = M.logo(False)
 SERVER = '<p class="server-line"><span>Running on this computer</span><code>127.0.0.1:4590</code><span>Fonti 0.1 · <span class="adm-flag adm-success"><span class="dot--live" aria-hidden="true"></span>Live</span></span></p>'
@@ -107,20 +117,24 @@ SCROLL_KEYS = [("<kbd>Tab</kbd>", "Focuses the scrolling region."), ("<kbd>←</
 
 COMPONENTS = [
     {"slug": "fonti-logo", "name": "Fonti logo", "native": "<code>&lt;span&gt;</code>",
-     "lead": "The fonti wordmark with its spring drop and a Local flag, so the page says what it is and where it runs.",
-     "overview": '<p>Use at the top of the side rail, in the phone header and on the sign-in link page. It follows the <a href="admin-logo.html">admin logo</a> lockup: wordmark first, flag after.</p>',
-     "anatomy": (block(WORDMARK), [("Wordmark", "“fonti” in the brand font, named “Fonti” for screen readers."), ("Drop", "The spring, in the brand accent."), ("Flag", "“Local” on the inverse colour.")]),
-     "variants": [("Rail", block(WORDMARK), "The large wordmark at the top of the side rail."), ("Header", block(WORDMARK_SM), "The regular wordmark in the phone header.")],
-     "sizes": ("Two sizes: <code>wordmark--lg</code> in the rail, the default in the header.", block(f'<div class="cluster">{WORDMARK}{WORDMARK_SM}</div>')),
+     "lead": "The mark and the wordmark: three sources run into one channel and come out as one record.",
+     "overview": '<p>Use at the top of the side rail, in the phone header and on the sign-in link page. <em>Fonti</em> is Italian for “sources”, and for springs. Read the mark from top to bottom, the way data moves through the tool. In the shell a “Local” flag follows the lockup. The design is “Fonti Brand” in Magic Patterns; see <a href="../../design-parity.md">design parity</a>.</p>',
+     "anatomy": (block(wm("xl")), [("Three sources", "Feeds, APIs and sites, as three strokes."), ("One channel", "The strokes meet without crossing."), ("One record", "The square below. It is the only colour in the mark."), ("Wordmark", "“fonti” in Inter Tight semibold. The dot of the i is the record again.")]),
+     "variants": [("Horizontal", block(wm("xl")), "The primary lockup."),
+                  ("Stacked", block(wm("xl", "stacked")), "Splash pages and empty states."),
+                  ("One colour", block(wm("xl", "mono")), "Print and other places with a single ink."),
+                  ("With the Local flag", block(WORDMARK_SM), "In the side rail and the phone header."),
+                  ("App icon", block(APP_ICONS), "The mark on a night tile, for the browser tab and the dock. It looks the same in both themes. The file is <code>assets/app-icon.svg</code>.")],
+     "sizes": ("The size is the height of the mark: 24px by default, 32px with <code>wordmark--lg</code> and 56px with <code>wordmark--xl</code>. Below 24px, use the mark alone.", block(f'<div class="cluster">{wm("xl")}{wm("lg")}{wm()}{M.mark()}</div>')),
      "states": None, "responsive": ["From 768px it sits at the top of the side rail.", "Below 768px it sits at the start of the header.", "It never wraps or drops its flag."],
-     "theming": "The drop uses <code>--color-brand-accent</code>; the flag swaps to the inverse pair in either theme.", "themes": block(WORDMARK),
-     "a11y": a11y("An image with a name, beside a short text flag.", "Read as “Fonti Local”. The drawn letters are hidden from screen readers.", [("Local flag", "--color-fg-inverse", "--color-bg-inverse", 4.5), TEXT]),
+     "theming": "Strokes and letters are ink in light and paper in dark. The record is Spring in light and Spring bright in dark.", "themes": block(wm("xl")),
+     "a11y": a11y("An image with a name, beside a short text flag.", "Read as “Fonti Local”. The drawn letters and the mark are hidden from screen readers.", [("Local flag", "--color-fg-inverse", "--color-bg-inverse", 4.5), TEXT, ("Record on canvas", "--color-brand-accent", "--color-bg-canvas", 3)]),
      "content": ["The flag says “Local”, because Fonti only runs on this computer.", "Never “Admin” or “Beta”."],
-     "dos": [(block(WORDMARK), "Keep the flag with the wordmark.", block(M.wordmark()), "Without it nothing says this is a local tool."),
-             (block(WORDMARK), "Use the ink flag.", block(WORDMARK.replace("adm-ink", "adm-danger")), "Red reads as a fault.")],
-     "tokens": ["--color-brand-accent", "--color-bg-inverse", "--color-fg-inverse", "--font-family-brand"],
-     "code": '<span class="adm-logo">\n  <span class="wordmark wordmark--lg" role="img" aria-label="Fonti">\n    <span aria-hidden="true">fonti</span><svg aria-hidden="true" viewBox="0 0 100 100"><path class="fonti-drop" d="…"/></svg>\n  </span>\n  <span class="adm-flag adm-ink">Local</span>\n</span>',
-     "classes": [(".adm-logo", "Lockup."), (".wordmark", "The wordmark."), (".fonti-drop", "The drop, filled with the brand accent.")],
+     "dos": [(f'<div style="padding: 1rem">{block(wm("lg"))}</div>', "Keep clear space the height of the record on every side.", block(f'<div class="cluster" style="gap: 0">{wm("lg")}<b>Sources</b></div>'), "Text against the lockup reads as part of the name."),
+             (block(wm("lg")), "Keep the record as the only colour.", block(wm("lg").replace('class="mark__streams"', 'class="mark__streams" style="stroke: var(--color-brand-accent)"')), "Coloured strokes hide the point of the mark.")],
+     "tokens": ["--color-brand-ring", "--color-brand-accent", "--color-fg-default", "--font-family-brand", "--letter-spacing-brand", "--font-size-wordmark", "--font-size-wordmark-lg", "--font-size-wordmark-xl"],
+     "code": '<span class="wordmark" role="img" aria-label="Fonti">\n  <svg class="mark" aria-hidden="true" viewBox="0 0 32 32">\n    <path class="mark__streams" d="…"/>\n    <rect class="mark__record" x="11.5" y="23" width="9" height="7.5" rx="2"/>\n  </svg>\n  <span class="wordmark__text" aria-hidden="true">font<span class="wordmark__i">ı</span></span>\n</span>',
+     "classes": [(".wordmark", "The lockup. Its font size is the height of the mark."), (".wordmark--lg / --xl", "32px and 56px marks."), (".wordmark--stacked", "The mark above the letters."), (".wordmark--mono", "Everything in the current text colour."), (".mark", "The mark alone."), (".mark--muted", "The mark in subtle text colour, for empty states."), (".adm-logo", "The lockup with its flag.")],
      "sources": ["pages/dashboard/default", "pages/sign-in/default", "pages/sources/default"]},
 
     {"slug": "server-line", "name": "Server line", "native": "<code>&lt;p&gt;</code>",
@@ -329,6 +343,7 @@ def head(title, desc, prefix):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)} — Fonti design system</title>
 <meta name="description" content="{esc(desc)}">
+<link rel="icon" type="image/svg+xml" href="{prefix}assets/app-icon.svg">
 <link rel="stylesheet" href="{prefix}tokens/tokens.css">
 <link rel="stylesheet" href="{prefix}assets/components.css">
 <link rel="stylesheet" href="{prefix}assets/admin.css">
@@ -419,6 +434,14 @@ def adopt(path: Path, prefix: str) -> None:
         s = s.replace(f'<link rel="stylesheet" href="{prefix}assets/ds.css">', f'<link rel="stylesheet" href="{prefix}assets/fonti.css">\n<link rel="stylesheet" href="{prefix}assets/ds.css">')
         if f'{prefix}assets/admin.css' not in s:
             s = s.replace(f'<link rel="stylesheet" href="{prefix}assets/fonti.css">', f'<link rel="stylesheet" href="{prefix}assets/admin.css">\n<link rel="stylesheet" href="{prefix}assets/fonti.css">')
+    if 'rel="icon"' not in s:
+        s = s.replace(f'<link rel="stylesheet" href="{prefix}tokens/tokens.css">', f'<link rel="icon" type="image/svg+xml" href="{prefix}assets/app-icon.svg">\n<link rel="stylesheet" href="{prefix}tokens/tokens.css">')
+    # The base system's ring mark and wordmark become Fonti's, in specimens and in code samples.
+    ring = r'<circle class="mark__ring"[^>]*/><circle class="mark__dot"[^>]*/></svg>'
+    for enc in (lambda t: t, esc):
+        s = re.sub(enc('<span aria-hidden="true">') + "oggi" + enc("</span>") + r"\s*" + re.escape(enc('<svg aria-hidden="true" viewBox="0 0 100 100">')) + (ring if enc("<") == "<" else r".*?" + esc("</svg>")),
+                   lambda _: enc(M.LOCKUP), s)
+    s = re.sub(r'<svg class="(mark[^"]*)" aria-hidden="true" viewBox="0 0 100 100">' + ring, lambda m: M.mark(m.group(1)), s)
     # Links to mocks and docs that Fonti doesn't have become plain text; their images are dropped.
     s = re.sub(r'<a href="\.\./\.\./mocks/([^"#]+)[^"]*"[^>]*>(.*?)</a>', lambda m: m.group(0) if (MOCKS / m.group(1)).exists() else m.group(2), s, flags=re.S)
     s = re.sub(r'<a href="\.\./\.\./([\w./-]+\.md)[^"]*"[^>]*>(.*?)</a>', lambda m: m.group(0) if (ROOT.parent / m.group(1)).exists() else m.group(2), s, flags=re.S)
