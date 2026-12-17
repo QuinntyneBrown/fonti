@@ -50,7 +50,7 @@ public sealed class DiscoverCommandTests : IDisposable
         Assert.Equal(
             ["Library events", Feed, "rss", "Every event at the library", "It lists dated events", "open", "https://library.example/terms", "Allows /events.rss", "60 requests a minute"],
             new[] { "name", "url", "type", "description", "reason", "access", "termsUrl", "robots", "rateLimit" }.Select(p => source.GetProperty(p).GetString()));
-        Assert.True(DateTimeOffset.UtcNow - source.GetProperty("sampledAt").GetDateTimeOffset() < TimeSpan.FromMinutes(5));
+        Assert.Equal(home.Clock.GetUtcNow(), source.GetProperty("sampledAt").GetDateTimeOffset());
         var first = source.GetProperty("sample")[0];
         Assert.Equal("Baby storytime", first.GetProperty("title").GetString());
         Assert.Equal(new DateTimeOffset(2027, 1, 5, 10, 0, 0, TimeSpan.FromHours(-5)), first.GetProperty("start").GetDateTimeOffset());

@@ -1,13 +1,15 @@
 namespace Fonti.Testing;
 
-/// <summary>The real clock, which a test can move forward.</summary>
+/// <summary>A clock that stands still until a test moves it, so that a test can state the exact time it expects.</summary>
 public sealed class MovableClock : TimeProvider
 {
-    private TimeSpan moved;
+    private DateTimeOffset now = new(2026, 12, 18, 15, 0, 0, TimeSpan.Zero);
 
-    public void Advance(TimeSpan time) => moved += time;
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
-    public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + moved;
+    public void Advance(TimeSpan time) => now += time;
 
-    public override long GetTimestamp() => base.GetTimestamp() + (long)(moved.TotalSeconds * TimestampFrequency);
+    public override DateTimeOffset GetUtcNow() => now;
+
+    public override long GetTimestamp() => now.UtcTicks;
 }
