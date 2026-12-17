@@ -34,16 +34,19 @@ There is no web server, no port and no backend. [`e2e/fixtures/app.ts`](../src/f
 
 ## Backend tests
 
-No test runs a database engine, not even SQLite in memory. No test uses the network, or waits for real time to pass. [`tests/BannedSymbols.txt`](../tests/BannedSymbols.txt) makes breaking these rules a build error. Do not suppress it: use one of these instead.
+No test runs a database engine, not even SQLite in memory. No test uses the network, reads the real time or waits for it to pass. [`tests/BannedSymbols.txt`](../tests/BannedSymbols.txt) makes breaking these rules a build error. Do not suppress it: use one of these instead.
 
 | The code under test uses | In the test, use |
 |---|---|
 | `IDbContextFactory<CatalogContext>` with LINQ | `new FakeCatalog()`, from `tests/Fonti.Testing`. One instance stands for one `fonti.db` across several runs |
 | SQL of its own, such as `ExecuteSqlAsync` or `ExecuteUpdateAsync` | Nothing: the fake cannot run it. Put it behind a port, as `IRobotsStore` is, keep the class free of decisions, and fake the port |
 | Migrations | `FakeCatalogDatabase` |
-| A `fonti` command | `CliRunner.Run(home, ...)`. `home.Catalog` is the fake, for seeding and checking |
-| The web | A fake `HttpMessageHandler`, such as `FakeWeb` |
-| The time, or a pause | `FakeClock` |
+| A `fonti` command | `CliRunner.Run(home, ...)`. Seed and check through its fakes: `home.Catalog`, `home.Sites`, `home.Model` and `home.Clock` |
+| `IPoliteHttpClient` | `FakeSites`: `sites.Has(url, body)`. `Visits` lists what was requested |
+| `ILanguageModel` | `FakeLanguageModel`: `model.Finds(url)` sets what a search returns |
+| `HttpClient` itself | A fake `HttpMessageHandler`, such as `FakeWeb` |
+| The time | `MovableClock`. It stands still until the test calls `Advance`, so assert the exact time |
+| A pause between requests | `FakeClock`, which moves on by itself when Fonti pauses |
 
 - Test behaviour through a command, a handler or a port. Do not test a private helper on its own: cover it through what uses it.
 - Files are allowed, in a temporary folder of the test's own.

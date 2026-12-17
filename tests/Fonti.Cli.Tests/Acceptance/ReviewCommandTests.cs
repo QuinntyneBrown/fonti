@@ -23,14 +23,13 @@ public sealed class ReviewCommandTests : IDisposable
     public void Approving_a_proposed_source_records_the_time_and_the_verdict()
     {
         Propose();
-        var before = DateTimeOffset.UtcNow.AddSeconds(-1);
 
         var result = CliRunner.Run(home, "approve", "src_0001", "--terms", "silent");
 
         Assert.Equal((0, "src_0001 is approved."), (result.ExitCode, result.Output.Trim()));
         var source = Source();
         Assert.Equal(("Approved", "silent"), (source.GetProperty("state").GetString(), source.GetProperty("terms").GetString()));
-        Assert.InRange(source.GetProperty("approvedAt").GetDateTimeOffset(), before, DateTimeOffset.UtcNow);
+        Assert.Equal(home.Clock.GetUtcNow(), source.GetProperty("approvedAt").GetDateTimeOffset());
     }
 
     [Fact]
@@ -104,7 +103,7 @@ public sealed class ReviewCommandTests : IDisposable
         CliRunner.Run(home, "approve", "src_0001", "--terms", "allows");
         using (var catalog = home.Catalog.CreateDbContext())
         {
-            catalog.Add(new Run(RunKind.Job, "src_0001", "libraries", DateTimeOffset.UtcNow));
+            catalog.Add(new Run(RunKind.Job, "src_0001", "libraries", home.Clock.GetUtcNow()));
             catalog.SaveChanges();
         }
 

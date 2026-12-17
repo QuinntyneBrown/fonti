@@ -8,3 +8,8 @@ T:System.Diagnostics.Stopwatch;A test that measures time fails on a busy compute
 M:System.Net.Http.HttpClient.#ctor;Tests use no network. Pass a fake HttpMessageHandler.
 T:System.Net.Sockets.TcpListener;Tests use no network.
 T:System.Net.HttpListener;Tests use no network.
+P:System.DateTime.Now;Tests do not read the real time. Use a fake clock.
+P:System.DateTime.UtcNow;Tests do not read the real time. Use a fake clock.
+P:System.DateTimeOffset.Now;Tests do not read the real time. Use a fake clock.
+P:System.DateTimeOffset.UtcNow;Tests do not read the real time. Use a fake clock.
+P:System.DateTime.Today;Tests do not read the real time. Use a fake clock.

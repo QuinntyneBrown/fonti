@@ -43,7 +43,8 @@ public sealed class LogFileTests : IDisposable
     [Fact]
     public void Files_older_than_30_days_are_deleted_and_nothing_else_is()
     {
-        var today = DateTime.Now.Date;
+        // Serilog names and deletes its files by the computer's own clock.
+        var today = TimeProvider.System.GetLocalNow().Date;
         var old = Create($"fonti-{today.AddDays(-32):yyyyMMdd}.log");
         var recent = Create($"fonti-{today.AddDays(-28):yyyyMMdd}.log");
         var other = Create("notes.txt");
