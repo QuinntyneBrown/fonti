@@ -66,4 +66,30 @@ module.exports = defineConfig([
     files: ['projects/fonti/**/*.ts', 'projects/components/**/*.ts'],
     rules: { 'no-restricted-imports': ['error', { paths: [onlyApiCallsTheApi] }] },
   },
+  // Browser tests check behaviour against the faked API, and wait on what the user sees.
+  {
+    files: ['e2e/tests/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: '@playwright/test', message: 'Import test and expect from ../fixtures/api.' },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='waitForTimeout']",
+          message: 'Wait for something the user sees, with expect(locator).',
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='test'][callee.property.name=/^(only|skip|fixme)$/]",
+          message: 'Commit no focused or skipped tests.',
+        },
+      ],
+    },
+  },
 ]);

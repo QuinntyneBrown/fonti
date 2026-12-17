@@ -51,6 +51,7 @@ Adapters are tested against recorded fixtures, never against live sites in CI.
 ## Pull requests
 
 - Branch from `main` and keep each pull request to one change.
+- Run `node scripts/verify.mjs` before you push. [Verification](docs/verification.md) explains it and the rules for tests.
 - Fill in the [pull request template](.github/pull_request_template.md), including its definition-of-done checklist. Mark a step N/A, with a reason, if it doesn't apply.
 - Link the issue and the requirements the change implements.
 - Sign off every commit (see the [Developer Certificate of Origin](#developer-certificate-of-origin)).
