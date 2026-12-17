@@ -1485,8 +1485,8 @@ body:has(.bottom-nav) .toast-region { bottom: calc(var(--layout-toast-offset-xs)
 .push-notification { display: flex; gap: var(--space-3); width: 100%; max-width: 24rem; padding: var(--space-3) var(--space-4); background: var(--color-bg-surface-raised); color: var(--color-fg-default); border: var(--border-width-hairline) solid var(--color-border-default); border-radius: var(--radius-xl); box-shadow: var(--shadow-3); }
 /* The phone draws the app icon, which looks the same in both themes. */
 .app-icon { flex: none; width: var(--space-10); height: var(--space-10); }
-.app-icon__tile { fill: var(--palette-sun); }
-.app-icon__ring { fill: none; stroke: var(--palette-cream); stroke-width: 10.5; }
+.app-icon__tile { fill: var(--palette-spring); }
+.app-icon__ring { fill: none; stroke: var(--palette-paper); stroke-width: 10.5; }
 .app-icon__dot { fill: var(--palette-ink); }
 .push-notification__text { display: grid; flex: 1 1 0; gap: var(--space-0-5); min-width: 0; }
 .push-notification__source { display: flex; justify-content: space-between; gap: var(--space-3); font: var(--text-caption); color: var(--color-fg-muted); }
@@ -2086,7 +2086,7 @@ img[data-focus="bottom"] { object-position: 50% 100%; }
 .collection-hero { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--palette-ink); }
 .collection-hero__img, .collection-hero__band, .collection-hero--waiting .skeleton { grid-area: 1 / 1; }
 .collection-hero__img, .collection-hero--waiting .skeleton { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 3; border-radius: 0; object-fit: cover; }
-.collection-hero__band { align-self: end; padding: var(--space-5) var(--layout-margin); background: color-mix(in srgb, var(--palette-ink) 75%, transparent); color: var(--palette-cream); }
+.collection-hero__band { align-self: end; padding: var(--space-5) var(--layout-margin); background: color-mix(in srgb, var(--palette-ink) 75%, transparent); color: var(--palette-paper); }
 .collection-hero__band > * { max-width: var(--layout-content-wide); margin-inline: auto; }
 .collection-hero__count { font: var(--text-label); font-weight: var(--font-weight-semibold); }
 .collection-hero__title { margin-top: var(--space-1); color: inherit; font: var(--text-h1); line-height: 1.05; overflow-wrap: anywhere; }

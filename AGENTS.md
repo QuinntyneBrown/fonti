@@ -24,6 +24,7 @@ fonti/
 ├── .github/                   issue and PR templates, workflows/ci.yml
 ├── docs/
 │   ├── definition-of-done.md
+│   ├── design-parity.md       what matches the Magic Patterns design, and intentional differences
 │   ├── specs/                 L1.md, L2.md
 │   ├── schema/                oggio-events.schema.json, profile.schema.json
 │   ├── mocks/                 HTML mocks; _build/build.py generates them

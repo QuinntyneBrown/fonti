@@ -577,7 +577,7 @@
 /* == component: activity-chart == what was read on each of the last days, by kind, with its table */
 .src-trend {
   --src-web: light-dark(var(--palette-ink), var(--palette-night-muted));
-  --src-ical: light-dark(var(--palette-sun), color-mix(in srgb, var(--palette-sun) 70%, var(--palette-white)));
+  --src-ical: light-dark(var(--palette-spring), color-mix(in srgb, var(--palette-spring) 70%, var(--palette-white)));
   --src-data: var(--palette-illo-cloud);
   --src-rss: var(--palette-illo-sun);
 }
@@ -1016,7 +1016,7 @@
 .adm-mini__hero { position: relative; aspect-ratio: 16 / 9; background: var(--color-bg-subtle); }
 .adm-mini__hero img, .adm-mini__noart { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* The page's own band: ink over the picture in both themes. */
-.adm-mini__band { position: absolute; inset: auto 0 0; display: grid; padding: var(--space-3); background: color-mix(in srgb, var(--palette-ink) 75%, transparent); color: var(--palette-cream); overflow-wrap: anywhere; }
+.adm-mini__band { position: absolute; inset: auto 0 0; display: grid; padding: var(--space-3); background: color-mix(in srgb, var(--palette-ink) 75%, transparent); color: var(--palette-paper); overflow-wrap: anywhere; }
 .adm-mini__band b { font: var(--font-weight-semibold) var(--font-size-lg) / var(--line-height-snug) var(--font-family-brand); }
 .adm-mini__band span { font: var(--text-caption); }
 .adm .adm-mini__sections { display: grid; gap: var(--space-4); margin: 0; padding: var(--space-3); }
