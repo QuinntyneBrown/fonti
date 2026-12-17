@@ -3,30 +3,149 @@ import { serveApp } from './app';
 
 type Handler = (route: Route) => Promise<void> | void;
 
-/** A faked Fonti API. Any request a test has not faked fails it, so no test reaches a real backend. */
+/** A request the app sent to the fake API. */
+export interface SentRequest {
+  query: URLSearchParams;
+  body: unknown;
+}
+
+/**
+ * A faked Fonti API. Any request a test has not faked fails it, so no test reaches a real backend.
+ * Paths are matched without their query; read the query from `sent`.
+ */
 export class FakeApi {
   private readonly handlers = new Map<string, Handler>();
+  private readonly requests = new Map<string, SentRequest[]>();
   readonly unexpected: string[] = [];
 
   constructor(private readonly page: Page) {}
 
   async install(): Promise<void> {
+    await this.page.addInitScript(fakeEventSource);
     await this.page.route('**/api/**', async (route) => {
-      const url = new URL(route.request().url());
-      const key = `${route.request().method()} ${url.pathname}`;
+      const request = route.request();
+      const url = new URL(request.url());
+      const key = `${request.method()} ${url.pathname}`;
       const handler = this.handlers.get(key);
-      if (handler) {
-        await handler(route);
+      if (!handler) {
+        this.unexpected.push(key);
+        await route.fulfill({ status: 501, json: { title: `Not faked: ${key}` } });
         return;
       }
-      this.unexpected.push(key);
-      await route.fulfill({ status: 501, json: { title: `Not faked: ${key}` } });
+      const text = request.postData();
+      let body: unknown = text;
+      try {
+        body = text === null ? undefined : JSON.parse(text);
+      } catch {
+        // Not JSON: keep the text.
+      }
+      this.requests.set(key, [...(this.requests.get(key) ?? []), { query: url.searchParams, body }]);
+      await handler(route);
     });
   }
 
+  /** Answers `method path` with JSON, now and every time it is asked again. */
   json(method: string, path: string, body: unknown, status = 200): void {
     this.handlers.set(`${method} ${path}`, (route) => route.fulfill({ status, json: body }));
   }
+
+  /** Like `json`, but each answer waits until the test calls the function it returns. Use it to see a loading state. */
+  hold(method: string, path: string, body: unknown, status = 200): () => void {
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    this.handlers.set(`${method} ${path}`, async (route) => {
+      await released;
+      await route.fulfill({ status, json: body });
+    });
+    return release;
+  }
+
+  /** What the app sent to `method path`, oldest first. Wait for it with `expect.poll(() => api.sent(...))`. */
+  sent(method: string, path: string): SentRequest[] {
+    return this.requests.get(`${method} ${path}`) ?? [];
+  }
+
+  /** Sends a server-sent event on /api/stream, as Fonti does when a source, job or campaign changes. */
+  async push(type: string, data: unknown): Promise<void> {
+    await this.page.waitForFunction(() => (window as unknown as FakeWindow).__fontiStreams?.some((s) => s.readyState === 1));
+    await this.page.evaluate(([type, data]) => (window as unknown as FakeWindow).__fontiPush(type, data), [type, JSON.stringify(data)] as const);
+  }
+
+  /** Breaks /api/stream, as a stopped `fonti serve` does. */
+  async disconnect(): Promise<void> {
+    await this.page.evaluate(() => (window as unknown as FakeWindow).__fontiDisconnect());
+  }
+}
+
+interface FakeStream {
+  readyState: number;
+}
+
+interface FakeWindow {
+  __fontiStreams?: FakeStream[];
+  __fontiPush(type: string, data: string): void;
+  __fontiDisconnect(): void;
+}
+
+/**
+ * Runs in the page before the app. A response can only be sent whole, so /api/stream is answered by
+ * this stand-in for EventSource, which the test drives with push and disconnect. Other addresses
+ * use the real EventSource, and so reach the fake API, which fails the test.
+ */
+function fakeEventSource(): void {
+  const Real = window.EventSource;
+  const streams: (EventTarget & { readyState: number; onopen?: unknown; onmessage?: unknown; onerror?: unknown })[] = [];
+  const fire = (stream: (typeof streams)[number], event: Event) => {
+    stream.dispatchEvent(event);
+    const handler = (stream as unknown as Record<string, unknown>)[`on${event.type}`];
+    if (typeof handler === 'function') handler.call(stream, event);
+  };
+
+  class FakeEventSource extends EventTarget {
+    static readonly CONNECTING = 0;
+    static readonly OPEN = 1;
+    static readonly CLOSED = 2;
+    readyState = 0;
+    readonly withCredentials = false;
+    onopen: unknown = null;
+    onmessage: unknown = null;
+    onerror: unknown = null;
+
+    constructor(readonly url: string) {
+      super();
+      streams.push(this);
+      setTimeout(() => {
+        if (this.readyState === 0) {
+          this.readyState = 1;
+          fire(this, new Event('open'));
+        }
+      });
+    }
+
+    close(): void {
+      this.readyState = 2;
+    }
+  }
+
+  const Stand = function (this: unknown, url: string | URL, init?: EventSourceInit) {
+    const address = new URL(url, location.href);
+    return address.origin === location.origin && address.pathname === '/api/stream'
+      ? new FakeEventSource(address.href)
+      : new Real(url, init);
+  } as unknown as typeof EventSource;
+  Object.assign(Stand, { CONNECTING: 0, OPEN: 1, CLOSED: 2 });
+  window.EventSource = Stand;
+
+  Object.assign(window, {
+    __fontiStreams: streams,
+    __fontiPush: (type: string, data: string) =>
+      streams.filter((s) => s.readyState === 1).forEach((s) => fire(s, new MessageEvent(type, { data }))),
+    __fontiDisconnect: () =>
+      streams.filter((s) => s.readyState !== 2).forEach((s) => {
+        s.readyState = 2;
+        fire(s, new Event('error'));
+      }),
+  });
 }
 
 /** Every test gets the built app and the fake API, whether or not it asks for them. */
