@@ -1,3 +1,4 @@
+using Fonti.Domain;
 using Fonti.Domain.Runs;
 using Fonti.Domain.Secrets;
 using Fonti.Domain.Sources;
@@ -22,10 +23,17 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
     {
         modelBuilder.Entity<Source>(source =>
         {
-            source.HasKey(s => s.Id);
+            source.HasKey(s => s.Number);
+            source.Property(s => s.Number).ValueGeneratedOnAdd();
+            source.Ignore(s => s.Id);
+            source.HasIndex(s => s.CanonicalUrl).IsUnique();
             source.Property(s => s.Name);
             source.Property(s => s.EntryUrl);
             source.Property(s => s.State).HasConversion<string>();
+            source.Property(s => s.Type).HasConversion(type => type.KebabName(), name => EnumNames.Parse<SourceType>(name));
+            source.Property(s => s.Access).HasConversion(access => access.KebabName(), name => EnumNames.Parse<SourceAccess>(name));
+            source.Property(s => s.SampledAt).HasConversion(time => time!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+            source.OwnsMany(s => s.Sample, sample => sample.ToJson());
             source.Property(s => s.ApiKey)
                 .HasColumnName("ApiKeyEnv")
                 .HasConversion(key => key!.Name, name => new SecretRef(name));

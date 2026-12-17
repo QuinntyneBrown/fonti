@@ -18,7 +18,7 @@ public class SecretStorageTests
         var fake = new FakeCatalog();
         await using (var catalog = fake.CreateDbContext())
         {
-            var source = new Source("src_0001", "Toronto Open Data", new Uri("https://opendata.example/api"));
+            var source = new Source("Toronto Open Data", new Uri("https://opendata.example/api"), SourceType.JsonApi);
             source.UseApiKey(new SecretRef("OPEN_DATA_KEY"));
             catalog.Sources.Add(source);
             await catalog.SaveChangesAsync();

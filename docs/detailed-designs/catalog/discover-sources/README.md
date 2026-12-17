@@ -13,11 +13,14 @@ The agent proposes only sources that it has reached, and it never signs in. Ever
 ## Description
 
 - **`DiscoverCommand`** — `fonti discover` in `Fonti.Cli`. It validates the topic (1 to 200 characters) and the limits, then sends `DiscoverSources`.
-- **`DiscoverSourcesHandler`** — application handler in `Fonti.Application`. It creates the run record, calls the agent, and saves candidates through `ICatalog`.
+- **`DiscoverSourcesHandler`** — application handler in `Fonti.Application`. It creates the run record, calls the agent, and saves candidates through `ISourceStore`.
 - **`DiscoveryAgent`** — in `Fonti.Agent`. It builds search queries, reads search results, asks the language model to judge each page, and returns `CandidateFinding` objects. Page text is passed to the model as quoted data inside a fixed instruction frame.
 - **`UrlNormalizer`** — in `Fonti.Domain`. It produces the canonical form of an entry URL used to find duplicates (L2-007).
 - **`AddressGuard`** — in `Fonti.Infrastructure`. It refuses any URL whose scheme is not `http` or `https` or whose host resolves to a loopback, private, link-local or multicast address.
-- **`Source`** — domain entity holding the candidate's details, state and topics.
+- **`Source`** — domain entity holding the candidate's details, state and topics. The catalog counts its IDs up (`src_0001`), so two runs that find sources at the same time never share one.
+- **`Topic`** — domain entity with a slug for its ID. `Topic.Named` makes the slug from the name.
+- **`ISourceStore`** and **`CatalogSourceStore`** — save and list sources and topics. A unique index on the canonical URL keeps duplicates out. `SaveAsync` links the source that is already there to the new topic, also when another run adds it first.
+- **`SourcesCommand`**, **`SourceCommand`** and **`TopicsCommand`** — `fonti sources`, `fonti source` and `fonti topics` in `Fonti.Cli` (L2-006, L2-008).
 - **`DiscoveryBudget`** — counts requests and elapsed time against the run's limits.
 
 ## Requirements
@@ -32,6 +35,7 @@ The feature realizes the following level-2 (L2) requirements. Each L2 requiremen
 | `L2-004` | `L1-001` | A discovery run shall stop at 200 requests or 15 minutes by default, keep the candidates found so far, and stop on a language model error. |
 | `L2-006` | `L1-002` | Sources shall be organized by topic, with a slug ID per topic and one source linked to several topics. |
 | `L2-007` | `L1-002` | URLs that differ only by case, `www.`, trailing slash, fragment, query order or tracking parameters shall be treated as the same source. |
+| `L2-008` | `L1-002` | `fonti sources` shall list and filter sources, and `fonti source` shall show one with its sample and last 10 runs. |
 | `L2-028` | `L1-010` | Instructions in fetched content shall never direct the agent, proposed URLs shall be public `http` or `https`, and fetched code shall never run. |
 
 ## Diagrams

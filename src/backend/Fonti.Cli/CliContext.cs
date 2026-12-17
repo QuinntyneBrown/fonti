@@ -48,11 +48,11 @@ internal sealed class CliContext(
     public ILogger Log(string name) => Services.GetRequiredService<ILoggerFactory>().CreateLogger(name);
 
     /// <summary>Prints a problem on standard error, with secrets masked.</summary>
-    public void WriteError(string message) => error.WriteLine(Mask(message));
+    public void WriteError(string message) => error.WriteLine(Clean(message));
 
     /// <summary>Prints the result as text or, with --json, as one JSON document (L2-037).</summary>
     public void Write(bool json, object value, string text) =>
-        output.WriteLine(Mask(json ? JsonSerializer.Serialize(value, JsonFormat) : text));
+        output.WriteLine(Clean(json ? JsonSerializer.Serialize(value, JsonFormat) : text));
 
     public async ValueTask DisposeAsync()
     {
@@ -62,5 +62,13 @@ internal sealed class CliContext(
         }
     }
 
-    private string Mask(string text) => services?.GetRequiredService<SecretMasker>().Mask(text) ?? text;
+    /// <summary>
+    /// Masks secrets, and removes the control characters with which text from a web page could
+    /// change what the terminal shows (L2-028).
+    /// </summary>
+    private string Clean(string text)
+    {
+        var printable = string.Concat(text.Where(c => !char.IsControl(c) || c is '\n' or '\r' or '\t'));
+        return services?.GetRequiredService<SecretMasker>().Mask(printable) ?? printable;
+    }
 }

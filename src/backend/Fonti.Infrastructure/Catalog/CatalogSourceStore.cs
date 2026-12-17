@@ -1,16 +1,97 @@
 using Fonti.Application.Sources;
+using Fonti.Domain.Sources;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fonti.Infrastructure.Catalog;
 
-/// <summary>Keeps sources in the catalog.</summary>
+/// <summary>Keeps sources and their topics in the catalog.</summary>
 public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalogs) : ISourceStore
 {
-    public async Task<IReadOnlyDictionary<string, int>> CountByTopicAsync(CancellationToken cancellationToken)
+    private const int Attempts = 5;
+
+    public async Task<SavedSource> SaveAsync(Source found, Topic topic, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await TrySaveAsync(found, topic, cancellationToken);
+            }
+            catch (DbUpdateException) when (attempt < Attempts)
+            {
+                // Most likely another run added the same source, topic or link first. Read again and use it.
+            }
+        }
+    }
+
+    public async Task<Source?> FindAsync(string id, CancellationToken cancellationToken)
+    {
+        if (Source.NumberIn(id) is not { } number)
+        {
+            return null;
+        }
+
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        return await catalog.Sources.AsNoTracking().Include(s => s.Topics).SingleOrDefaultAsync(s => s.Number == number, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SourceSummary>> ListAsync(SourceFilter filter, CancellationToken cancellationToken)
     {
         await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
-        return await catalog.Sources.SelectMany(s => s.Topics).GroupBy(t => t.Slug)
-            .Select(g => new { Slug = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(g => g.Slug, g => g.Count, cancellationToken);
+        var sources = catalog.Sources.AsNoTracking().Include(s => s.Topics).AsQueryable();
+        if (filter.Topic is { } topic)
+        {
+            sources = sources.Where(s => s.Topics.Any(t => t.Slug == topic));
+        }
+
+        if (filter.State is { } state)
+        {
+            sources = sources.Where(s => s.State == state);
+        }
+
+        if (filter.Type is { } type)
+        {
+            sources = sources.Where(s => s.Type == type);
+        }
+
+        var found = await sources.OrderBy(s => s.Number).ToListAsync(cancellationToken);
+        var lastRuns = catalog.Runs.Where(r => r.SourceId != null).GroupBy(r => r.SourceId).Select(g => g.Max(r => r.Number));
+        var results = await catalog.Runs.Where(r => lastRuns.Contains(r.Number))
+            .ToDictionaryAsync(r => r.SourceId!, r => r.Result, cancellationToken);
+        return [.. found.Select(s => new SourceSummary(s, results.TryGetValue(s.Id, out var result) ? result : null))];
+    }
+
+    public async Task<IReadOnlyList<TopicSummary>> ListTopicsAsync(CancellationToken cancellationToken)
+    {
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        var topics = await catalog.Topics.AsNoTracking().OrderBy(t => t.Slug).ToListAsync(cancellationToken);
+        var counts = await catalog.Sources.SelectMany(s => s.Topics, (s, t) => new { t.Slug, s.State })
+            .GroupBy(link => new { link.Slug, link.State })
+            .Select(g => new { g.Key.Slug, g.Key.State, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        return [.. topics.Select(t => new TopicSummary(t, counts.Where(c => c.Slug == t.Slug).ToDictionary(c => c.State, c => c.Count)))];
+    }
+
+    private async Task<SavedSource> TrySaveAsync(Source found, Topic topic, CancellationToken cancellationToken)
+    {
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        var saved = await catalog.Sources.Include(s => s.Topics).SingleOrDefaultAsync(s => s.CanonicalUrl == found.CanonicalUrl, cancellationToken);
+        var topicExists = await catalog.Topics.AnyAsync(t => t.Slug == topic.Slug, cancellationToken);
+        var source = saved ?? found;
+
+        // After a lost race, the source found is in the topic already.
+        source.AddTo(topic);
+        if (saved is null)
+        {
+            catalog.Sources.Add(found);
+        }
+
+        foreach (var added in catalog.ChangeTracker.Entries<Topic>().Where(t => t.State == EntityState.Added && topicExists))
+        {
+            added.State = EntityState.Unchanged;
+        }
+
+        await catalog.SaveChangesAsync(cancellationToken);
+        return new SavedSource(source, saved is null);
     }
 }

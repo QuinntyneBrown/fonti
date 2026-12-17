@@ -10,7 +10,7 @@ Finding sources and deciding which may run.
 
 | Feature | L2 requirements |
 |---------|-----------------|
-| [Discover sources for a topic](catalog/discover-sources/README.md) | `L2-001`, `L2-002`, `L2-003`, `L2-004`, `L2-006`, `L2-007`, `L2-028` |
+| [Discover sources for a topic](catalog/discover-sources/README.md) | `L2-001`, `L2-002`, `L2-003`, `L2-004`, `L2-006`, `L2-007`, `L2-008`, `L2-028` |
 | [Review and approve sources](catalog/review-sources/README.md) | `L2-008`, `L2-009`, `L2-010`, `L2-025`, `L2-048` |
 
 ## Profiles

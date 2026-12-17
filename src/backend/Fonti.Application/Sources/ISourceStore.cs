@@ -1,8 +1,47 @@
+using Fonti.Domain.Runs;
+using Fonti.Domain.Sources;
+
 namespace Fonti.Application.Sources;
 
-/// <summary>Keeps sources in the catalog.</summary>
+/// <summary>Keeps sources and their topics in the catalog.</summary>
 public interface ISourceStore
 {
-    /// <summary>The number of sources in each topic that has any, by the topic's slug.</summary>
-    Task<IReadOnlyDictionary<string, int>> CountByTopicAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// Adds a source that was found for a topic. If the catalog already has its address, however it
+    /// is written, that source is linked to the topic instead and nothing else about it changes.
+    /// </summary>
+    Task<SavedSource> SaveAsync(Source found, Topic topic, CancellationToken cancellationToken);
+
+    /// <summary>The source with its topics, or null if there is none with that ID.</summary>
+    Task<Source?> FindAsync(string id, CancellationToken cancellationToken);
+
+    /// <summary>The sources that match every filter given, by ID.</summary>
+    Task<IReadOnlyList<SourceSummary>> ListAsync(SourceFilter filter, CancellationToken cancellationToken);
+
+    /// <summary>Every topic, by its slug.</summary>
+    Task<IReadOnlyList<TopicSummary>> ListTopicsAsync(CancellationToken cancellationToken);
+}
+
+/// <param name="Source">The source as the catalog has it.</param>
+/// <param name="Added">False if it was already in the catalog.</param>
+public sealed record SavedSource(Source Source, bool Added);
+
+public sealed record SourceFilter
+{
+    public string? Topic { get; init; }
+
+    public SourceState? State { get; init; }
+
+    public SourceType? Type { get; init; }
+
+    public bool IsEmpty => this == new SourceFilter();
+}
+
+/// <param name="Source">The source with its topics.</param>
+/// <param name="LastRun">How its last run stands, or null if it has never run.</param>
+public sealed record SourceSummary(Source Source, RunResult? LastRun);
+
+public sealed record TopicSummary(Topic Topic, IReadOnlyDictionary<SourceState, int> Sources)
+{
+    public int Total => Sources.Values.Sum();
 }
