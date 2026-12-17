@@ -55,6 +55,9 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<string>("Topic")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Truncated")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Number");
 
                     b.HasIndex("StartedAt");

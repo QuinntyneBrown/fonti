@@ -21,38 +21,47 @@ enum RunResult {
 }
 class Run {
   +string Id
-  +string SourceId
-  +string AdapterVersion
+  +RunKind Kind
+  +string? SourceId
   +DateTimeOffset StartedAt
   +DateTimeOffset? EndedAt
   +RunResult Result
-  +int EventsWritten
-  +Dictionary<string,int> LeftOut
+  +int Count
   +int Requests
   +string? OutputPath
   +bool Truncated
   +string? Error
 }
-class JobOptions {
+class RunJob {
+  +string SourceId
   +int? Limit
   +bool DryRun
-  +bool Full
 }
-class JobRunner {
-  +RunAsync(source: Source, options: JobOptions, ct: CancellationToken): Task<Run>
+class RunJobHandler {
+  +HandleAsync(job: RunJob): Task<JobReport>
 }
-interface IPoliteHttpClient {
-  +FetchAsync(request: FetchRequest): Task<FetchResult>
+class RunRecorder {
+  +RecordAsync(subject, work): Task<Run>
 }
-class EventFileWriter {
-  +OpenAsync(path: string): Task
-  +WriteAsync(e: OggioEvent): Task
+interface IAdapters {
+  +ReadAsync(source, cursor, http): IAsyncEnumerable<SourceItem>
+}
+interface IEventFiles {
+  +Create(topic, sourceId, at): IEventFile
+  +Sweep(): void
+}
+interface IEventFile {
+  +WriteAsync(item: SourceItem): Task
   +CommitAsync(): Task<string>
-  +Abandon(): void
+  +DisposeAsync(): deletes if not committed
 }
+class EventFiles
 Run --> RunResult
-JobRunner ..> JobOptions
-JobRunner ..> Run : records
-JobRunner ..> EventFileWriter : writes through
-JobRunner ..> IPoliteHttpClient : gives to the adapter
+RunJobHandler ..> RunJob
+RunJobHandler ..> RunRecorder : records the run with
+RunJobHandler ..> IAdapters : reads through
+RunJobHandler ..> IEventFiles : writes through
+IEventFiles <|.. EventFiles
+IEventFiles ..> IEventFile
+RunRecorder ..> Run
 @enduml
