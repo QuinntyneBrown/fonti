@@ -8,11 +8,17 @@ Fonti is licensed under the [MIT License](LICENSE). It includes the third-party 
 - **Source:** the design system of Oggio, by Quinntyne Brown
 - **Use:** the layout, spacing, navigation and components of Fonti's HTML mocks follow Oggio Admin
 
-## DM Sans
+## Inter
 
-- **Where:** `docs/design-system/assets/fonts/dm-sans.woff2`
-- **Copyright:** The DM Sans Project Authors
-- **Licence:** [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)
+- **Where:** `docs/design-system/assets/fonts/inter.woff2`
+- **Copyright:** 2020 The Inter Project Authors (https://github.com/rsms/inter)
+- **Licence:** [SIL Open Font License 1.1](docs/design-system/assets/fonts/inter-OFL.txt)
+
+## JetBrains Mono
+
+- **Where:** `docs/design-system/assets/fonts/jetbrains-mono.woff2`
+- **Copyright:** 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+- **Licence:** [SIL Open Font License 1.1](docs/design-system/assets/fonts/jetbrains-mono-OFL.txt)
 
 ## Inter Tight
 

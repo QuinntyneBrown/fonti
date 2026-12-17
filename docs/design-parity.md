@@ -11,8 +11,7 @@ Mocks and components link the same files in [design-system](design-system/README
 | Colour: Ink, Spring, Spring bright, Paper, Night | `tokens/tokens.css` | Matches |
 | Mark, wordmark and lockups (horizontal, stacked, one colour) | `.mark` and `.wordmark` in `assets/components.css`, `fonti-logo`, `fonti-mark` | Matches |
 | App icon and favicon | `assets/app-icon.svg`, `src/frontend/projects/fonti/public` | Matches |
-| Type: Inter Tight for the wordmark and headings | `tokens/tokens.css`, `assets/fonts` | Matches |
-| Type: Inter for text, JetBrains Mono for code | `tokens/tokens.css`, `assets/fonts` | Not yet |
+| Type: Inter Tight, Inter, JetBrains Mono | `tokens/tokens.css`, `assets/fonts` | Matches |
 | Top bar and connection indicator | `app-shell`, `server-line` | Not yet |
 | Terminal banner of `fonti serve` | `Fonti.Cli` | Not yet: `fonti serve` is not built |
 
@@ -43,9 +42,18 @@ Mocks and components link the same files in [design-system](design-system/README
 | 24px mark in the app | `--font-size-wordmark`, in the side rail and the phone header |
 | Night tile with a 24% corner radius and the mark at 62% | `assets/app-icon.svg`, `favicon.svg`, `favicon.ico` at 16, 32 and 48px |
 
+## Type
+
+| Design | Tokens | Used for |
+|---|---|---|
+| Inter Tight, semibold, −2.5% on headings, −4.5% on the wordmark | `--font-family-brand`, `--letter-spacing-tight`, `--letter-spacing-brand` | Wordmark, headings, large numbers |
+| Inter, regular and medium | `--font-family-sans` | Interface and body text |
+| JetBrains Mono | `--font-family-mono`, `.mono` | Hosts, run and source IDs, logs, JSON |
+
 ## Intentional differences
 
 | Difference | Why |
 |---|---|
 | A “Local” flag beside the logo in the shell, not in the design | It says that the tool runs only on this computer |
+| The sheet’s caption says “−4.5% tracking” for headings too, but its headings are drawn at −2.5% | The implementation follows what is drawn |
 | Extra steps the design does not name: sand, spring deep, control edges, subtle text, and the success, warning and danger colours | The mocks need quiet panels, hover states, 3:1 control edges and status colours. Each is derived from the design's palette and passes WCAG 2.2 AA |

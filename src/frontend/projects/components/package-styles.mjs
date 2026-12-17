@@ -9,7 +9,10 @@ for (const file of [
   ...files,
   'assets/fonts/inter-tight.woff2',
   'assets/fonts/inter-tight-OFL.txt',
-  'assets/fonts/dm-sans.woff2',
+  'assets/fonts/inter.woff2',
+  'assets/fonts/inter-OFL.txt',
+  'assets/fonts/jetbrains-mono.woff2',
+  'assets/fonts/jetbrains-mono-OFL.txt',
   'assets/LICENSE-lucide.txt',
 ]) {
   await mkdir(dirname(join(dest, file)), { recursive: true });

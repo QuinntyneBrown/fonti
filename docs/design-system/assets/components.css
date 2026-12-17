@@ -9,7 +9,8 @@
 
 /* The brand typefaces, as the app ships them. Without these rules a page falls back to a system font. */
 @font-face { font-family: "Inter Tight"; font-weight: 100 900; src: url("fonts/inter-tight.woff2"); font-display: swap; }
-@font-face { font-family: "DM Sans"; font-weight: 100 1000; src: url("fonts/dm-sans.woff2"); font-display: swap; }
+@font-face { font-family: "Inter"; font-weight: 100 900; src: url("fonts/inter.woff2"); font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; src: url("fonts/jetbrains-mono.woff2"); font-display: swap; }
 
 /* == base ================================================================== */
 *, *::before, *::after { box-sizing: border-box; }
@@ -20,8 +21,8 @@ h1, h2, h3, h4, p, ul, ol, figure, blockquote { margin: 0; }
 h1, h2, h3, h4 { color: var(--color-fg-default); text-wrap: balance; }
 h1 { font: var(--text-h1); letter-spacing: var(--letter-spacing-tight); }
 h2 { font: var(--text-h2); letter-spacing: var(--letter-spacing-tight); }
-h3 { font: var(--text-h3); }
-h4 { font: var(--text-h4); }
+h3 { font: var(--text-h3); letter-spacing: var(--letter-spacing-tight); }
+h4 { font: var(--text-h4); letter-spacing: var(--letter-spacing-tight); }
 p { max-width: var(--layout-measure); text-wrap: pretty; }
 small, .text-sm { font: var(--text-body-sm); }
 .text-muted { color: var(--color-fg-muted); }

@@ -31,7 +31,7 @@ The mocks link these files directly, so a token change shows in every mock.
 | [Shape](foundations/shape.html) | Round and soft: pill controls, generous cards, soft inputs. |
 | [Spacing](foundations/spacing.html) | A 4px scale with half steps for tight pairs. |
 | [Theming](foundations/theming.html) | One set of roles, two themes, system preference respected. |
-| [Typography](foundations/typography.html) | Inter Tight for the brand and headings, DM Sans for everything read. |
+| [Typography](foundations/typography.html) | Inter Tight for the wordmark and headings, Inter for text, JetBrains Mono for hosts, IDs and JSON. |
 
 ## Fonti components
 
