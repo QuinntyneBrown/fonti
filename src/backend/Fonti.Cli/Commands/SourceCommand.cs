@@ -10,15 +10,32 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Fonti.Cli.Commands;
 
-/// <summary>fonti source: shows everything recorded about one source (L2-008).</summary>
+/// <summary>fonti source: shows everything recorded about one source (L2-008), and sets the largest response to read (L2-029).</summary>
 internal static class SourceCommand
 {
     public static Command Build(CliContext context, Argument<string> id)
     {
-        var command = new Command("source", "Show one source") { id };
+        var maxSize = new Option<int?>("--max-size")
+        {
+            Description = $"The largest response to read from it, in MB: {Source.DefaultMaxSize} unless you raise it, up to {Source.LargestMaxSize}",
+        };
+        var command = new Command("source", "Show one source, or change how much is read from it") { id, maxSize };
         command.SetAction(async (result, cancellationToken) =>
         {
             await using var scope = context.Scope();
+            if (result.GetValue(maxSize) is { } size)
+            {
+                if (size is < 1 or > Source.LargestMaxSize)
+                {
+                    throw new InvalidInputException($"The size must be from 1 to {Source.LargestMaxSize} MB.");
+                }
+
+                var changed = await scope.ServiceProvider.GetRequiredService<ISourceStore>()
+                    .ChangeAsync(result.GetRequiredValue(id), s => s.LimitSize(size), cancellationToken) ?? throw new SourceNotFoundException();
+                context.Write(result.GetValue(CommandTree.Json), new { id = changed.Id, maxSize = size }, $"{changed.Id} reads up to {size} MB a response.");
+                return ExitCodes.Success;
+            }
+
             var source = await scope.ServiceProvider.GetRequiredService<ISourceStore>().FindAsync(result.GetRequiredValue(id), cancellationToken)
                 ?? throw new SourceNotFoundException();
             var runs = await scope.ServiceProvider.GetRequiredService<IRunStore>()
@@ -48,6 +65,9 @@ internal static class SourceCommand
         reason = source.Reason,
         access = source.Access.KebabName(),
         apiKeyEnv = source.ApiKey?.Name,
+        adapter = source.Adapter,
+        adapterTestedAt = source.AdapterTestedAt,
+        maxSize = source.MaxSize ?? Source.DefaultMaxSize,
         termsUrl = source.TermsUrl,
         terms = source.Terms?.KebabName(),
         termsQuote = source.TermsQuote,
@@ -79,6 +99,8 @@ internal static class SourceCommand
             ("Why included", source.Reason),
             ("Access", source.Access.KebabName()),
             ("API key in", source.ApiKey?.Name),
+            ("Adapter", source.Adapter is { } adapter ? $"{adapter} · {(source.AdapterTestedAt is { } tested ? $"passed its test {Time(tested)}" : "not tested")}" : null),
+            ("Largest read", source.MaxSize is { } mb ? $"{mb} MB" : null),
             ("Terms", source.TermsUrl?.AbsoluteUri),
             ("Terms say", Words(source.Terms)),
             ("They state", source.TermsQuote),

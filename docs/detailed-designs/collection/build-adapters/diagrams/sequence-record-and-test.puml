@@ -1,0 +1,39 @@
+@startuml
+title UML sequence behaviour — Record and test a fixture
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as owner
+box "Backend — Fonti.Cli and Fonti.Application" #ECFDF3
+  participant "AdapterCommands" as cli
+  participant "RecordFixtureHandler" as record
+  participant "TestAdapterHandler" as test
+end box
+box "Backend — Fonti.Adapters" #E0F2FE
+  participant "AdapterSet" as set
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  participant "PoliteHttpClient" as http
+  participant "FixtureFiles" as files
+  database "Catalog" as db
+end box
+owner -> cli : fonti adapter record src_0001
+cli -> record : HandleAsync
+record -> db : Approved? Which adapter? (L2-010, L2-012)
+record -> set : ReadAsync through the recording client
+set -> http : The one live request
+http --> set : Response, credentials removed (L2-031)
+set --> record : Items, which become the expected items
+record -> db : Adapter needs a new test
+record -> files : Save, and keep the previous fixture (L2-014)
+owner -> cli : fonti adapter test src_0001
+cli -> test : HandleAsync
+test -> files : Load the fixture
+test -> set : ReadAsync through the replay client, watching the network (L2-011)
+set --> test : Items
+test -> test : Compare by key and field
+test -> db : Passed at, or not tested
+test --> cli : Passed, or each difference
+@enduml

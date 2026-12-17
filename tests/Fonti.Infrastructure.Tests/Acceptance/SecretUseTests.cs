@@ -80,4 +80,11 @@ public class SecretUseTests
 
         Assert.Equal(expected, new FixtureScrubber(masker).Url(new Uri(url)));
     }
+
+    [Theory]
+    [InlineData("<link>https://a.example/e?id=1&amp;api_key=abc</link>", "<link>https://a.example/e?id=1</link>")]
+    [InlineData("<link>https://a.example/e?token=abc&amp;id=1</link>", "<link>https://a.example/e?id=1</link>")]
+    [InlineData("<link>https://a.example/e?id=1&amp;key=abc&amp;page=2</link>", "<link>https://a.example/e?id=1&amp;page=2</link>")]
+    public void A_fixture_keeps_no_key_in_addresses_written_in_markup(string text, string expected) =>
+        Assert.Equal(expected, new FixtureScrubber(masker).Text(text));
 }

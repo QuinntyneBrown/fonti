@@ -35,8 +35,8 @@ internal static class CommandTree
         root.Subcommands.Add(ReviewCommands.Retire(context, SourceId()));
         root.Subcommands.Add(Group("adapter", "Generate, record and test a source's adapter",
             Leaf("generate", "Generate an adapter for a source", SourceId()),
-            Leaf("record", "Record a fixture from a source", SourceId()),
-            Leaf("test", "Test a source's adapter against its fixture", SourceId())));
+            AdapterCommands.Record(context, SourceId()),
+            AdapterCommands.Test(context, SourceId())));
         root.Subcommands.Add(RunCommand.Build(context));
         root.Subcommands.Add(Leaf("schedule", "Run a source on an interval", SourceId(),
             Opt<string>("--every", "The interval, such as 6h; at least 15m")));

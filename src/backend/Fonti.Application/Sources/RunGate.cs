@@ -1,3 +1,4 @@
+using Fonti.Application.Adapters;
 using Fonti.Domain.Sources;
 
 namespace Fonti.Application.Sources;
@@ -5,8 +6,23 @@ namespace Fonti.Application.Sources;
 /// <summary>Every job asks here whether its source may run, before any request (L2-010).</summary>
 public static class RunGate
 {
+    public const string TestFirst = "Record a fixture and test this adapter first.";
+
+    /// <summary>Whether a job may run the source against the live site.</summary>
     /// <exception cref="InvalidInputException">The source may not run.</exception>
-    public static void Check(Source source)
+    public static void Check(Source source, IAdapters adapters)
+    {
+        CheckApproved(source);
+        AdapterOf(source, adapters);
+        if (source.AdapterTestedAt is null)
+        {
+            throw new InvalidInputException(TestFirst);
+        }
+    }
+
+    /// <summary>Whether any request may be made to the source.</summary>
+    /// <exception cref="InvalidInputException">The source may not be read.</exception>
+    public static void CheckApproved(Source source)
     {
         if (source.State != SourceState.Approved)
         {
@@ -18,4 +34,8 @@ public static class RunGate
             throw new InvalidInputException(Source.TermsForbidIt);
         }
     }
+
+    /// <exception cref="InvalidInputException">No adapter fits the source.</exception>
+    public static AdapterInfo AdapterOf(Source source, IAdapters adapters) =>
+        adapters.For(source) ?? throw new InvalidInputException("No adapter fits this source yet.");
 }

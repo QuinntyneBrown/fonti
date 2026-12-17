@@ -11,6 +11,9 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     /// <summary>How <see cref="RobotsVerdict"/> starts when robots.txt lets the source be read.</summary>
     public const string RobotsAllow = "Allows ";
 
+    public const int DefaultMaxSize = 50;
+    public const int LargestMaxSize = 1024;
+
     private const string Prefix = "src_";
 
     private readonly List<Topic> topics = [];
@@ -49,6 +52,17 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     public string? RejectedReason { get; private set; }
 
     public DateTimeOffset? RetiredAt { get; private set; }
+
+    /// <summary>The ID of the adapter that reads it, once it is approved (L2-012).</summary>
+    public string? Adapter { get; private set; }
+
+    /// <summary>When its adapter last passed its test against the current fixture. Null until then (L2-014).</summary>
+    public DateTimeOffset? AdapterTestedAt { get; private set; }
+
+    /// <summary>The largest response to read from it, in MB, if the owner raised it (L2-029).</summary>
+    public int? MaxSize { get; private set; }
+
+    public long MaxBytes => (long)(MaxSize ?? DefaultMaxSize) << 20;
 
     public string? Description { get; init; }
 
@@ -206,6 +220,31 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     }
 
     public void UseApiKey(SecretRef? apiKey) => ApiKey = apiKey;
+
+    /// <summary>A new adapter needs a new test.</summary>
+    /// <returns>Null, so that it can follow a review that says nothing.</returns>
+    public string? UseAdapter(string? adapter)
+    {
+        if (adapter != Adapter)
+        {
+            Adapter = adapter;
+            AdapterTestedAt = null;
+        }
+
+        return null;
+    }
+
+    /// <summary>A new fixture needs a new test.</summary>
+    public void RecordedFixture(string adapter)
+    {
+        UseAdapter(adapter);
+        AdapterTestedAt = null;
+    }
+
+    public void TestedAdapter(bool passed, DateTimeOffset at) => AdapterTestedAt = passed ? at : null;
+
+    public void LimitSize(int megabytes) =>
+        MaxSize = megabytes is >= 1 and <= LargestMaxSize ? megabytes : throw new ArgumentOutOfRangeException(nameof(megabytes));
 
     private void Approve(ApprovedBy by, DateTimeOffset at)
     {

@@ -1,3 +1,4 @@
+using Fonti.Application.Adapters;
 using Fonti.Domain.Sources;
 
 namespace Fonti.Application.Sources;
@@ -6,11 +7,11 @@ namespace Fonti.Application.Sources;
 public sealed record ApproveSource(string Id, TermsVerdict? Terms);
 
 /// <summary>Lets a source run (L2-009, L2-025).</summary>
-public sealed class ApproveSourceHandler(ISourceStore sources, TimeProvider clock)
+public sealed class ApproveSourceHandler(ISourceStore sources, IAdapters adapters, TimeProvider clock)
 {
     /// <exception cref="InvalidInputException">The source cannot be approved. A verdict that was given is kept all the same.</exception>
     public Task<Source> HandleAsync(ApproveSource command, CancellationToken cancellationToken) =>
-        sources.ReviewAsync(command.Id, source => source.Approve(command.Terms, clock.GetUtcNow()), cancellationToken);
+        sources.ReviewAsync(command.Id, source => source.Approve(command.Terms, clock.GetUtcNow()) ?? source.UseAdapter(adapters.For(source)?.Id), cancellationToken);
 }
 
 /// <summary>Keeps a source from running and from being proposed again.</summary>

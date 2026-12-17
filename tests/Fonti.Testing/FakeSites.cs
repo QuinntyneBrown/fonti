@@ -11,6 +11,9 @@ public sealed class FakeSites : IPoliteHttpClient
 
     public List<string> Visits { get; } = [];
 
+    /// <summary>The same visits, with what each request asked for.</summary>
+    public List<FetchRequest> Requests { get; } = [];
+
     public FakeSites Has(string url, string body, string type = "text/html; charset=utf-8")
     {
         pages[url] = () => new FetchResult(
@@ -30,6 +33,7 @@ public sealed class FakeSites : IPoliteHttpClient
         cancellationToken.ThrowIfCancellationRequested();
         RunScope.Current?.CountRequest();
         Visits.Add(request.Url.AbsoluteUri);
+        Requests.Add(request);
         return pages.TryGetValue(request.Url.AbsoluteUri, out var page)
             ? Task.FromResult(page())
             : throw new FetchException(FetchFailure.Refused, $"{request.Url.IdnHost} answered 404.", 404);
