@@ -1,0 +1,79 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "paths": {
+      "@fonti/api": [
+        "./projects/api/src/public-api.ts"
+      ],
+      "@fonti/components": [
+        "./projects/components/src/public-api.ts"
+      ],
+      "@fonti/dashboard": [
+        "./projects/dashboard/src/public-api.ts"
+      ],
+      "@fonti/sources": [
+        "./projects/sources/src/public-api.ts"
+      ],
+      "@fonti/jobs": [
+        "./projects/jobs/src/public-api.ts"
+      ],
+      "@fonti/campaigns": [
+        "./projects/campaigns/src/public-api.ts"
+      ],
+      "@fonti/profiles": [
+        "./projects/profiles/src/public-api.ts"
+      ],
+      "@fonti/settings": [
+        "./projects/settings/src/public-api.ts"
+      ]
+    },
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "strict": true
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./projects/fonti/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/api/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/components/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/dashboard/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/sources/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/jobs/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/campaigns/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/profiles/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/settings/tsconfig.lib.json"
+    }
+  ]
+}

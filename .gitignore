@@ -1,0 +1,14 @@
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+
+# Fonti data folder (never in the repo)
+.fonti/
+fonti.db
+
+# Editors and OS
+.vs/
+.idea/
+.DS_Store

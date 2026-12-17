@@ -11,12 +11,22 @@ skinparam class {
 }
 title Class structure — Command-line interface and catalog set-up
 
+class FontiCli <<static>> {
+  +Run(args: string[], output: TextWriter, error: TextWriter): int
+}
+class CommandTree <<static>> {
+  +Option<bool> Json
+  +Build(): RootCommand
+}
+class Suggestions <<static>> {
+  +Closest(typed: string, candidates: IEnumerable<string>): string?
+}
 class CommandResult {
   +int ExitCode
   +object? Value
   +List<string> Messages
 }
-enum ExitCode {
+enum ExitCode <<ExitCodes>> {
   Success = 0
   Failure = 1
   InvalidInput = 2
@@ -36,6 +46,9 @@ class DataFolder {
 class CatalogMigrator {
   +MigrateAsync(): Task<Result>
 }
+FontiCli ..> CommandTree : builds
+FontiCli ..> Suggestions : unknown command or option
+FontiCli ..> ExitCode
 CommandResult --> ExitCode
 OutputFormatter ..> CommandResult
 @enduml
