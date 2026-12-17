@@ -1,6 +1,6 @@
 # Fonti User Journeys
 
-**Overall: 51%** by effort · 2 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
+**Overall: 53%** by effort · 2 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
 
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
@@ -16,10 +16,10 @@
 | Generate an adapter | Agent writes, checks and tests an adapter for a page | 5 | 70% |
 | Record and test fixtures | Save a source sample and test its adapter offline | 2 | 80% |
 | Fetch politely | Honour robots.txt, rate limits and terms; never circumvent | 3 | 95% |
-| Run a job | Run one source and write its events file | 4 | 75% |
+| Run a job | Run one source and write its events file | 4 | 95% |
 | Run sources in a batch | Run all due sources or a topic, one per site | 2 | 0% |
 | Schedule a source | Run a source on an interval of 15 minutes or more | 2 | 0% |
-| Write events in Oggio’s format | Map items to Oggio events without inventing values | 3 | 90% |
+| Write events in Oggio’s format | Map items to Oggio events without inventing values | 3 | 95% |
 | Import events into a database | Import an output file into SQLite, PostgreSQL or SQL Server | 3 | 0% |
 | Fix a failing source | See sources needing attention, retry or rebuild their adapter | 2 | 0% |
 | Run a campaign | Discover, approve, adapt and collect unattended for days | 6 | 0% |

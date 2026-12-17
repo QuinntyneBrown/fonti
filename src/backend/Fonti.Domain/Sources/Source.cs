@@ -66,6 +66,15 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     /// <summary>What the owner told its adapter about the source, such as where the items are (L2-012).</summary>
     public IReadOnlyDictionary<string, string> Mapping => mapping;
 
+    /// <summary>Where the adapter's last successful run stopped, which the next run gets (L2-019).</summary>
+    public string? Cursor { get; private set; }
+
+    /// <summary>The ETag and Last-Modified that each address answered with in the last successful run, by address (L2-019).</summary>
+    public IReadOnlyDictionary<string, PageVersion> Versions { get; private set; } = new Dictionary<string, PageVersion>();
+
+    /// <summary>A fingerprint of each event the source last gave, by external ID, so that an unchanged event is not written again (L2-017).</summary>
+    public IReadOnlyDictionary<string, string> Fingerprints { get; private set; } = new Dictionary<string, string>();
+
     /// <summary>The largest response to read from it, in MB, if the owner raised it (L2-029).</summary>
     public int? MaxSize { get; private set; }
 
@@ -246,6 +255,14 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     {
         UseAdapter(adapter);
         AdapterTestedAt = null;
+    }
+
+    /// <summary>What a successful run leaves for the next one (L2-017, L2-019).</summary>
+    public void Remember(string? cursor, IReadOnlyDictionary<string, PageVersion> versions, IReadOnlyDictionary<string, string> fingerprints)
+    {
+        Cursor = cursor;
+        Versions = new Dictionary<string, PageVersion>(versions);
+        Fingerprints = new Dictionary<string, string>(fingerprints);
     }
 
     /// <summary>Sets each field, or removes it if its value is empty. A new mapping needs a new test.</summary>

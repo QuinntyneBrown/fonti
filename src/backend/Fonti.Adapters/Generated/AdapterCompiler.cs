@@ -112,7 +112,7 @@ public sealed class AdapterCompiler
 
     private sealed class Reader(IAdapter adapter) : IAdapterReader
     {
-        public IAsyncEnumerable<SourceItem> ReadAsync(Source source, string? cursor, IPoliteHttpClient http, CancellationToken cancellationToken) =>
+        public IAsyncEnumerable<SourceItem> ReadAsync(Source source, AdapterCursor? cursor, IPoliteHttpClient http, CancellationToken cancellationToken) =>
             AdapterSet.Read(adapter, source, cursor, http, cancellationToken);
     }
 }

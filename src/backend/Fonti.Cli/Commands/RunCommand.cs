@@ -14,11 +14,13 @@ internal static class RunCommand
         var id = new Argument<string?>("source-id") { Description = "The source to run", Arity = ArgumentArity.ZeroOrOne };
         var limit = new Option<int?>("--limit") { Description = "Stop after this many events, and mark the run truncated" };
         var dryRun = new Option<bool>("--dry-run") { Description = "Fetch and read as usual, show the first events, but write no file" };
+        var full = new Option<bool>("--full") { Description = "Read and write every event, not only what changed since the last run" };
         var command = new Command("run", "Run a source, a topic or every source that is due")
         {
             id,
             limit,
             dryRun,
+            full,
             new Option<string>("--topic") { Description = "Run every approved source in this topic" },
             new Option<bool>("--due") { Description = "Run every source whose schedule is due" },
         };
@@ -32,7 +34,7 @@ internal static class RunCommand
 
             await using var scope = context.Scope();
             var report = await scope.ServiceProvider.GetRequiredService<RunJobHandler>()
-                .HandleAsync(new RunJob(sourceId, result.GetValue(limit), result.GetValue(dryRun)), cancellationToken);
+                .HandleAsync(new RunJob(sourceId, result.GetValue(limit), result.GetValue(dryRun), result.GetValue(full)), cancellationToken);
             var run = report.Run;
             if (run.Result == RunResult.Failed)
             {
@@ -48,6 +50,7 @@ internal static class RunCommand
                 path = run.OutputPath,
                 truncated = run.Truncated,
                 dryRun = report.DryRun,
+                nothingNew = report.NothingNew,
                 leftOut = run.LeftOut,
                 notes = run.Notes,
                 sample = report.Sample,
@@ -69,6 +72,7 @@ internal static class RunCommand
         List<string> lines =
         [
             report.DryRun ? $"Found {Events(run.Count)}. Nothing was written, because this was a dry run."
+                : run.Count == 0 && report.NothingNew ? "Nothing is new since the last run, so no file was written."
                 : run.Count == 0 ? "Found no events, so no file was written."
                 : $"Wrote {Events(run.Count)} to {run.OutputPath}.",
         ];

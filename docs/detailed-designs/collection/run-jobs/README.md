@@ -7,16 +7,23 @@ A job runs one source's adapter against the live source and writes the result. J
 - **job** — one run of an adapter against its source; its record is a **run**
 - **cursor** — position saved after a successful run, such as the newest item date or a page token
 - **conditional request** — request with `If-None-Match` or `If-Modified-Since`, answered with `304` when nothing changed
+- **page version** — the `ETag` and `Last-Modified` an address answered with, which the next conditional request names
+- **fingerprint** — the first 16 hexadecimal characters of the SHA-256 of an event's JSON, the same for the same values
 
 ## Description
 
-- **`RunCommand`** — `fonti run` in `Fonti.Cli`, with `--limit` and `--dry-run`. It prints the file's path and event count, or the first 3 events of a dry run. `--full` comes with the cursor (#23), and `--topic` and `--due` with batches (#24).
-- **`RunJobHandler`** — in `Fonti.Application`. It refuses a limit below 1, asks `RunGate` whether the source may run, and records the job as a `Run` through `RunRecorder`. It reads the source through its adapter with the source's size limit, stops at the limit and marks the run truncated, and commits the file only when the reading succeeds. A job that finds nothing writes no file and ends as `NothingNew`.
+- **`RunCommand`** — `fonti run` in `Fonti.Cli`, with `--limit`, `--dry-run` and `--full`. It prints the file's path and event count, the first 3 events of a dry run, or "Nothing is new since the last run, so no file was written." `--topic` and `--due` come with batches (#24).
+- **`RunJobHandler`** — in `Fonti.Application`. It refuses a limit below 1, asks `RunGate` whether the source may run, and records the job as a `Run` through `RunRecorder`. It reads the source through its adapter with the source's size limit, stops at the limit and marks the run truncated, and commits the file only when the reading succeeds. A job that finds nothing new writes no file and ends as `NothingNew`, a success with zero events (L2-017).
+- **`ConditionalClient`** — wraps the source's client for one job. To each address with a saved page version it adds `If-None-Match` or `If-Modified-Since`, and it keeps the version each address answers with. A `304` gives the adapter an empty answer, so the job ends with zero items (L2-019).
+- **`AdapterCursor`** — carries the source's saved cursor into the adapter as `AdapterContext.Cursor`. An adapter that can ask its source for what came after a point sets `AdapterContext.NextCursor`; the adapter set copies it out only once the adapter has read every item. The built-in adapters keep no cursor and read the whole source, which conditional requests and fingerprints keep cheap.
+- **Only what changed** — after selection, the handler fingerprints each event and writes only those whose fingerprint differs from the source's saved one. The rest count as `Unchanged` among the run's left-out reasons. When nothing is left, no file is written.
+- **`Source.Remember`** — only a job that succeeded, and is not a dry run, saves the cursor, page versions and fingerprints, after committing its file. A failed or cancelled job saves nothing, so the next run asks for the same items again (L2-019). A run stopped by `--limit` keeps the old cursor and page versions and adds its fingerprints, so the next run reads what it did not. After a `304` the saved versions and fingerprints are kept.
+- **`--full`** — sends no conditional headers, gives the adapter no cursor and writes every event, then saves what it found as usual.
 - **Retries** — made by the [polite HTTP client](../fetch-politely/README.md) (L2-033). When they all fail, the job fails with the last status and error.
-- **`IEventFiles`** and **`EventFiles`** — the port in `Fonti.Application` and its implementation in `Fonti.Infrastructure/Output`. A job's file is `output/<topic>/<source-id>/<yyyyMMddTHHmmssZ>.json`, built only from slugs, so no part can leave the output folder (L2-029). A source in no topic writes to `no-topic`. Events stream to `<name>.json.<random>.tmp` in the same folder, created at the first event; committing flushes it to disk and renames it, and disposing it uncommitted deletes it, so a failed or stopped job leaves nothing (L2-034). Secrets are masked in every event written (L2-031). Until the Oggio mapping (#22), each event is the item as the adapter read it.
+- **`IEventFiles`** and **`EventFiles`** — the port in `Fonti.Application` and its implementation in `Fonti.Infrastructure/Output`. A job's file is `output/<topic>/<source-id>/<yyyyMMddTHHmmssZ>.json`, built only from slugs, so no part can leave the output folder (L2-029). A source in no topic writes to `no-topic`. Events stream to `<name>.json.<random>.tmp` in the same folder, created at the first event; committing flushes it to disk and renames it, and disposing it uncommitted deletes it, so a failed or stopped job leaves nothing (L2-034). Secrets are masked in every event written (L2-031). Each event is in Oggio's format; see [write events in Oggio's format](../../output/write-oggio-events/README.md).
 - **Sweep** — `EventFiles.Sweep` runs each time `fonti` starts and deletes `.tmp` files in the output folder older than 1 hour, which only a crash leaves.
 - **Ctrl+C** — cancels the job's token. The run is recorded as cancelled, the temporary file is deleted, and `fonti` prints "Stopped." and exits with 1.
-- **`Run`** — entity recording the source, times, result, counts, request count, output path, whether it was truncated, and error. `RunRecorder` saves it; see [secrets, logs and performance](../../platform/secrets-logs-performance/README.md) (L2-036).
+- **`Run`** — entity recording the source, times, result, counts, left-out reasons, request count, output path, whether it was truncated, and error. `RunRecorder` saves it; see [secrets, logs and performance](../../platform/secrets-logs-performance/README.md) (L2-036).
 
 ## Requirements
 
@@ -48,7 +55,7 @@ Jobs run in the CLI, in the API for "Run now", or in the worker for schedules an
 
 ### Components
 
-The handler checks the gate and hands the job to the runner, which streams items from the adapter to the writer.
+The handler checks the gate, reads the source through the conditional client and adapter, writes only new or changed events, and saves what the next run needs.
 
 ![C4 component view: run a job against a source](diagrams/c4-component.png)
 
