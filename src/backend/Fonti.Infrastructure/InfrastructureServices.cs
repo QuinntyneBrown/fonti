@@ -1,5 +1,6 @@
 using Fonti.Infrastructure.Output;
 using Fonti.Application.Adapters;
+using Fonti.Application.Campaigns;
 using Fonti.Application.Fetching;
 using Fonti.Application.Imports;
 using Fonti.Application.Profiles;
@@ -43,6 +44,7 @@ public static class InfrastructureServices
         services.AddSingleton<IRunStore, CatalogRunStore>();
         services.AddSingleton<RunRecorder>();
         services.AddSingleton<ISourceStore, CatalogSourceStore>();
+        services.AddSingleton<ICampaignStore, CatalogCampaignStore>();
         services.AddSingleton<IFixtureStore, FixtureFiles>();
         services.AddSingleton<IEventFiles, EventFiles>();
         services.AddSingleton<ProfileFiles>();

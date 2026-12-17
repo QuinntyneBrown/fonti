@@ -40,7 +40,7 @@ public sealed partial class RunRecorder(IRunStore store, SecretMasker masker, Ti
         }
         catch (Exception failure)
         {
-            run.Fail(masker.Mask(failure.Message), scope.Requests, clock.GetUtcNow());
+            run.Fail(masker.Mask(failure.Message), scope.Requests, clock.GetUtcNow(), failure is SetupException);
             Failed(failure);
         }
         finally

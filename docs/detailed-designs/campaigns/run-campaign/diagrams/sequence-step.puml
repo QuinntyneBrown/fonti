@@ -1,41 +1,36 @@
 @startuml
-title UML sequence behaviour — Run one campaign step
+title UML sequence behaviour — One step of a campaign
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
 skinparam roundcorner 12
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
-box "Backend — Fonti Worker" #D1FADF
-  participant "CampaignRunner" as runner
-end box
 box "Backend — Fonti Application and Domain" #ECFDF3
-  participant "CampaignBudget" as budget
+  participant "RunCampaignHandler" as runner
+  participant "DiscoveryStep" as step
   participant "DiscoverSourcesHandler" as disc
-  participant "AutoApprovalPolicy" as policy
-  participant "AdapterGenerator" as gen
-  participant "JobQueue" as queue
 end box
 box "Backend — Fonti Infrastructure" #FFF4E5
   database "Catalog" as db
 end box
-runner -> db : Load campaign and next step
-runner -> budget : Budget left today? (L2-046)
-alt spent
-  runner -> db : State Waiting for tomorrow's budget
-  runner -> runner : Wait until next local day
-else budget left
-  runner -> disc : Discover(step query, limits of L2-004)
-  disc --> runner : Candidates
-  loop each new candidate
-    runner -> policy : Evaluate (L2-048)
-    alt passes every rule
-      runner -> gen : Built-in or generated adapter, tested (L2-047)
-      runner -> queue : First job, then daily schedule (L2-047)
-    else in doubt
-      runner -> db : Stays Proposed for review (L2-047)
-    end
+runner -> db : Load campaign from its checkpoint
+alt stop requested
+  runner -> db : Stopped (L2-044)
+else plan finished
+  runner -> db : Finished, Plan complete (L2-045)
+else time is up
+  runner -> db : Finished, Time is up (L2-044)
+else next step
+  par every 5 seconds while the step runs
+    runner -> db : Check in; stop requested?
+    runner -> step : End the step if so (L2-044)
   end
-  runner -> db : Checkpoint step and counters (L2-044)
+  runner -> step : RunAsync(profile, step)
+  step -> disc : Discover the step's query, limits of L2-004
+  disc -> db : Save candidates, approve by rule (L2-048)
+  disc --> step : Added and their states
+  step --> runner : Step outcome
+  runner -> db : Checkpoint: step done and counts (L2-044)
 end
-note over runner : Stop requests take effect at the next checkpoint, within 30 s
+note over runner : Budgets and the adapter, first job and schedule of each approved source come with #28
 @enduml

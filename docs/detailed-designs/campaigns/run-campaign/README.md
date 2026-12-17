@@ -11,12 +11,26 @@ A campaign runs a profile's whole pipeline unattended, for up to 30 days: discov
 
 ## Description
 
-- **`StartCampaignHandler`** — in `Fonti.Application`. Refuses a second campaign for the same profile and durations outside 1 hour to 30 days; builds the plan with `CampaignPlanner` (L2-044).
-- **`CampaignPlanner`** — in `Fonti.Domain`. Builds steps for each category and municipality pair and each seed query, in the order of L2-045.
-- **`CampaignRunner`** — hosted service in `Fonti.Worker`. Takes the next step, runs discovery for it with the limits of L2-004, applies `AutoApprovalPolicy`, generates and tests adapters, queues first jobs, schedules approved sources daily, and checkpoints (L2-047).
-- **`CampaignBudget`** — counts requests and tokens per local day; when either runs out, the runner waits for the next day and the state reads "Waiting for tomorrow's budget" (L2-046).
-- **`CampaignCheckpoint`** — the step index, counters and budget usage, saved in the catalog after each step; `fonti serve` resumes unfinished campaigns on start-up.
-- **`CoverageQuery`** — counts sources and events per category and municipality for the coverage grid (L2-056).
+- **`Campaign`** — in `Fonti.Domain/Campaigns`, kept in the catalog's `Campaigns` table. It holds the profile, the plan, the duration and the checkpoint: `StepsDone` and the counts of candidates found, approved by rule, awaiting review, working adapters, jobs run and events written. The duration counts only time spent running (`RunningSeconds`), so a stopped campaign keeps the time it has left. A campaign is `Running`, `Stopped` or `Finished` with `Plan complete` or `Time is up`.
+- **The plan** — `CampaignStep.PlanFor(profile)` makes one step for each seed query in each municipality, using `Profile.PlanSearches`: the profile's municipalities in order (Mississauga, Toronto, Brampton and Caledon, then the others by population), and in each one the categories in order (L2-045). The shipped profile has 300 steps.
+- **`StartCampaignHandler`** — in `Fonti.Application/Campaigns`. It refuses:
+  - a duration outside 1 hour to 30 days;
+  - a second running campaign for the profile, with "A campaign for this profile is already running.";
+  - a missing contact.
+
+  Otherwise it saves the plan (L2-044).
+- **`RunCampaignHandler`** — runs a campaign from its checkpoint. Before each step it ends the campaign when the owner asked it to stop, the plan is finished, or the time is up.
+  - **Each step** runs through `ICampaignStep` and is saved as a checkpoint as soon as it ends, so a finished step is never repeated.
+  - **While a step runs**, the handler checks in every 5 seconds (`CheckEvery`). If the owner has asked the campaign to stop, it ends the step and stops at the checkpoint, well within 30 seconds; the unfinished step runs again on resume.
+  - **Failures.** A failed step is counted and the campaign carries on. If Fonti is not set up (`SetupException`, such as a missing key), the campaign stops instead, because every step would fail the same way.
+  - **Ctrl+C** stops the campaign at its checkpoint.
+- **`DiscoveryStep`** — the `ICampaignStep` for now: discovery for the step's one search, with the profile and the limits of L2-004, which saves candidates and approves them by rule (L2-048). The adapter, first job and schedule of L2-047 come with #28.
+- **`StopCampaignHandler`** and **`ResumeCampaignHandler`**:
+  - A running campaign is asked to stop, and does so at its next checkpoint.
+  - A campaign that has not checked in for 2 minutes (`Campaign.SilentAfter`) was interrupted by a crash or restart. Stopping it stops it at once, and resuming it carries on from its checkpoint (L2-044).
+- **`fonti campaign start|stop|resume|status`** — `start` and `resume` run the campaign in the terminal and print each checkpoint. `status` lists campaigns, or shows one with its steps, next step, counts and time left (L2-045). `fonti serve` resumes unfinished campaigns from #29.
+- **`CampaignBudget`** — requests and tokens per local day, with "Waiting for tomorrow's budget" (L2-046), comes with #28.
+- **`CoverageQuery`** — counts sources and events per category and municipality for the coverage grid (L2-056), with #34.
 
 ## Requirements
 
