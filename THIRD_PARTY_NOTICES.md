@@ -1,0 +1,42 @@
+# Third-party notices
+
+Fonti is licensed under the [MIT License](LICENSE). It includes the third-party material listed below, which stays under its own licence. Each copyright and licence notice is kept with its material.
+
+## Oggio design system
+
+- **Where:** `docs/mocks/assets/base/` (`tokens.css`, `components.css`, `admin.css`)
+- **Source:** the design system of [Oggio](https://github.com/QuinntyneBrown/oggio), by Quinntyne Brown
+- **Use:** the layout, spacing, navigation and components of Fonti's HTML mocks follow Oggio Admin
+
+## DM Sans
+
+- **Where:** `docs/mocks/assets/base/fonts/dm-sans.woff2`
+- **Copyright:** The DM Sans Project Authors
+- **Licence:** [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)
+
+## Fredoka
+
+- **Where:** `docs/mocks/assets/base/fonts/fredoka.woff2`
+- **Copyright:** The Fredoka Project Authors
+- **Licence:** [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)
+
+The fonts may be used, studied, modified and redistributed, including bundled with software, but may not be sold on their own. A modified version may not use the reserved font name.
+
+## Lucide icons
+
+- **Where:** the inline SVG icons in `docs/mocks/` and the Oggio design system
+- **Copyright:** Lucide Contributors (icons derived from Feather are Copyright Cole Bemis)
+- **Licence:** [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE)
+
+> Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+>
+> The software is provided "as is" and the author disclaims all warranties with regard to this software including all implied warranties of merchantability and fitness. In no event shall the author be liable for any special, direct, indirect, or consequential damages or any damages whatsoever resulting from loss of use, data or profits, whether in an action of contract, negligence or other tortious action, arising out of or in connection with the use or performance of this software.
+
+## Agent skills
+
+- **Where:** `.agents/skills/` and `.claude/skills/`
+- **Note:** some skills come from other projects and keep their own licences, recorded in `skills-lock.json` and in any `LICENSE` file inside a skill's folder.
+
+## Data collected by Fonti
+
+Fonti doesn't include any collected data. Content that Fonti reads belongs to its publishers. Fonti collects it for local use only, within each source's robots.txt and terms of use.

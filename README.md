@@ -1,0 +1,281 @@
+# Fonti
+
+**Find the data sources for a topic, collect their events, and import them anywhere. On your own computer.**
+
+Fonti is a local data-mining tool. Give it a topic and an AI agent searches for the feeds, APIs, endpoints and websites that publish data about it. Fonti keeps every source it finds in a local catalog. Once a source is approved, Fonti runs a tested adapter against it and writes the events it collects as JSON in [Oggio](https://github.com/QuinntyneBrown/oggio)'s event import format. You can upload that file to Oggio as it is, or import it into a database of your choice.
+
+*Fonti* means “sources” in Italian.
+
+> [!NOTE]
+> Fonti is for local use only. It runs on your computer and opens no network service beyond it. It doesn't publish, share or upload what it collects. It honours robots.txt, rate limits and each site's terms of use, and it never gets around sign-ins, paywalls or bot checks.
+
+## Contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [The first profile](#the-first-profile)
+- [Getting started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Configuration](#configuration)
+- [Usage](#usage)
+  - [The web interface](#the-web-interface)
+  - [The command line](#the-command-line)
+- [Output format](#output-format)
+- [Responsible collection](#responsible-collection)
+- [Security](#security)
+- [Project layout](#project-layout)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Code of conduct](#code-of-conduct)
+- [Support](#support)
+- [License](#license)
+- [Trademarks and notices](#trademarks-and-notices)
+
+## Features
+
+- **Discovery by topic.** An AI agent searches for feeds, APIs, endpoints, downloadable datasets and websites that can be scraped, then records what each source offers, how to reach it and a live sample.
+- **A local catalog.** Every source lives in one SQLite file, organized by topic. Fonti removes duplicates and records each source's type, access, terms of use, approval state and run history.
+- **You stay in control.** Sources start as *Proposed*. You approve, reject or retire them. If you turn it on for a profile, Fonti approves the sources that pass every rule and leaves anything in doubt for you.
+- **Adapters, built in or generated.** Built-in adapters read RSS, Atom, JSON APIs, CSV files and sitemaps through configuration alone. For anything else, the agent writes a custom adapter. Fonti registers it only if it passes a test against a recorded fixture and a safety check.
+- **Repeatable jobs.** You can run jobs on demand, on a schedule or as a batch. They fetch only what is new when the source allows it, and running one twice never creates duplicates.
+- **Campaigns that run for days.** A campaign works through every category and municipality in a profile without you. It resumes after a restart and repeats nothing. It stays inside its daily request and language-model budgets.
+- **Oggio-ready output.** Each job that finds new or changed events writes one JSON file that Oggio's *Import events* page accepts unchanged.
+- **Import anywhere.** You can import output files into SQLite, PostgreSQL or SQL Server. Each event is matched by `externalId`, so importing twice updates rather than duplicates.
+- **A simple local web interface.** It has a dashboard plus screens for sources, jobs, campaigns, profiles and settings, with live updates. It works on phone and desktop widths, with a keyboard or a screen reader.
+- **A complete command line.** Everything the web interface does is also a `fonti` command, with `--json` output and meaningful exit codes for scripts.
+
+## How it works
+
+```text
+ topic profile ──► discovery agent ──► catalog (Proposed)
+                                            │
+                          you, or the profile's approval rules
+                                            ▼
+                     Approved ──► adapter (built-in or generated + tested)
+                                            │
+                                  job (polite HTTP client)
+                                            ▼
+            output/<topic>/<source-id>/<time>.json  (Oggio event format)
+                                            │
+                        ┌───────────────────┴───────────────────┐
+                        ▼                                       ▼
+           Oggio  ▸  Import events                fonti import ▸ SQLite / PostgreSQL / SQL Server
+```
+
+1. **Discover.** The agent searches for a topic or a profile and saves each source that responds as a candidate, with a sample of up to 5 items.
+2. **Approve.** You review candidates in the web interface or with `fonti approve` and `fonti reject`. A profile can approve sources that pass every rule automatically.
+3. **Adapt.** An approved source gets a built-in adapter, or the agent generates one. Every adapter must pass its fixture test before it can run.
+4. **Run.** A job runs the adapter through an HTTP client that applies robots.txt, rate limits, timeouts and size limits. It writes its file only when it succeeds.
+5. **Import.** Upload the file to Oggio, or import it with `fonti import`.
+
+## The first profile
+
+Fonti ships with the `gta-pregnancy-early-years` profile, **Pregnancy and the early years in the GTA**. It finds events and activities for people who are pregnant and for new parents, from pregnancy to the child's third birthday. It covers all 25 municipalities of the Greater Toronto Area and searches Mississauga and Toronto first.
+
+| Category | Examples |
+|---|---|
+| Prenatal classes and workshops | Prenatal class series, birth preparation, infant care and feeding workshops |
+| Health care | Scheduled clinics only, such as breastfeeding, immunization, and prenatal or postnatal drop-ins |
+| Postpartum and parent support | Postpartum groups, new parent circles, peer support |
+| Drop-ins and play | EarlyON, library and recreation centre drop-ins, with each session written as its own event |
+| Stroller and fitness | Stroller walks, postnatal fitness, parent and baby yoga |
+| Baby shows and fairs | Baby, maternity and family shows |
+| Clothing, gear and stroller sales | Consignment and resale sales of children's clothing, gear and strollers |
+| Childcare | Open houses, information sessions, registration openings, new centres |
+
+Fonti collects dated events only. It gives no medical advice and builds no directory of practitioners.
+
+## Getting started
+
+### Prerequisites
+
+- A computer running Windows, macOS or Linux.
+- [Git](https://git-scm.com/).
+- An API key for the language model you choose. Fonti reads it from an environment variable and never stores it.
+
+### Installation
+
+```sh
+git clone https://github.com/QuinntyneBrown/fonti.git
+cd fonti
+```
+
+Then follow the build steps for your platform in [docs/](docs/). After the build, check that the `fonti` command is on your path:
+
+```sh
+fonti --help
+```
+
+The first command you run creates the data folder and the catalog (`fonti.db`).
+
+### Configuration
+
+| Setting | How to set it | Notes |
+|---|---|---|
+| Data folder | `FONTI_HOME` environment variable | Defaults to `~/.fonti`. Holds the catalog, profiles, output, adapters and logs. |
+| Contact | `fonti config set contact <email-or-url>` | **Required.** Fonti makes no request until a contact is set. Every request identifies itself as `Fonti/<version> (+<contact>)`. |
+| Language model API key | An environment variable named in your configuration, such as `ANTHROPIC_API_KEY` | Used for discovery, terms verdicts and adapter generation. It is never stored in the catalog, output or logs. |
+| Source API keys | Environment variables or user secrets, referenced by name | The catalog stores only the name, never the key. |
+| Import targets | `fonti target add <name> --kind sqlite --path <file>` | Connection strings for PostgreSQL and SQL Server come from environment variables. |
+
+## Usage
+
+### The web interface
+
+```sh
+fonti serve
+```
+
+This starts the web interface at `http://127.0.0.1:4590`, along with the worker that runs campaigns and scheduled jobs. It prints a one-time sign-in link and opens it in your browser; pass `--no-open` to skip that. The interface listens only on the loopback address, and it refuses any other host name.
+
+| Screen | What you can do |
+|---|---|
+| Dashboard | See sources by state, running and queued jobs, campaign progress, events written today and the last runs |
+| Sources | Filter, search and open sources. Approve, reject, retire, schedule, record fixtures, and generate or test adapters |
+| Jobs | Follow runs live. Run now, run all due, cancel, read the log, preview events and download the JSON |
+| Campaigns | Start, stop and resume campaigns. See which categories and municipalities have coverage and which have gaps |
+| Profiles | Read a profile's scope and categories, and turn automatic approval on or off |
+| Settings | Contact, request limits, language model and budgets |
+
+To stop Fonti, press <kbd>Ctrl</kbd>+<kbd>C</kbd>. Running jobs stop cleanly, and campaigns pause at a checkpoint.
+
+### The command line
+
+```sh
+# Discover sources for a topic, or for a profile
+fonti discover "Toronto public library events"
+fonti discover --profile gta-pregnancy-early-years --limit 20
+
+# Review the catalog
+fonti sources --topic gta-pregnancy-early-years --state Proposed
+fonti source src_0005
+fonti approve src_0005
+fonti reject src_0008 --reason "Terms forbid automated access"
+fonti retire src_0012
+
+# Adapters
+fonti adapter generate src_0011
+fonti adapter record src_0011
+fonti adapter test src_0011
+
+# Run jobs
+fonti run src_0001
+fonti run src_0001 --dry-run
+fonti run --topic gta-pregnancy-early-years
+fonti schedule src_0001 --every 6h
+fonti run --due
+
+# Campaigns
+fonti campaign start gta-pregnancy-early-years --for 72h
+fonti campaign status
+fonti campaign stop cmp_0003
+
+# Import
+fonti target add local --kind sqlite --path ./events.db
+fonti import ~/.fonti/output/gta-pregnancy-early-years --target local
+
+# History
+fonti runs --failed
+```
+
+Every command accepts `--help`, and `--json` for output that scripts can read. The exit codes are `0` for success, `1` for failure, `2` for invalid input and `3` for a batch where some jobs failed.
+
+## Output format
+
+Each job that finds new or changed events writes one UTF-8 file to `<FONTI_HOME>/output/<topic>/<source-id>/<yyyyMMddTHHmmssZ>.json`. The file uses Oggio's event import format, the format of Oggio's `oggio-events-template.json`:
+
+```json
+{
+  "events": [
+    {
+      "externalId": "fonti:src_0001:3f9a1c2e7b4d8a60",
+      "title": "Baby and me storytime",
+      "start": "2026-12-18T10:30:00-05:00",
+      "end": "2026-12-18T11:00:00-05:00",
+      "venue": "Courtneypark Library",
+      "area": "Mississauga",
+      "organiser": "Mississauga Library",
+      "price": 0,
+      "category": "Drop-ins and play",
+      "url": "https://mississaugalibrary.example/events/baby-and-me-storytime"
+    }
+  ]
+}
+```
+
+- Fonti fills each field only from what the source states. If a source leaves out a value, the field is left out too, and Oggio imports that event as a draft.
+- `externalId` stays the same across runs, so re-importing an event updates it.
+- Times carry the `America/Toronto` offset in force on that date.
+- The file doesn't record where the events came from. The run, source and adapter are kept in the run record.
+
+## Responsible collection
+
+Fonti is built to be a polite guest on every site it reads:
+
+- It honours robots.txt for the Fonti user agent, including `Crawl-delay`. If robots.txt can't be read, the host counts as disallowed for that run.
+- It waits at least 1 second between requests to the same host, and runs only one job per host at a time.
+- It honours `429` and `503` responses with `Retry-After`, and it identifies itself with a contact address.
+- It won't approve a source whose terms of use forbid automated access, even for local use.
+- It prefers a site's official feed or API to scraping its pages.
+- It never signs in, gets around paywalls or CAPTCHAs, rotates user agents, uses proxies to hide where requests come from, or reuses browser cookies.
+
+## Security
+
+Fonti treats everything it fetches as untrusted:
+
+- The agent never follows instructions it finds in fetched content. A source's state changes only through your own commands.
+- It fetches only `http` and `https` URLs, and never addresses on the loopback, private or link-local networks.
+- Responses are capped at 50 MB and time out after 30 seconds. It follows at most 5 redirects, and checks each one.
+- Generated adapters are checked before they're registered: they may not start processes, write files outside their own folder, or make network requests except through Fonti's HTTP client. XML is parsed with external entities turned off.
+- Secrets are masked in logs, errors, run records and output. Fixtures are saved without credentials.
+- The web interface uses a one-time sign-in link and an `HttpOnly`, `SameSite=Strict` session cookie. It also uses CSRF tokens, checks the `Host` header against DNS rebinding, and sets a strict Content Security Policy.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Project layout
+
+```text
+fonti/
+├── .agents/skills/        Agent skills used to build Fonti
+├── .claude/skills/        The same skills for Claude Code
+├── .github/               Issue and pull request templates
+├── docs/
+│   ├── specs/             L1 and L2 requirements
+│   ├── mocks/             HTML mocks of every screen and state
+│   └── definition-of-done.md
+├── AGENTS.md              Instructions for coding agents
+└── README.md
+```
+
+At run time, the data folder (`~/.fonti` by default) holds `fonti.db`, `profiles/`, `adapters/`, `output/` and `logs/`.
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [High-level requirements (L1)](docs/specs/L1.md) | What Fonti must do |
+| [Detailed requirements (L2)](docs/specs/L2.md) | Testable behaviour, with acceptance criteria and decisions |
+| [Definition of done](docs/definition-of-done.md) | The steps every change follows, in order |
+| [HTML mocks](docs/mocks/) | Every page, dialog and notification in every state. Open `docs/mocks/index.html` |
+| [AGENTS.md](AGENTS.md) | Rules for coding agents working in this repository |
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open an issue or a pull request. Every change follows the [definition of done](docs/definition-of-done.md): requirements first, then design, then a failing acceptance test, then code. Every commit must be signed off under the [Developer Certificate of Origin](https://developercertificate.org/).
+
+## Code of conduct
+
+This project has adopted the [Contributor Covenant](https://www.contributor-covenant.org/version/2/1/code_of_conduct/). See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+## Support
+
+See [SUPPORT.md](SUPPORT.md) for how to get help and report bugs.
+
+## License
+
+Fonti is licensed under the [MIT License](LICENSE).
+
+## Trademarks and notices
+
+Fonti includes third-party material under its own licences. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Names of organisations and websites used in examples and mocks are illustrative; the `.example` domains are reserved and don't belong to any real site. Every source's content belongs to its publisher. Fonti collects it for your local use, within each publisher's terms.
