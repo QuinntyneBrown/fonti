@@ -1,0 +1,31 @@
+@font-face { font-family: 'Film Display'; src: url('../../design-system/assets/fonts/inter-tight.woff2'); font-weight: 100 900; }
+@font-face { font-family: 'Film Text'; src: url('../../design-system/assets/fonts/inter.woff2'); font-weight: 100 900; }
+@font-face { font-family: 'Film Code'; src: url('../../design-system/assets/fonts/jetbrains-mono.woff2'); font-weight: 100 800; }
+
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--palette-ink); overflow: hidden; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+
+.panel { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+.panel canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.paper { --ink: var(--palette-ink); --accent: var(--palette-spring); --soft: var(--palette-ink-soft);
+  background: radial-gradient(1300px 900px at 82% 8%, #ffffff 0, transparent 70%), linear-gradient(160deg, var(--palette-paper), var(--palette-sand)); }
+.night { --ink: var(--palette-night-fg); --accent: var(--palette-spring-bright); --soft: var(--palette-night-muted);
+  background: radial-gradient(1300px 900px at 78% 0%, #1a453e 0, transparent 68%), linear-gradient(160deg, #12201e, #0c1514); }
+.spring { --ink: #ffffff; --accent: #bdf3e8; --soft: #cfeee8;
+  background: radial-gradient(1300px 900px at 80% 0%, #17a191 0, transparent 70%), linear-gradient(155deg, #0e7c70, #0a5f56); }
+
+.heading { position: absolute; left: 110px; top: 52px; color: var(--ink); }
+.kicker { font: 600 22px/1 'Film Text'; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 14px; }
+.kicker::before { content: ''; width: 14px; height: 12px; border-radius: 3px; background: currentColor; }
+.headline { font: 700 62px/1.12 'Film Display'; letter-spacing: -.025em; margin-top: 12px; white-space: nowrap; }
+.word { display: inline-block; overflow: hidden; padding: .08em 0 .16em; margin: -.08em .24em -.16em 0; vertical-align: top; }
+.word > span { display: inline-block; will-change: transform; }
+.word.accent { color: var(--accent); }
+.hero { top: 660px; left: 0; width: 1920px; text-align: center; }
+.hero .kicker { justify-content: center; font-size: 26px; }
+.hero .headline { font-size: 116px; margin-top: 20px; }
+.mark { position: absolute; right: 110px; top: 66px; width: 148px; }
+.speed { position: absolute; right: 250px; bottom: 74px; padding: 14px 24px; border-radius: 999px; font: 600 26px/1 'Film Text'; color: #0c1514; background: #7fd9ca; }
+.sweep { position: absolute; top: 0; width: 170px; height: 1080px; background: linear-gradient(90deg, #3fc2ae, #0e7c70); }
+.sweep + .sweep { background: linear-gradient(90deg, #12201e, #24332f); }
