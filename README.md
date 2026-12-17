@@ -205,6 +205,8 @@ fonti run src_0001 --full          # reads everything again and writes every eve
 fonti run --topic gta-pregnancy-early-years   # runs every approved source in the topic, 4 at once and 1 per site
 fonti schedule src_0001 --every 6h  # runs the source every 6 hours while fonti serve runs; --every off stops it
 fonti run --due                     # runs every scheduled source that is due, without the web interface
+fonti sources --attention           # sources that stopped working, with the reason; batches skip them
+fonti source src_0001 --clear       # after fixing it, lets batches run it again
 
 # Campaigns
 fonti campaign start gta-pregnancy-early-years --for 72h

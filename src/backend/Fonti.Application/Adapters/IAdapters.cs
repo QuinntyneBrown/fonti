@@ -18,5 +18,5 @@ public interface IAdapters
     /// <summary>Compiles adapter code and checks what it calls, without running it (L2-030).</summary>
     BuiltAdapter Build(string code);
 
-    IAsyncEnumerable<SourceItem> ReadAsync(Source source, AdapterCursor? cursor, IPoliteHttpClient http, CancellationToken cancellationToken);
+    IAsyncEnumerable<SourceItem> ReadAsync(Source source, AdapterProgress? cursor, IPoliteHttpClient http, CancellationToken cancellationToken);
 }

@@ -88,7 +88,7 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
         : new[] { LastSucceededAt + every, LastRunAt + ShortestInterval }.Max() ?? DateTimeOffset.MinValue;
 
     /// <summary>Whether the worker or fonti run --due should run the source now (L2-018).</summary>
-    public bool IsDue(DateTimeOffset now) => State == SourceState.Approved && NextRunAt is { } next && next <= now;
+    public bool IsDue(DateTimeOffset now) => State == SourceState.Approved && !NeedsAttention && NextRunAt is { } next && next <= now;
 
     /// <summary>Sets how often the source runs, or stops its schedule with null.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The interval is shorter than 15 minutes.</exception>
@@ -97,13 +97,82 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
             : interval >= ShortestInterval ? (int)interval.TotalMinutes
             : throw new ArgumentOutOfRangeException(nameof(every), "The interval must be at least 15 minutes.");
 
-    /// <summary>Records that a job ran.</summary>
-    public void Ran(DateTimeOffset startedAt, bool succeeded)
+    /// <summary>Why the source needs the owner's attention, or null. Batches skip it until it is cleared (L2-035).</summary>
+    public string? Attention { get; private set; }
+
+    public DateTimeOffset? AttentionSince { get; private set; }
+
+    public bool NeedsAttention => Attention is not null;
+
+    /// <summary>Failed jobs since the last one that succeeded.</summary>
+    public int FailuresInARow { get; private set; }
+
+    /// <summary>Successful complete jobs that returned items since the last one that returned none.</summary>
+    public int RunsWithItemsInARow { get; private set; }
+
+    /// <summary>Records that a job ran, and marks the source if the job shows it has stopped working (L2-035, L2-026).</summary>
+    public void Ran(JobRun run)
     {
-        LastRunAt = startedAt;
-        if (succeeded)
+        LastRunAt = run.StartedAt;
+        if (run.Challenged)
         {
-            LastSucceededAt = startedAt;
+            NeedAttention(SourceHealth.Challenged, run.StartedAt);
+        }
+
+        if (!run.Succeeded)
+        {
+            if (++FailuresInARow >= SourceHealth.FailuresAllowed)
+            {
+                NeedAttention(SourceHealth.Failing, run.StartedAt);
+            }
+
+            return;
+        }
+
+        LastSucceededAt = run.StartedAt;
+        FailuresInARow = 0;
+        if (SourceHealth.UnreadableShare(run) is { } share)
+        {
+            NeedAttention($"{share}% of items could not be read", run.StartedAt);
+        }
+
+        if (!run.Complete)
+        {
+            return;
+        }
+
+        if (run.Items > 0)
+        {
+            RunsWithItemsInARow++;
+            return;
+        }
+
+        if (RunsWithItemsInARow >= SourceHealth.GoodRunsBeforeEmpty)
+        {
+            NeedAttention(SourceHealth.NoItems, run.StartedAt);
+        }
+
+        RunsWithItemsInARow = 0;
+    }
+
+    /// <summary>The owner has looked at the source: batches run it again, and its counts start afresh.</summary>
+    /// <returns>False if it did not need attention.</returns>
+    public bool ClearAttention()
+    {
+        var needed = NeedsAttention;
+        Attention = null;
+        AttentionSince = null;
+        FailuresInARow = 0;
+        RunsWithItemsInARow = 0;
+        return needed;
+    }
+
+    private void NeedAttention(string reason, DateTimeOffset at)
+    {
+        if (Attention is null)
+        {
+            Attention = reason;
+            AttentionSince = at;
         }
     }
 

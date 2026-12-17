@@ -47,6 +47,9 @@ public sealed record SourceFilter
 
     public SourceType? Type { get; init; }
 
+    /// <summary>Only sources that need attention (L2-035).</summary>
+    public bool NeedsAttention { get; init; }
+
     public bool IsEmpty => this == new SourceFilter();
 }
 

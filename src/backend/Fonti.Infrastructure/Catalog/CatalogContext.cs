@@ -45,6 +45,10 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.Property(s => s.EveryMinutes);
             source.Ignore(s => s.Every);
             source.Ignore(s => s.NextRunAt);
+            source.Ignore(s => s.NeedsAttention);
+            source.Property(s => s.Attention);
+            source.Property(s => s.FailuresInARow);
+            source.Property(s => s.RunsWithItemsInARow);
             source.Property(s => s.Versions)
                 .HasDefaultValueSql("'{}'")
                 .HasConversion(
@@ -72,7 +76,7 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.PrimitiveCollection(s => s.ApprovalRules).HasDefaultValueSql("'[]'");
             source.Property(s => s.Type).HasConversion(type => type.KebabName(), name => EnumNames.Parse<SourceType>(name));
             source.Property(s => s.Access).HasConversion(access => access.KebabName(), name => EnumNames.Parse<SourceAccess>(name));
-            foreach (var time in new[] { nameof(Source.SampledAt), nameof(Source.ApprovedAt), nameof(Source.RejectedAt), nameof(Source.RetiredAt), nameof(Source.AdapterTestedAt), nameof(Source.LastRunAt), nameof(Source.LastSucceededAt) })
+            foreach (var time in new[] { nameof(Source.SampledAt), nameof(Source.ApprovedAt), nameof(Source.RejectedAt), nameof(Source.RetiredAt), nameof(Source.AdapterTestedAt), nameof(Source.LastRunAt), nameof(Source.LastSucceededAt), nameof(Source.AttentionSince) })
             {
                 source.Property<DateTimeOffset?>(time).HasConversion(t => t!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
             }

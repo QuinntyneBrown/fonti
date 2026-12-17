@@ -48,7 +48,7 @@ class PageVersion <<record>> {
   +string? ETag
   +string? LastModified
 }
-class AdapterCursor {
+class AdapterProgress {
   +string? Saved
   +string? Next
 }
@@ -64,7 +64,7 @@ class RunRecorder {
   +RecordAsync(subject, work): Task<Run>
 }
 interface IAdapters {
-  +ReadAsync(source, cursor: AdapterCursor, http): IAsyncEnumerable<SourceItem>
+  +ReadAsync(source, cursor: AdapterProgress, http): IAsyncEnumerable<SourceItem>
 }
 interface IEventFiles {
   +Create(topic, sourceId, at): IEventFile
@@ -85,7 +85,7 @@ IEventFiles <|.. EventFiles
 IEventFiles ..> IEventFile
 RunRecorder ..> Run
 RunJobHandler ..> ConditionalClient : asks through
-RunJobHandler ..> AdapterCursor
+RunJobHandler ..> AdapterProgress
 RunJobHandler ..> Source : remembers on success
 Source --> PageVersion
 ConditionalClient ..> PageVersion

@@ -29,7 +29,7 @@ public class ScheduleTests
     {
         var source = Approved();
         source.Schedule(TimeSpan.FromHours(6));
-        source.Ran(Noon, succeeded: true);
+        source.Ran(new JobRun(Noon, Succeeded: true));
 
         Assert.False(source.IsDue(Noon.AddHours(5)));
         Assert.True(source.IsDue(Noon.AddHours(6)));
@@ -41,8 +41,8 @@ public class ScheduleTests
     {
         var source = Approved();
         source.Schedule(TimeSpan.FromHours(6));
-        source.Ran(Noon, succeeded: true);
-        source.Ran(Noon.AddHours(6), succeeded: false);
+        source.Ran(new JobRun(Noon, Succeeded: true));
+        source.Ran(new JobRun(Noon.AddHours(6), Succeeded: false));
 
         Assert.False(source.IsDue(Noon.AddHours(6).AddMinutes(14)));
         Assert.True(source.IsDue(Noon.AddHours(6).AddMinutes(15)));

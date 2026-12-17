@@ -11,21 +11,41 @@ skinparam class {
 }
 title Class structure — Track source health
 
-class HealthEvaluator {
-  +Evaluate(source: Source, run: Run, history: IReadOnlyList<Run>): HealthVerdict
+class JobRun <<record>> {
+  +DateTimeOffset StartedAt
+  +bool Succeeded
+  +int Items
+  +int Unreadable
+  +bool Complete
+  +bool Challenged
 }
-class HealthVerdict {
-  +bool NeedsAttention
-  +string? Reason
+class SourceHealth <<static>> {
+  +NoItems, Failing, Challenged
+  +UnreadableShare(run): int?
 }
 class Source {
-  +MarkNeedsAttention(reason: string): void
-  +ClearAttention(): Result
+  +string? Attention
+  +DateTimeOffset? AttentionSince
+  +int FailuresInARow
+  +int RunsWithItemsInARow
+  +Ran(run: JobRun)
+  +ClearAttention(): bool
+  +IsDue(now): bool
 }
-class HealthStats {
-  +decimal Last30Days
+class AdapterContext {
+  +int Unreadable
+  +CouldNotRead(why)
+  +Finish(read)
 }
-HealthEvaluator ..> HealthVerdict
-HealthEvaluator ..> Source : marks
-HealthEvaluator ..> Run : reads history
+class AdapterProgress {
+  +int Unreadable
+}
+class RunJobHandler
+class RunBatchHandler
+Source ..> JobRun
+Source ..> SourceHealth
+RunJobHandler ..> AdapterProgress : reads
+AdapterProgress <.. AdapterContext : copied after reading
+RunJobHandler ..> Source : Ran
+RunBatchHandler ..> Source : skips if it needs attention
 @enduml

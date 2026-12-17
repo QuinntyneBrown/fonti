@@ -24,10 +24,23 @@ internal static class SourceCommand
         {
             Description = "Set a field of the source's mapping, written as name=value, such as items=data.events. An empty value removes the field",
         };
-        var command = new Command("source", "Show one source, change its mapping, or change how much is read from it") { id, maxSize, map };
+        var clear = new Option<bool>("--clear") { Description = "Say the source no longer needs attention, so that batches run it again" };
+        var command = new Command("source", "Show one source, change its mapping, or change how much is read from it") { id, maxSize, map, clear };
         command.SetAction(async (result, cancellationToken) =>
         {
             await using var scope = context.Scope();
+            if (result.GetValue(clear))
+            {
+                var needed = false;
+                var cleared = await scope.ServiceProvider.GetRequiredService<ISourceStore>()
+                    .ChangeAsync(result.GetRequiredValue(id), s => needed = s.ClearAttention(), cancellationToken) ?? throw new SourceNotFoundException();
+                context.Write(
+                    result.GetValue(CommandTree.Json),
+                    new { id = cleared.Id, cleared = needed },
+                    needed ? $"{cleared.Id} no longer needs attention. Batches run it again." : $"{cleared.Id} does not need attention.");
+                return ExitCodes.Success;
+            }
+
             if (result.GetValue(map) is { Length: > 0 } fields)
             {
                 var mapped = await scope.ServiceProvider.GetRequiredService<MapSourceHandler>()
@@ -69,6 +82,10 @@ internal static class SourceCommand
         url = source.EntryUrl,
         type = source.Type.KebabName(),
         state = source.State.ToString(),
+        attention = source.Attention,
+        attentionSince = source.AttentionSince,
+        everyMinutes = source.EveryMinutes,
+        nextRunAt = source.NextRunAt,
         approvedAt = source.ApprovedAt,
         approvedBy = source.ApprovedBy?.KebabName(),
         approvalRules = source.ApprovalRules,
@@ -103,6 +120,10 @@ internal static class SourceCommand
         [
             ("Address", source.EntryUrl.AbsoluteUri),
             ("State", source.State.ToString()),
+            ("Needs attention", source.Attention is { } reason
+                ? $"{reason}, since {Time(source.AttentionSince!.Value)}. Batches skip it. When it is fixed: fonti source {source.Id} --clear"
+                : null),
+            ("Runs every", source.Every is { } every ? ScheduleSourceHandler.Words(every) : null),
             ("Waits because", source.WaitsBecause),
             ("Approved", TimeOrNull(source.ApprovedAt)),
             ("Decided", source.ApprovedBy switch { ApprovedBy.Rule => "Approved by rule", ApprovedBy.Owner => "Approved by you", _ => null }),
@@ -128,7 +149,7 @@ internal static class SourceCommand
             ("Sampled", TimeOrNull(source.SampledAt)),
         ];
         var lines = new List<string> { $"{source.Id}  {TextTable.OneLine(source.Name)}", string.Empty };
-        lines.AddRange(details.Where(d => !string.IsNullOrEmpty(d.Value)).Select(d => $"{d.Label,-14}{TextTable.OneLine(d.Value!)}"));
+        lines.AddRange(details.Where(d => !string.IsNullOrEmpty(d.Value)).Select(d => $"{d.Label,-17}{TextTable.OneLine(d.Value!)}"));
         lines.AddRange([string.Empty, source.SampleNote ?? (source.Sample.Count == 0 ? "No sample items." : "Sample items")]);
         lines.AddRange(source.Sample.Select(i => "  " + TextTable.OneLine(string.Join(" · ",
             new[] { i.Title, i.Start is { } start ? Time(start) : null, i.Venue, i.Url }.Where(part => !string.IsNullOrEmpty(part))))));

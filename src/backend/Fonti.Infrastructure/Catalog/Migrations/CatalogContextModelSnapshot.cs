@@ -111,6 +111,12 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<string>("ApprovedBy")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Attention")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("AttentionSince")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CanonicalUrl")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -126,6 +132,9 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("EveryMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FailuresInARow")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Fingerprints")
@@ -167,6 +176,9 @@ namespace Fonti.Infrastructure.Catalog.Migrations
 
                     b.Property<string>("RobotsVerdict")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("RunsWithItemsInARow")
+                        .HasColumnType("INTEGER");
 
                     b.Property<long?>("SampledAt")
                         .HasColumnType("INTEGER");

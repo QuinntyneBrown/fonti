@@ -48,6 +48,7 @@ public sealed class CsvAdapter : IAdapter
             field => context.Config.TryGetValue(field, out var named) && MappedItem.Text(named) is { } name
                 ? Column(name)
                 : header.FindIndex(h => string.Equals(h, field, StringComparison.OrdinalIgnoreCase)));
+        var read = 0;
 
         while (rows.MoveNext())
         {
@@ -59,8 +60,17 @@ public sealed class CsvAdapter : IAdapter
             }
 
             string? Cell(int at) => at >= 0 && at < fields.Count ? MappedItem.Text(fields[at]) : null;
-            yield return MappedItem.Build(Cell(key) ?? throw new AdapterException($"Row {line} has no {keyName}."), field => Cell(columns[field]), result.Url);
+            if (Cell(key) is not { } itemKey)
+            {
+                context.CouldNotRead($"Row {line} has no {keyName}.");
+                continue;
+            }
+
+            read++;
+            yield return MappedItem.Build(itemKey, field => Cell(columns[field]), result.Url);
         }
+
+        context.Finish(read);
     }
 
     private static char Delimiter(string? named, string text)

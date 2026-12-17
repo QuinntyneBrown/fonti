@@ -117,6 +117,18 @@ public sealed class CsvAndSitemapAdapterTests
             return ReadSitemap();
         })).Message);
 
+    [Fact]
+    public async Task A_row_without_a_key_is_skipped_and_counted_when_others_can_be_read()
+    {
+        sites.Has(Csv, "id,title\n1,A\n,B\n3,C\n", "text/csv");
+        var context = new AdapterContext(new Uri(Csv), new Dictionary<string, string> { ["key"] = "id" }, null, sites);
+
+        var items = await new CsvAdapter().ReadAsync(context, default).ToListAsync();
+
+        Assert.Equal(["1", "3"], items.Select(i => i.Key));
+        Assert.Equal(1, context.Unreadable);
+    }
+
     private async Task<List<SourceItem>> ReadCsv(Dictionary<string, string> mapping) =>
         await new CsvAdapter().ReadAsync(new AdapterContext(new Uri(Csv), mapping, null, sites), default).ToListAsync();
 

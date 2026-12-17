@@ -29,4 +29,27 @@ public sealed record AdapterContext(Uri Url, IReadOnlyDictionary<string, string>
     /// next run gets it as <see cref="Cursor"/>, but only if this run read every item and the job succeeded.
     /// </summary>
     public string? NextCursor { get; set; }
+
+    /// <summary>How many entries the adapter skipped because it could not read them (L2-035).</summary>
+    public int Unreadable { get; private set; }
+
+    /// <summary>Why the first unreadable entry could not be read.</summary>
+    public string? FirstProblem { get; private set; }
+
+    /// <summary>Counts an entry the adapter skips because it cannot read it, such as one without a key.</summary>
+    public void CouldNotRead(string why)
+    {
+        Unreadable++;
+        FirstProblem ??= why;
+    }
+
+    /// <summary>Called when the adapter has read everything: it fails if no entry could be read, naming the first problem.</summary>
+    /// <exception cref="AdapterException">Every entry was unreadable.</exception>
+    public void Finish(int read)
+    {
+        if (read == 0 && FirstProblem is { } problem)
+        {
+            throw new AdapterException(problem);
+        }
+    }
 }

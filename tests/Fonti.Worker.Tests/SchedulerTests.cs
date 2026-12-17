@@ -86,7 +86,7 @@ public sealed class SchedulerTests : IAsyncDisposable
         {
             Ran.Add(job.SourceId);
             await test.services.GetRequiredService<ISourceStore>()
-                .ChangeAsync(job.SourceId, source => source.Ran(test.clock.GetUtcNow(), succeeded: true), cancellationToken);
+                .ChangeAsync(job.SourceId, source => source.Ran(new JobRun(test.clock.GetUtcNow(), Succeeded: true)), cancellationToken);
             return new JobOutcome(job.SourceId, RunResult.Succeeded, 1, null);
         }
     }
