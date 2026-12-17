@@ -39,7 +39,7 @@
 /* Oggio: keep the mock bar clear of the bottom tab bar and the onboarding action bar. */
 body:has(.bottom-nav) .mock-bar { bottom: calc(var(--layout-bottom-nav-height) + var(--space-3)); }
 body:has(.onboard__footer) .mock-bar, body:has(.dialog) .mock-bar { top: var(--space-2); bottom: auto; }
-@media (min-width: 48rem) { body:has(.bottom-nav) .mock-bar { bottom: var(--space-3); } }
+@media (min-width: 48rem) { body:has(.bottom-nav):not(:has(.dialog)) .mock-bar { bottom: var(--space-3); } }
 body:has(.adm-pending, .adm-details, .adm ~ .toast-region, .adm-entry ~ .toast-region) .mock-bar { top: var(--space-2); bottom: auto; }
 @media (width < 36rem) {
   body:has(.adm, .adm-entry) .mock-bar__screen { display: none; }

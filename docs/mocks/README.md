@@ -72,10 +72,10 @@ Legend: ✅ mock exists · ➖ not applicable (reason in manifest) · ❌ missin
 
 ## Open questions and assumptions
 
-- **No Magic Patterns designs yet.** Step 3 of the definition of done asks for them before mocks. These mocks were drawn from the specs and Oggio Admin's layout; confirm or replace them with designs.
+- **Magic Patterns covers the brand, not the screens.** The design [Fonti Brand](https://www.magicpatterns.com/os/x5xh1yNnzwQoHNnx86mf3S) sets the logo, colours, type and top bar. [design-parity.md](../design-parity.md) tracks them. The screens themselves have no design yet; they were drawn from the specs and Oggio Admin's layout.
 - **Layout change in the specs.** L2-055 and L2-058 first described a top navigation bar and a side panel. They now follow Oggio Admin: a side rail from MD, a bottom bar below it, and a drawer for one source.
 - **Sign-in link.** A used link sends the owner back to the terminal to restart `fonti serve`. A command that prints a fresh link without a restart would be friendlier; it is not specified.
-- **Brand colour.** Fonti uses Oggio's tokens, including its violet accent, so the two read as one family. A Fonti accent would be a token change in `fonti.css`.
+- **Brand colour.** Fonti uses its own palette from the design: ink on paper with a Spring accent, and Spring bright on night. The values are in [tokens.css](../design-system/tokens/tokens.css).
 - **Model choice.** Settings lists Anthropic models as the language model. The specs say only that it is chosen in configuration.
 
 ## Checking and screenshots

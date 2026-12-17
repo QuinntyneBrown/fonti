@@ -21,7 +21,7 @@ The mocks link these files directly, so a token change shows in every mock.
 | Page | Covers |
 |---|---|
 | [Accessibility](foundations/accessibility.html) | WCAG 2.2 AA is the floor, not a feature. |
-| [Color](foundations/color.html) | Navy ink on pale lilac, a violet accent and one hot pink dot, in light and dark. |
+| [Color](foundations/color.html) | Green-black ink on warm paper with one Spring accent, in light and night. |
 | [Content](foundations/content.html) | Plain, warm and specific: one good thing, and why it suits you. |
 | [Elevation](foundations/elevation.html) | Mostly flat paper: borders separate, shadows are for things that float. |
 | [Iconography](foundations/iconography.html) | Outline icons on a 24-unit grid, drawn in the text colour. |
@@ -64,7 +64,7 @@ These pages come from the base design system, unchanged apart from navigation. T
 | [Auth page](components/auth-page.html) | Sign up and sign in on one split page: a short column with one Google button, and from LG today’s pick beside it. |
 | [Badge](components/badge.html) | A small non-interactive label for status or a count. |
 | [Bottom navigation](components/bottom-navigation.html) | Four tabs fixed to the foot of the phone screen: Today, Ahead, Plans, Household. |
-| [Button](components/button.html) | Pill-shaped actions: continue, save, add, delete. One ink primary per view. |
+| [Button](components/button.html) | Pill-shaped actions: continue, save, add, delete. One Spring primary per view. |
 | [Card](components/card.html) | A bordered surface that groups one thing and its actions. |
 | [Checkbox](components/checkbox.html) | A yes or no, or any number of picks from a short list. |
 | [Collection source](components/source-panel.html) | How a Today carousel takes its events from collections: which ones, how they combine, how many, and the order families will see. |
