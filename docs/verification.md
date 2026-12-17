@@ -31,6 +31,7 @@ There is no web server, no port and no backend. [`e2e/fixtures/app.ts`](../src/f
 - Test behaviour: what a person sees and does. Find elements by role, label or text. Do not assert on CSS classes, component internals or signals.
 - Wait with `expect(locator)`. `waitForTimeout` fails lint, and so do `test.only`, `test.skip` and `test.fixme`.
 - Tests run in parallel and are never retried. Each must pass alone and in any order. One that passes only sometimes is a bug.
+- A failed test keeps a trace in `e2e/test-results`. In CI it is the `playwright-traces` artifact of the run. Open it with `npx playwright show-trace <trace.zip>` to see each step, request and screenshot. Fix the cause: do not raise a timeout or add a wait.
 
 ## Backend tests
 
