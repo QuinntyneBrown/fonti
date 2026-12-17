@@ -14,10 +14,10 @@ box "Backend — Fonti Domain" #ECFDF3
   participant "Categorizer" as cat
 end box
 box "Backend — Fonti Infrastructure" #FFF4E5
-  participant "ProfileStore" as store
+  participant "ProfileFiles" as store
 end box
 runner -> store : Load gta-pregnancy-early-years (L2-038)
-store --> runner : Profile or schema problems
+store --> runner : Profile, or its problems
 runner -> scope : Check(item, profile)
 scope -> area : Resolve venue (L2-042)
 area --> scope : "Mississauga", "Online" or none

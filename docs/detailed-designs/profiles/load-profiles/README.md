@@ -12,8 +12,11 @@ The first profile covers events for people who are pregnant and new parents in t
 
 ## Description
 
-- **`ProfileStore`** — in `Fonti.Infrastructure`. It reads `profiles/*.json`, validates each file against `docs/schema/profile.schema.json`, and reloads a file when it changes.
-- **`Profile`** — domain type with the profile's ID, name, area, life stages, audience, ordered categories, seed queries, exclusions, time zone, automatic approval flag and campaign defaults.
+- **`ProfileFiles`** — in `Fonti.Infrastructure`, behind the port `IProfileStore`. It reads `profiles/*.json` each time it is asked, so a change to a file applies at the next load. If the folder has no profile, it installs the ones that Fonti ships, which are embedded in the assembly; it never replaces a file.
+- **`ProfileReader`** — checks a file against `docs/schema/profile.schema.json`, which is also embedded, and then for what a schema cannot say: the ID matches the file's name, the time zone exists, category IDs and names are unique, and each seed query names a category. It returns the profile, or every problem with its JSON path.
+- **`InvalidProfileException`** — carries the problems of every invalid file. Commands print them and exit with 1 before anything runs.
+- **`Profile`** — domain type with the profile's ID, name, description, area, life stages, audience, ordered categories, seed queries, excluded phrases, time zone, automatic approval flag and campaign defaults. `PlanSearches` lists every search it calls for: each municipality in order, and in it each category in order. Campaigns build their plan from it (L2-045).
+- **`Topic`** — in `Fonti.Domain`. A source belongs to one or more topics, and a profile's topic has the profile's ID as its slug, which is how `ListProfilesHandler` counts a profile's sources.
 - **`Categorizer`** — in `Fonti.Domain`. It assigns the first matching category in the profile's order, or none (L2-039).
 - **`ScopeFilter`** — in `Fonti.Domain`. It leaves out items outside the area, the life stages or the audience, with the reasons "Out of scope" and "Outside the area".
 - **`AreaResolver`** — in `Fonti.Domain`. It matches a venue to one of the profile's municipalities, or "Online" for online events from organisers in the area (L2-042).

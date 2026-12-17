@@ -91,6 +91,8 @@ Fonti ships with the `gta-pregnancy-early-years` profile, **Pregnancy and the ea
 | Clothing, gear and stroller sales | Consignment and resale sales of children's clothing, gear and strollers |
 | Childcare | Open houses, information sessions, registration openings, new centres |
 
+Fonti adds the profile to `~/.fonti/profiles/` the first time you run it. The file is yours to edit, and Fonti never replaces it. To add a topic, put another file beside it that follows [`profile.schema.json`](docs/schema/profile.schema.json). `fonti profiles` lists your profiles, and names every problem in a file that has one.
+
 Fonti collects dated events only. It gives no medical advice and builds no directory of practitioners.
 
 ## Getting started

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://raw.githubusercontent.com/QuinntyneBrown/fonti/main/docs/schema/profile.schema.json",
+  "id": "gta-pregnancy-early-years",
+  "name": "Pregnancy and the early years in the GTA",
+  "description": "Events and activities for people who are pregnant and new parents, through the child's third birthday, across the GTA.",
+  "area": {
+    "name": "Greater Toronto Area",
+    "municipalities": [
+      "Mississauga", "Toronto", "Brampton", "Caledon",
+      "Markham", "Vaughan", "Oakville", "Richmond Hill", "Burlington", "Oshawa", "Whitby",
+      "Milton", "Ajax", "Clarington", "Pickering", "Newmarket", "Halton Hills", "Aurora",
+      "Whitchurch-Stouffville", "Georgina", "East Gwillimbury", "King", "Scugog", "Uxbridge", "Brock"
+    ]
+  },
+  "audience": "People who are pregnant and new parents; mothers first, partners welcome",
+  "lifeStages": ["Pregnancy", "Birth and the newborn weeks", "The first year", "Toddlers up to the third birthday"],
+  "categories": [
+    {
+      "id": "prenatal-classes",
+      "name": "Prenatal classes and workshops",
+      "description": "Classes and workshops that prepare for birth and a new baby.",
+      "examples": ["Prenatal class series", "Birth preparation workshop", "Infant care and feeding workshop"]
+    },
+    {
+      "id": "health-care",
+      "name": "Health care",
+      "description": "Scheduled clinics and drop-ins only. Never medical advice or a directory of practitioners.",
+      "examples": ["Breastfeeding clinic", "Immunization clinic", "Prenatal or postnatal clinic drop-in"]
+    },
+    {
+      "id": "parent-support",
+      "name": "Postpartum and parent support",
+      "description": "Groups where new parents meet and support each other.",
+      "examples": ["Postpartum support group", "New parent circle", "Peer support meeting"]
+    },
+    {
+      "id": "drop-ins",
+      "name": "Drop-ins and play",
+      "description": "Recurring drop-ins at EarlyON centres, public libraries and recreation centres. Each dated session is its own event.",
+      "examples": ["EarlyON drop-in", "Baby storytime at a library", "Parent and tot playtime at a recreation centre"]
+    },
+    {
+      "id": "fitness",
+      "name": "Stroller and fitness",
+      "description": "Activities that new parents do with their baby, or to recover after birth.",
+      "examples": ["Stroller walk", "Postnatal fitness class", "Parent and baby yoga"]
+    },
+    {
+      "id": "shows",
+      "name": "Baby shows and fairs",
+      "description": "Baby, maternity and family shows.",
+      "examples": ["Baby show", "Maternity fair", "Family expo"]
+    },
+    {
+      "id": "sales",
+      "name": "Clothing, gear and stroller sales",
+      "description": "Dated consignment and resale sales of children's clothing, gear and strollers.",
+      "examples": ["Kids' consignment sale", "Stroller and baby gear swap", "Children's clothing resale"]
+    },
+    {
+      "id": "childcare",
+      "name": "Childcare",
+      "description": "Dated childcare events. Never a directory of providers.",
+      "examples": ["Childcare centre open house", "Information session", "Registration opening", "Opening day of a new centre"]
+    }
+  ],
+  "seedQueries": [
+    { "query": "prenatal classes {municipality}", "category": "prenatal-classes", "organisation": "Public health units" },
+    { "query": "hospital birth centre prenatal classes {municipality}", "category": "prenatal-classes", "organisation": "Hospitals and birth centres" },
+    { "query": "breastfeeding clinic {municipality}", "category": "health-care", "organisation": "Public health units" },
+    { "query": "midwifery community health centre prenatal postnatal drop-in {municipality}", "category": "health-care", "organisation": "Midwifery practices and community health centres" },
+    { "query": "postpartum new parent support group {municipality}", "category": "parent-support", "organisation": "Family resource and parent support organisations" },
+    { "query": "EarlyON drop-in calendar {municipality}", "category": "drop-ins", "organisation": "EarlyON Child and Family Centres" },
+    { "query": "public library baby storytime {municipality}", "category": "drop-ins", "organisation": "Public libraries" },
+    { "query": "recreation centre parent and tot drop-in {municipality}", "category": "drop-ins", "organisation": "Municipal recreation departments" },
+    { "query": "stroller fitness postnatal class {municipality}", "category": "fitness", "organisation": "Municipal recreation departments" },
+    { "query": "baby and maternity show {municipality}", "category": "shows", "organisation": "Baby and maternity shows" },
+    { "query": "kids consignment sale {municipality}", "category": "sales", "organisation": "Children's consignment and resale sales" },
+    { "query": "licensed child care open house registration {municipality}", "category": "childcare", "organisation": "Licensed childcare operators" }
+  ],
+  "excludedPhrases": ["ages 4 and up", "professional development", "certification course", "adults only"],
+  "timeZone": "America/Toronto",
+  "autoApprove": true,
+  "campaign": {
+    "durationHours": 72,
+    "maxRequestsPerDay": 20000,
+    "maxTokensPerDay": 2000000,
+    "sourceIntervalHours": 24
+  }
+}
