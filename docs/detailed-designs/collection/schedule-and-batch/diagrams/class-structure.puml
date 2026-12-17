@@ -11,30 +11,59 @@ skinparam class {
 }
 title Class structure — Schedule and batch jobs
 
-class Schedule {
+class Source {
+  +int? EveryMinutes
+  +DateTimeOffset? LastRunAt
+  +DateTimeOffset? LastSucceededAt
+  +DateTimeOffset? NextRunAt
+  +Schedule(every: TimeSpan?)
+  +Ran(startedAt, succeeded)
+  +IsDue(now): bool
+}
+class Batch <<static>> {
+  +AtOnce = 4
+  +RunAsync(jobs, hostOf, run): results
+}
+class RunBatch <<record>> {
+  +string? Topic
+  +bool Due
+  +int? Limit
+  +bool DryRun
+  +bool Full
+}
+class RunBatchHandler {
+  +HandleAsync(batch): BatchReport
+}
+class BatchReport <<record>> {
+  +Entries: BatchEntry[]
+  +int Succeeded
+  +int Failed
+}
+class JobOutcome <<record>> {
   +string SourceId
-  +TimeSpan Interval
-  +DateTimeOffset? LastSuccess
-  +IsDue(now: DateTimeOffset): bool
+  +RunResult Result
+  +int Count
+  +string? Error
 }
-class JobQueue {
-  +EnqueueAsync(job: QueuedJob): ValueTask
-  +ReadAllAsync(): IAsyncEnumerable<QueuedJob>
+interface IJobRunner {
+  +RunAsync(job: RunJob): JobOutcome
 }
-class QueuedJob {
-  +string SourceId
-  +string Host
-  +string? BatchId
+class ScopedJobRunner
+class ScheduleSourceHandler {
+  +HandleAsync(ScheduleSource): Source
+  +{static} Interval(text): TimeSpan?
 }
-class JobDispatcher {
-  +int MaxConcurrent = 4
-  -HostLocks locks
+class Scheduler <<BackgroundService>> {
+  +{static} Every = 1 minute
+  +TickAsync()
 }
-class BatchSummary {
-  +List<Run> Runs
-  +int ExitCode
-}
-JobDispatcher ..> JobQueue : drains
-JobQueue o-- QueuedJob
-BatchSummary o-- Run
+RunBatchHandler ..> RunBatch
+RunBatchHandler ..> Batch
+RunBatchHandler ..> IJobRunner
+RunBatchHandler ..> BatchReport : returns
+BatchReport --> JobOutcome
+IJobRunner <|.. ScopedJobRunner
+Scheduler ..> RunBatchHandler : due sources
+RunBatchHandler ..> Source : IsDue
+ScheduleSourceHandler ..> Source : Schedule
 @enduml

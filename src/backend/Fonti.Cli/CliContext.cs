@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Fonti.Adapters;
 using Fonti.Agent;
+using Fonti.Application;
 using Fonti.Application.Adapters;
 using Fonti.Application.Events;
 using Fonti.Application.Runs;
@@ -41,19 +42,7 @@ internal sealed class CliContext(
             .AddFontiInfrastructure(environment, verbose ? error : null)
             .AddFontiAgent(InfrastructureServices.CreateServiceTransport)
             .AddFontiAdapters()
-            .AddScoped<RecordFixtureHandler>()
-            .AddScoped<TestAdapterHandler>()
-            .AddScoped<MapSourceHandler>()
-            .AddScoped<GenerateAdapterHandler>()
-            .AddScoped<RunJobHandler>()
-            .AddScoped<EventSelection>()
-            .AddScoped<DiscoverSourcesHandler>()
-            .AddScoped<AutoApprover>()
-            .AddScoped<ApproveSourceHandler>()
-            .AddScoped<RejectSourceHandler>()
-            .AddScoped<RetireSourceHandler>()
-            .AddScoped<SetSettingHandler>()
-            .AddScoped<ListProfilesHandler>();
+            .AddFontiApplication();
         replace?.Invoke(registered);
         services = registered.BuildServiceProvider(validateScopes: true);
         services.GetRequiredService<DataFolder>().Create();

@@ -42,6 +42,9 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
                         fields => fields.Aggregate(0, (hash, field) => HashCode.Combine(hash, field.Key, field.Value)),
                         fields => new SortedDictionary<string, string>(fields, StringComparer.Ordinal)));
             source.Property(s => s.Cursor);
+            source.Property(s => s.EveryMinutes);
+            source.Ignore(s => s.Every);
+            source.Ignore(s => s.NextRunAt);
             source.Property(s => s.Versions)
                 .HasDefaultValueSql("'{}'")
                 .HasConversion(
@@ -69,7 +72,7 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.PrimitiveCollection(s => s.ApprovalRules).HasDefaultValueSql("'[]'");
             source.Property(s => s.Type).HasConversion(type => type.KebabName(), name => EnumNames.Parse<SourceType>(name));
             source.Property(s => s.Access).HasConversion(access => access.KebabName(), name => EnumNames.Parse<SourceAccess>(name));
-            foreach (var time in new[] { nameof(Source.SampledAt), nameof(Source.ApprovedAt), nameof(Source.RejectedAt), nameof(Source.RetiredAt), nameof(Source.AdapterTestedAt) })
+            foreach (var time in new[] { nameof(Source.SampledAt), nameof(Source.ApprovedAt), nameof(Source.RejectedAt), nameof(Source.RetiredAt), nameof(Source.AdapterTestedAt), nameof(Source.LastRunAt), nameof(Source.LastSucceededAt) })
             {
                 source.Property<DateTimeOffset?>(time).HasConversion(t => t!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
             }

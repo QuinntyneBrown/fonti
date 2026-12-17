@@ -10,11 +10,14 @@ Approved sources run on a schedule and can run together as a batch. Fonti has no
 
 ## Description
 
-- **`JobQueue`** — in `Fonti.Application`. A bounded channel of queued jobs shared by the API, the CLI and the scheduler.
-- **`JobDispatcher`** — in `Fonti.Worker`. It takes jobs from the queue, runs up to 4 at once, and holds a per-host lock so that 2 jobs never reach one host together (L2-016).
-- **`Scheduler`** — hosted service in `Fonti.Worker`. Every minute it finds due sources and queues them (L2-018).
-- **`BatchSummary`** — the per-source results and the exit code of a batch: 0, 3 or 1.
-- **`ScheduleSourceHandler`** — sets a source's interval and refuses intervals under 15 minutes.
+- **`Batch`** — in `Fonti.Application/Runs`. Runs a list of jobs with up to 4 at once and never 2 against the same host. A job waits for its host before it takes one of the 4 places, so it holds no place while another job has that host (L2-016). Every job runs even if another fails.
+- **`RunBatchHandler`** — `fonti run --topic` takes every approved source in the topic, and refuses a topic that does not exist; `fonti run --due` takes every approved source that is due. It runs them through `Batch` and returns a `BatchReport` of each source's `JobOutcome`. `--limit`, `--dry-run` and `--full` apply to each job.
+- **`IJobRunner`** and **`ScopedJobRunner`** — run one job in its own dependency-injection scope, so jobs that run together never share a catalog context. A source that may not run, such as one whose adapter is untested, fails in the batch with the reason instead of stopping it.
+- **Summary and exit code** — `fonti run` prints `Ran 3 sources: 2 succeeded, 1 failed.` and a table of each source's result, event count and error. It exits with 0 if every source succeeded, 3 if some failed and 1 if all failed (L2-016). A job that found nothing new counts as a success.
+- **Schedule** — `Source.EveryMinutes`, `LastRunAt` and `LastSucceededAt`. `Source.Schedule` refuses an interval under 15 minutes. `RunJobHandler` records each job's start on its source, except a dry run's. A source is due when it is approved and its interval has passed since it last succeeded, but never sooner than 15 minutes after its last try, so that a failing source is not retried every minute (L2-018).
+- **`ScheduleSourceHandler`** — `fonti schedule <source-id> --every 6h` reads minutes, hours or days (`30m`, `6h`, `1d`), or `off` to stop the schedule, and says when the source is next due.
+- **`Scheduler`** — hosted service in `Fonti.Worker`, now a library that `fonti serve` will host (#29). Every minute, on the `TimeProvider`'s timer, it runs the due sources as one batch; one check ends before the next begins, and a failed check is logged without stopping the schedule.
+- **`AddFontiApplication`** — registers the commands and queries once for the CLI, the worker and later the API.
 
 ## Requirements
 
@@ -41,7 +44,7 @@ The worker inside `fonti serve` runs schedules; the CLI covers batches and due s
 
 ### Components
 
-The scheduler and the API feed the queue; the dispatcher drains it within the concurrency and per-host limits.
+`fonti run` and the scheduler both ask the batch handler, which runs each job in its own scope within the concurrency and per-host limits.
 
 ![C4 component view: schedule and batch jobs](diagrams/c4-component.png)
 

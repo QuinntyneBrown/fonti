@@ -66,6 +66,47 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     /// <summary>What the owner told its adapter about the source, such as where the items are (L2-012).</summary>
     public IReadOnlyDictionary<string, string> Mapping => mapping;
 
+    /// <summary>The shortest interval a source may run on (L2-018).</summary>
+    public static readonly TimeSpan ShortestInterval = TimeSpan.FromMinutes(15);
+
+    /// <summary>How often the source runs, in minutes, or null if it runs only when asked (L2-018).</summary>
+    public int? EveryMinutes { get; private set; }
+
+    public TimeSpan? Every => EveryMinutes is { } minutes ? TimeSpan.FromMinutes(minutes) : null;
+
+    /// <summary>When the last job, of any result, started. A dry run does not count.</summary>
+    public DateTimeOffset? LastRunAt { get; private set; }
+
+    /// <summary>When the last job that succeeded, with or without new events, started.</summary>
+    public DateTimeOffset? LastSucceededAt { get; private set; }
+
+    /// <summary>
+    /// When a scheduled source is next due: its interval after it last succeeded, but never sooner
+    /// than 15 minutes after its last try, so that a failing source is not tried again at once.
+    /// </summary>
+    public DateTimeOffset? NextRunAt => Every is not { } every ? null
+        : new[] { LastSucceededAt + every, LastRunAt + ShortestInterval }.Max() ?? DateTimeOffset.MinValue;
+
+    /// <summary>Whether the worker or fonti run --due should run the source now (L2-018).</summary>
+    public bool IsDue(DateTimeOffset now) => State == SourceState.Approved && NextRunAt is { } next && next <= now;
+
+    /// <summary>Sets how often the source runs, or stops its schedule with null.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The interval is shorter than 15 minutes.</exception>
+    public void Schedule(TimeSpan? every) =>
+        EveryMinutes = every is not { } interval ? null
+            : interval >= ShortestInterval ? (int)interval.TotalMinutes
+            : throw new ArgumentOutOfRangeException(nameof(every), "The interval must be at least 15 minutes.");
+
+    /// <summary>Records that a job ran.</summary>
+    public void Ran(DateTimeOffset startedAt, bool succeeded)
+    {
+        LastRunAt = startedAt;
+        if (succeeded)
+        {
+            LastSucceededAt = startedAt;
+        }
+    }
+
     /// <summary>Where the adapter's last successful run stopped, which the next run gets (L2-019).</summary>
     public string? Cursor { get; private set; }
 

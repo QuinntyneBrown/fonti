@@ -89,6 +89,18 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
         return [.. found.Select(s => new SourceSummary(s, results.TryGetValue(s.Id, out var result) ? result : null))];
     }
 
+    public async Task<IReadOnlyList<Source>> ListApprovedAsync(string? topic, CancellationToken cancellationToken)
+    {
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        var approved = catalog.Sources.Include(s => s.Topics).Where(s => s.State == SourceState.Approved);
+        if (topic is not null)
+        {
+            approved = approved.Where(s => s.Topics.Any(t => t.Slug == topic));
+        }
+
+        return await approved.OrderBy(s => s.Number).AsNoTracking().ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<TopicSummary>> ListTopicsAsync(CancellationToken cancellationToken)
     {
         await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);

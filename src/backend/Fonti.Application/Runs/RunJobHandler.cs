@@ -102,6 +102,11 @@ public sealed class RunJobHandler(
 
             return new RunOutcome(fresh.Count, path, truncated, leftOut, selected.Notes);
         }, cancellationToken);
+        if (!job.DryRun)
+        {
+            await sources.ChangeAsync(source.Id, s => s.Ran(run.StartedAt, run.Result is RunResult.Succeeded or RunResult.NothingNew), CancellationToken.None);
+        }
+
         return new JobReport(run, source, sample, job.DryRun, nothingNew);
     }
 

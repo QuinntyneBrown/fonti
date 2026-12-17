@@ -1,0 +1,36 @@
+using Fonti.Application.Adapters;
+using Fonti.Application.Discovery;
+using Fonti.Application.Events;
+using Fonti.Application.Profiles;
+using Fonti.Application.Runs;
+using Fonti.Application.Settings;
+using Fonti.Application.Sources;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Fonti.Application;
+
+public static class ApplicationServices
+{
+    /// <summary>Registers the commands and queries, which the CLI, the API and the worker share.</summary>
+    public static IServiceCollection AddFontiApplication(this IServiceCollection services)
+    {
+        services.TryAddScoped<RecordFixtureHandler>();
+        services.TryAddScoped<TestAdapterHandler>();
+        services.TryAddScoped<MapSourceHandler>();
+        services.TryAddScoped<GenerateAdapterHandler>();
+        services.TryAddScoped<RunJobHandler>();
+        services.TryAddScoped<RunBatchHandler>();
+        services.TryAddSingleton<IJobRunner, ScopedJobRunner>();
+        services.TryAddScoped<EventSelection>();
+        services.TryAddScoped<DiscoverSourcesHandler>();
+        services.TryAddScoped<AutoApprover>();
+        services.TryAddScoped<ApproveSourceHandler>();
+        services.TryAddScoped<RejectSourceHandler>();
+        services.TryAddScoped<RetireSourceHandler>();
+        services.TryAddScoped<ScheduleSourceHandler>();
+        services.TryAddScoped<SetSettingHandler>();
+        services.TryAddScoped<ListProfilesHandler>();
+        return services;
+    }
+}

@@ -1,4 +1,5 @@
 using System.CommandLine;
+using Fonti.Application;
 using Fonti.Application.Runs;
 using Fonti.Domain.Events;
 using Fonti.Domain.Runs;
@@ -6,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Fonti.Cli.Commands;
 
-/// <summary>fonti run: runs a source's adapter and writes its events (L2-015). Running a topic or what is due comes with the scheduling slice.</summary>
+/// <summary>fonti run: runs a source's adapter and writes its events (L2-015), or runs a topic or every due source as a batch (L2-016, L2-018).</summary>
 internal static class RunCommand
 {
     public static Command Build(CliContext context)
@@ -14,6 +15,8 @@ internal static class RunCommand
         var id = new Argument<string?>("source-id") { Description = "The source to run", Arity = ArgumentArity.ZeroOrOne };
         var limit = new Option<int?>("--limit") { Description = "Stop after this many events, and mark the run truncated" };
         var dryRun = new Option<bool>("--dry-run") { Description = "Fetch and read as usual, show the first events, but write no file" };
+        var topic = new Option<string>("--topic") { Description = "Run every approved source in this topic, as one batch" };
+        var due = new Option<bool>("--due") { Description = "Run every approved source whose interval has passed, as one batch" };
         var full = new Option<bool>("--full") { Description = "Read and write every event, not only what changed since the last run" };
         var command = new Command("run", "Run a source, a topic or every source that is due")
         {
@@ -21,15 +24,37 @@ internal static class RunCommand
             limit,
             dryRun,
             full,
-            new Option<string>("--topic") { Description = "Run every approved source in this topic" },
-            new Option<bool>("--due") { Description = "Run every source whose schedule is due" },
+            topic,
+            due,
         };
         command.SetAction(async (result, cancellationToken) =>
         {
+            var batchTopic = result.GetValue(topic);
+            var batchDue = result.GetValue(due);
+            if (new[] { result.GetValue(id) is not null, batchTopic is not null, batchDue }.Count(given => given) != 1)
+            {
+                throw new InvalidInputException("Give one of a source ID, --topic or --due.");
+            }
+
             if (result.GetValue(id) is not { } sourceId)
             {
-                context.WriteError("fonti run --topic and --due are not available yet. Run one source: fonti run <source-id>");
-                return ExitCodes.Failure;
+                await using var batchScope = context.Scope();
+                var batch = await batchScope.ServiceProvider.GetRequiredService<RunBatchHandler>().HandleAsync(
+                    new RunBatch(batchTopic, batchDue, result.GetValue(limit), result.GetValue(dryRun), result.GetValue(full)), cancellationToken);
+                context.Write(result.GetValue(CommandTree.Json), new
+                {
+                    sources = batch.Entries.Select(e => new
+                    {
+                        source = e.Source.Id,
+                        name = e.Source.Name,
+                        result = e.Outcome.Result.ToString().ToLowerInvariant(),
+                        events = e.Outcome.Count,
+                        error = e.Outcome.Error,
+                    }),
+                    succeeded = batch.Succeeded,
+                    failed = batch.Failed,
+                }, BatchText(batch, batchDue));
+                return batch.Failed == 0 ? ExitCodes.Success : batch.Succeeded == 0 ? ExitCodes.Failure : ExitCodes.PartialBatch;
             }
 
             await using var scope = context.Scope();
@@ -100,6 +125,24 @@ internal static class RunCommand
         }
 
         return string.Join(Environment.NewLine, lines);
+    }
+
+    /// <summary>A summary line, then each source with its result and event count (L2-016).</summary>
+    private static string BatchText(BatchReport batch, bool due)
+    {
+        if (batch.Entries.Count == 0)
+        {
+            return due ? "No source is due." : "No approved source is in this topic.";
+        }
+
+        var counts = new[] { (batch.Succeeded, "succeeded"), (batch.Failed, "failed") }.Where(c => c.Item1 > 0).Select(c => $"{c.Item1} {c.Item2}");
+        var summary = $"Ran {(batch.Entries.Count == 1 ? "1 source" : $"{batch.Entries.Count} sources")}: {string.Join(", ", counts)}.";
+        var table = TextTable.Format(
+            ["Source", "Name", "Result", "Events"],
+            batch.Entries.Select(e => (
+                new[] { e.Source.Id, e.Source.Name, RunsCommand.Words(e.Outcome.Result), e.Outcome.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                e.Outcome.Error)));
+        return summary + Environment.NewLine + table;
     }
 
     private static string Events(int count) => count == 1 ? "1 event" : $"{count} events";
