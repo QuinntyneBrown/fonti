@@ -25,4 +25,4 @@
 | See the dashboard | Sources, running jobs, campaign progress and what needs attention | 2 | 0% |
 | Follow jobs and runs | List runs, open one, cancel it and download its JSON | 3 | 0% |
 | Use the command line | Do everything from fonti with scriptable output and exit codes | 3 | 25% |
-| Review logs and run history | Read run records and daily logs, secrets always masked | 2 | 0% |
+| Review logs and run history | Read run records and daily logs, secrets always masked | 2 | 75% |

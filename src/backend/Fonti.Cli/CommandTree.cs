@@ -15,10 +15,17 @@ internal static class CommandTree
         Recursive = true,
     };
 
+    public static readonly Option<bool> Verbose = new("--verbose")
+    {
+        Description = "Also print each HTTP request on standard error",
+        Recursive = true,
+    };
+
     public static RootCommand Build(CliContext context)
     {
         var root = new RootCommand("Fonti finds data sources for a topic, collects their events and imports them.");
         root.Options.Add(Json);
+        root.Options.Add(Verbose);
 
         root.Subcommands.Add(Leaf("discover", "Find sources for a topic or a profile and propose them",
             Arg("topic", "The topic to search for", optional: true),
@@ -62,9 +69,7 @@ internal static class CommandTree
             Leaf("stop", "Stop a campaign", Arg("campaign-id", "The campaign's ID")),
             Leaf("resume", "Resume a stopped campaign", Arg("campaign-id", "The campaign's ID")),
             Leaf("status", "Show the progress of campaigns", Arg("campaign-id", "The campaign's ID", optional: true))));
-        root.Subcommands.Add(Leaf("runs", "List job runs",
-            Opt<bool>("--failed", "Only failed runs"),
-            Opt<string>("--source", "Only runs of this source")));
+        root.Subcommands.Add(RunsCommand.Build(context));
         root.Subcommands.Add(Group("config", "Change Fonti's settings",
             ConfigSetCommand.Build(context)));
         root.Subcommands.Add(Leaf("serve", "Start the local web interface and the worker",

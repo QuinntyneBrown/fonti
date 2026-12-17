@@ -1,20 +1,38 @@
 using Fonti.Application.Fetching;
+using Fonti.Application.Runs;
+using Fonti.Application.Secrets;
 using Fonti.Application.Settings;
 using Fonti.Infrastructure.Catalog;
 using Fonti.Infrastructure.DataFolders;
 using Fonti.Infrastructure.Http;
+using Fonti.Infrastructure.Logging;
+using Fonti.Infrastructure.Secrets;
 using Fonti.Infrastructure.Settings;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Fonti.Infrastructure;
 
 public static class InfrastructureServices
 {
-    /// <summary>Registers the data folder, the catalog, the settings file and the polite HTTP client.</summary>
-    public static IServiceCollection AddFontiInfrastructure(this IServiceCollection services, Func<string, string?> environment)
+    /// <summary>Registers everything that reaches the disk, the network or the environment.</summary>
+    /// <param name="services">The services to add to.</param>
+    /// <param name="environment">Reads an environment variable.</param>
+    /// <param name="verbose">Where each HTTP request is also printed, with --verbose.</param>
+    public static IServiceCollection AddFontiInfrastructure(
+        this IServiceCollection services, Func<string, string?> environment, TextWriter? verbose = null)
     {
+        services.AddSingleton<SecretMasker>();
+        services.AddSingleton(provider => new SecretResolver(environment, provider.GetRequiredService<SecretMasker>()));
+        services.AddSingleton<KnownSecrets>();
+        services.AddSingleton<FixtureScrubber>();
+        services.AddSingleton<ILoggerFactory>(provider => new Serilog.Extensions.Logging.SerilogLoggerFactory(
+            FontiLog.Create(provider.GetRequiredService<DataFolder>(), provider.GetRequiredService<SecretMasker>(), verbose), dispose: true));
+        services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
+        services.AddSingleton<IRunStore, CatalogRunStore>();
+        services.AddSingleton<RunRecorder>();
         services.AddSingleton(DataFolder.Resolve(environment));
         services.AddSingleton<ISettingsStore, SettingsFile>();
         services.AddDbContextFactory<CatalogContext>((provider, options) => options.UseSqlite(
@@ -30,7 +48,10 @@ public static class InfrastructureServices
         services.AddSingleton<IRobotsStore, CatalogRobotsStore>();
         services.AddSingleton(provider => new HttpTransport(new IdentityHandler(provider.GetRequiredService<ISettingsStore>())
         {
-            InnerHandler = HttpTransport.CreateHandler(provider.GetRequiredService<AddressGuard>()),
+            InnerHandler = new RequestLogHandler(provider.GetRequiredService<ILogger<RequestLogHandler>>(), provider.GetRequiredService<TimeProvider>())
+            {
+                InnerHandler = HttpTransport.CreateHandler(provider.GetRequiredService<AddressGuard>()),
+            },
         }));
         services.AddSingleton<IPoliteHttpClient, PoliteHttpClient>();
         return services;

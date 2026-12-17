@@ -3,15 +3,21 @@
 LAYOUT_WITH_LEGEND()
 title Components — Secrets, logs and performance
 
-Container_Boundary(b, "Fonti.Infrastructure") {
-  Component(ref, "SecretResolver", "Infrastructure", "Environment or user secrets")
-  Component(mask, "SecretMasker", "Serilog enricher", "*** for secret values")
-  Component(scrub, "FixtureScrubber", "Infrastructure", "Strips auth headers and keys")
-  Component(rec, "RunRecorder", "Infrastructure", "Run records")
+Container_Boundary(b, "Fonti.Application and Fonti.Infrastructure") {
+  Component(resolver, "SecretResolver", "Infrastructure", "Environment or user secrets")
+  Component(mask, "SecretMasker", "Application", "*** for secret values")
+  Component(scrub, "FixtureScrubber", "Infrastructure", "Strips credentials from fixtures")
+  Component(rec, "RunRecorder", "Application", "A record for every run")
+  Component(http, "RequestLogHandler", "Infrastructure", "Logs and counts requests")
+  Component(log, "FontiLog", "Serilog", "Masked JSON lines")
+  ComponentDb(db, "Catalog", "SQLite", "Run records")
   ComponentDb(logs, "logs/", "JSON lines", "30 days")
 }
-
-Rel(ref, mask, "Registers values to mask")
-Rel(rec, mask, "Writes through")
-Rel(mask, logs, "Writes")
+Rel(resolver, mask, "Registers values to mask")
+Rel(scrub, mask, "Masks with")
+Rel(rec, mask, "Masks errors with")
+Rel(log, mask, "Masks lines with")
+Rel(rec, db, "Saves runs")
+Rel(http, log, "Logs requests")
+Rel(log, logs, "Writes")
 @enduml

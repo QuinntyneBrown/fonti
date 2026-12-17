@@ -14,7 +14,10 @@ internal sealed class TemporaryHome : IDisposable
 
     public string Config => System.IO.Path.Combine(Path, "config.json");
 
-    public string? Variable(string name) => name == "FONTI_HOME" ? Path : null;
+    /// <summary>Other environment variables the command sees. It sees none of the real ones.</summary>
+    public Dictionary<string, string> Variables { get; } = [];
+
+    public string? Variable(string name) => name == "FONTI_HOME" ? Path : Variables.GetValueOrDefault(name);
 
     public void Dispose()
     {
