@@ -102,10 +102,22 @@ COUNTS = dict(all=148, approved=89, attention=7, review=21, rejected=25, retired
 
 
 # ── Shell: Oggio Admin's rail, phone header and bottom bar ─────────────────
+# From the Magic Patterns design "Fonti Brand": the mark on a 32-unit grid and the wordmark with its own tittle.
+MARK_SHAPES = ('<path class="mark__streams" d="M6.5 4.5v3.2c0 6.3 9.5 6.6 9.5 12.8M25.5 4.5v3.2c0 6.3-9.5 6.6-9.5 12.8M16 3.5v17"/>'
+               '<rect class="mark__record" x="11.5" y="23" width="9" height="7.5" rx="2"/>')
+
+
+def mark(cls='mark'):
+    return f'<svg class="{cls}" aria-hidden="true" viewBox="0 0 32 32">{MARK_SHAPES}</svg>'
+
+
+WORD = '<span class="wordmark__text" aria-hidden="true">font<span class="wordmark__i">\u0131</span></span>'
+LOCKUP = mark() + WORD
+
+
 def wordmark(lg=True):
     size = ' wordmark--lg' if lg else ''
-    return (f'<span class="wordmark{size}" role="img" aria-label="Fonti"><span aria-hidden="true">fonti</span>'
-            '<svg aria-hidden="true" viewBox="0 0 100 100"><path class="fonti-drop" d="M50 10C66 32 80 47 80 64a30 30 0 0 1-60 0c0-17 14-32 30-54z"/></svg></span>')
+    return f'<span class="wordmark{size}" role="img" aria-label="Fonti">{LOCKUP}</span>'
 
 
 def logo(lg=True):
@@ -157,7 +169,7 @@ def shell(active, main, live=True):
               '<span class="adm-flag adm-muted">Reconnecting</span>')
     return f'''<div class="app adm">
   <aside class="app__side">
-    <div class="app__brand">{logo()}</div>
+    <div class="app__brand">{logo(False)}</div>
     {side_nav(active)}
     <div class="app__household">{appearance("appearance-rail")}
       <p class="server-line"><span>Running on this computer</span><code>127.0.0.1:4590</code><span>Fonti 0.1 · {status}</span></p></div>
@@ -193,6 +205,7 @@ def document(kind, screen, state, title, reqs, desc, body, states):
 <meta name="mock:state" content="{state}">
 <meta name="mock:requirements" content="{' '.join(reqs)}">
 <meta name="description" content="{desc}">
+<link rel="icon" type="image/svg+xml" href="../../../design-system/assets/app-icon.svg">
 <link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
 <link rel="stylesheet" href="../../../design-system/assets/components.css">
 <link rel="stylesheet" href="../../../design-system/assets/admin.css">

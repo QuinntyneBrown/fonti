@@ -1,7 +1,7 @@
 <div class="app adm" [attr.data-theme]="theme() === 'system' ? null : theme()">
   <a fnSkipLink href="#main">Skip to content</a>
   <aside class="app__side">
-    <div class="app__brand"><fn-fonti-logo /></div>
+    <div class="app__brand"><fn-fonti-logo [large]="false" /></div>
     <fn-sidebar-navigation [active]="active()" [reviewCount]="reviewCount()" />
     <div class="app__household">
       <fn-appearance-switch compact [(theme)]="theme" />

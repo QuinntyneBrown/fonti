@@ -31,13 +31,13 @@ The mocks link these files directly, so a token change shows in every mock.
 | [Shape](foundations/shape.html) | Round and soft: pill controls, generous cards, soft inputs. |
 | [Spacing](foundations/spacing.html) | A 4px scale with half steps for tight pairs. |
 | [Theming](foundations/theming.html) | One set of roles, two themes, system preference respected. |
-| [Typography](foundations/typography.html) | Fredoka for the brand and headings, DM Sans for everything read. |
+| [Typography](foundations/typography.html) | Inter Tight for the brand and headings, DM Sans for everything read. |
 
 ## Fonti components
 
 | Component | Purpose | Source mocks |
 |---|---|---|
-| [Fonti logo](components/fonti-logo.html) | The fonti wordmark with its spring drop and a Local flag, so the page says what it is and where it runs. | pages/dashboard/default, pages/sign-in/default, pages/sources/default |
+| [Fonti logo](components/fonti-logo.html) | The mark and the wordmark: three sources run into one channel and come out as one record. | pages/dashboard/default, pages/sign-in/default, pages/sources/default |
 | [Server line](components/server-line.html) | Where Fonti listens and whether this page is connected, at the foot of the side rail. | pages/dashboard/default, pages/jobs/default |
 | [Stat row](components/stat-row.html) | The four numbers that matter, under a page heading, each with one line of context. | pages/dashboard/default, pages/run/default, pages/campaign/default |
 | [Campaign card](components/campaign-card.html) | One campaign with its state, its time window, its plan progress and what it found. | pages/dashboard/default, pages/campaigns/default, pages/campaign/default |

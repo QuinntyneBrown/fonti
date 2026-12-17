@@ -8,7 +8,7 @@
    ========================================================================== */
 
 /* The brand typefaces, as the app ships them. Without these rules a page falls back to a system font. */
-@font-face { font-family: Fredoka; font-weight: 300 700; src: url("fonts/fredoka.woff2"); font-display: swap; }
+@font-face { font-family: "Inter Tight"; font-weight: 100 900; src: url("fonts/inter-tight.woff2"); font-display: swap; }
 @font-face { font-family: "DM Sans"; font-weight: 100 1000; src: url("fonts/dm-sans.woff2"); font-display: swap; }
 
 /* == base ================================================================== */
@@ -489,12 +489,24 @@ hr, .divider { border: 0; border-top: var(--border-width-hairline) solid var(--c
 
 /* == component: brand-mark ================================================= */
 .mark { display: inline-block; width: var(--mark-size, var(--size-mark)); height: var(--mark-size, var(--size-mark)); flex: none; }
-.mark__ring { fill: none; stroke: var(--color-brand-ring); stroke-width: 17; }
-.mark__dot { fill: var(--color-brand-dot); }
-.mark--muted .mark__ring { stroke: var(--color-fg-subtle); }
-.wordmark { display: inline-flex; align-items: baseline; white-space: nowrap; font: var(--font-weight-semibold) var(--font-size-wordmark) / 1 var(--font-family-brand); letter-spacing: var(--letter-spacing-brand); color: var(--color-fg-default); text-decoration: none; }
+/* Three sources run into one channel that ends in one record, on a 32-unit grid. */
+.mark__streams { fill: none; stroke: var(--color-brand-ring); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mark__record { fill: var(--color-brand-accent); }
+.mark--muted .mark__streams { stroke: var(--color-fg-subtle); }
+.mark--muted .mark__record { fill: var(--color-fg-subtle); }
+.mark--mono .mark__streams, .wordmark--mono .mark__streams { stroke: currentColor; }
+.mark--mono .mark__record, .wordmark--mono .mark__record { fill: currentColor; }
+/* The lockup: font-size is the height of the mark; the letters and the gap follow it. */
+.wordmark { display: inline-flex; align-items: center; gap: 0.32em; white-space: nowrap; font: var(--font-weight-semibold) var(--font-size-wordmark) / 1 var(--font-family-brand); letter-spacing: var(--letter-spacing-brand); color: var(--color-fg-default); text-decoration: none; }
 .wordmark:hover { color: var(--color-fg-default); }
-.wordmark svg { display: inline-block; width: 0.555em; height: 0.555em; margin-left: 0.02em; translate: 0 0.012em; }
+.wordmark .mark { width: 1em; height: 1em; }
+.wordmark__text { font-size: 0.9em; line-height: 1; letter-spacing: var(--letter-spacing-brand); }
+/* A dotless i under its own record: the tittle is the square of the mark. */
+.wordmark__i { position: relative; display: inline-block; }
+.wordmark__i::after { content: ""; position: absolute; top: -0.02em; left: 50%; translate: -50%; width: 0.17em; height: 0.15em; border-radius: 0.035em; background: var(--color-brand-accent); }
+.wordmark--mono .wordmark__i::after { background: currentColor; }
+.wordmark--stacked { flex-direction: column; gap: 0.28em; }
+.wordmark--stacked .wordmark__text { font-size: 0.72em; }
 .wordmark--lg { font-size: var(--font-size-wordmark-lg); }
 .wordmark--xl { font-size: var(--font-size-wordmark-xl); }
 
@@ -1485,9 +1497,9 @@ body:has(.bottom-nav) .toast-region { bottom: calc(var(--layout-toast-offset-xs)
 .push-notification { display: flex; gap: var(--space-3); width: 100%; max-width: 24rem; padding: var(--space-3) var(--space-4); background: var(--color-bg-surface-raised); color: var(--color-fg-default); border: var(--border-width-hairline) solid var(--color-border-default); border-radius: var(--radius-xl); box-shadow: var(--shadow-3); }
 /* The phone draws the app icon, which looks the same in both themes. */
 .app-icon { flex: none; width: var(--space-10); height: var(--space-10); }
-.app-icon__tile { fill: var(--palette-spring); }
-.app-icon__ring { fill: none; stroke: var(--palette-paper); stroke-width: 10.5; }
-.app-icon__dot { fill: var(--palette-ink); }
+.app-icon__tile { fill: var(--palette-night-900); }
+.app-icon .mark__streams { stroke: var(--palette-night-fg); }
+.app-icon .mark__record { fill: var(--palette-spring-bright); }
 .push-notification__text { display: grid; flex: 1 1 0; gap: var(--space-0-5); min-width: 0; }
 .push-notification__source { display: flex; justify-content: space-between; gap: var(--space-3); font: var(--text-caption); color: var(--color-fg-muted); }
 .push-notification__title { font-weight: var(--font-weight-semibold); }
@@ -2329,7 +2341,7 @@ body:has(.bottom-nav) .action-bar { bottom: calc(var(--layout-bottom-nav-height)
 .event-panel--invite .btn { margin-top: var(--space-2); }
 @media (min-width: 48rem) { .event-panel { padding: var(--space-6); } }
 .event-panel--invite .wordmark { color: inherit; }
-.event-panel--invite .mark__ring { stroke: currentColor; }
+.event-panel--invite .mark__streams { stroke: currentColor; }
 .event-panel--invite :focus-visible { outline-color: var(--color-fg-inverse); }
 
 /* == component: share-sheet ================================================ */

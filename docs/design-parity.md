@@ -9,9 +9,10 @@ Mocks and components link the same files in [design-system](design-system/README
 | Part of the design | Where it lives | Status |
 |---|---|---|
 | Colour: Ink, Spring, Spring bright, Paper, Night | `tokens/tokens.css` | Matches |
-| Mark, wordmark and lockups | `assets/fonti.css`, `fonti-logo` | Not yet |
-| App icon and favicon | `src/frontend/projects/fonti/public` | Not yet |
-| Type: Inter Tight, Inter, JetBrains Mono | `tokens/tokens.css`, `assets/fonts` | Not yet |
+| Mark, wordmark and lockups (horizontal, stacked, one colour) | `.mark` and `.wordmark` in `assets/components.css`, `fonti-logo`, `fonti-mark` | Matches |
+| App icon and favicon | `assets/app-icon.svg`, `src/frontend/projects/fonti/public` | Matches |
+| Type: Inter Tight for the wordmark and headings | `tokens/tokens.css`, `assets/fonts` | Matches |
+| Type: Inter for text, JetBrains Mono for code | `tokens/tokens.css`, `assets/fonts` | Not yet |
 | Top bar and connection indicator | `app-shell`, `server-line` | Not yet |
 | Terminal banner of `fonti serve` | `Fonti.Cli` | Not yet: `fonti serve` is not built |
 
@@ -31,8 +32,20 @@ Mocks and components link the same files in [design-system](design-system/README
 | Night | `#0C1514` | `--palette-night-900` | Dark background, app icon |
 | Night raised, line, muted | `#15211F`, `#24332F`, `#93A39F` | `--palette-night-800`, `-line`, `-muted` | Dark cards, dividers, secondary text |
 
+## Logo
+
+| Design | Implementation |
+|---|---|
+| Mark on a 32-unit grid, 3-unit round strokes, 9 × 7.5 record with a 2-unit radius | The same path and rectangle in `.mark` |
+| Wordmark at 0.9 of the mark, gap 0.32, tracking −4.5%, a record as the dot of the i | `.wordmark`, where the font size is the height of the mark |
+| Stacked: letters at 0.72, gap 0.28 | `.wordmark--stacked` |
+| One colour | `.wordmark--mono` |
+| 24px mark in the app | `--font-size-wordmark`, in the side rail and the phone header |
+| Night tile with a 24% corner radius and the mark at 62% | `assets/app-icon.svg`, `favicon.svg`, `favicon.ico` at 16, 32 and 48px |
+
 ## Intentional differences
 
 | Difference | Why |
 |---|---|
+| A “Local” flag beside the logo in the shell, not in the design | It says that the tool runs only on this computer |
 | Extra steps the design does not name: sand, spring deep, control edges, subtle text, and the success, warning and danger colours | The mocks need quiet panels, hover states, 3:1 control edges and status colours. Each is derived from the design's palette and passes WCAG 2.2 AA |
