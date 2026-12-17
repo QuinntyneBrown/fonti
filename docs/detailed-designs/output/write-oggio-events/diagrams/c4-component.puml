@@ -3,16 +3,22 @@
 LAYOUT_WITH_LEGEND()
 title Components — Write events in Oggio's format
 
-Container_Boundary(b, "Fonti.Domain and Fonti.Infrastructure") {
-  Component(sel, "ItemSelector", "Domain", "Undated, ended, duplicates")
-  Component(map, "OggioEventMapper", "Domain", "Oggio fields, externalId")
-  Component(rules, "OggioEventRules", "Domain", "Oggio value rules")
-  Component(writer, "EventFileWriter", "Infrastructure", "Streams JSON to a temp file")
+Container_Boundary(b, "fonti run") {
+  Component(job, "RunJobHandler", "Application", "Reads the source's items")
+  Component(sel, "EventSelection", "Application", "Undated, ended, scope, duplicates, placement")
+  Component(sorter, "EventSorter", "Agent", "Category and area by the model")
+  Component(map, "OggioEventMapper", "Domain", "Oggio fields and rules, externalId")
+  Component(writer, "EventFiles", "Infrastructure", "Streams JSON to a temporary file")
+  Component(rec, "RunRecorder", "Application", "Counts left out and notes")
   ComponentDb(files, "output/", "File system", "Event files")
 }
+System_Ext(llm, "Language model", "Placement of events")
 
-Rel(sel, map, "Kept items")
-Rel(map, rules, "Check values")
-Rel(rules, writer, "Valid events")
+Rel(job, sel, "Items and profile")
+Rel(sel, sorter, "Kept items, 20 at a time")
+Rel(sorter, llm, "Profile and items as data", "HTTPS")
+Rel(sel, map, "Placed items")
+Rel(job, writer, "Events")
 Rel(writer, files, "Writes and renames")
+Rel(job, rec, "Count, left out, notes")
 @enduml

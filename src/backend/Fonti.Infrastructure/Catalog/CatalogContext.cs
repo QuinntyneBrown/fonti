@@ -79,6 +79,21 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             run.Property(r => r.StartedAt).HasConversion(time => time.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
             run.Property(r => r.EndedAt).HasConversion(time => time!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
             run.Property(r => r.Result).HasConversion<string>();
+            run.Property(r => r.LeftOut)
+                .HasDefaultValueSql("'{}'")
+                .HasConversion(
+                    counts => JsonSerializer.Serialize(counts, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<Dictionary<string, int>>(json, (JsonSerializerOptions?)null)!,
+                    new ValueComparer<IReadOnlyDictionary<string, int>>(
+                        (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
+                        counts => counts.Aggregate(0, (hash, count) => HashCode.Combine(hash, count.Key, count.Value)),
+                        counts => new Dictionary<string, int>(counts)));
+            run.Property(r => r.Notes)
+                .HasDefaultValueSql("'[]'")
+                .HasConversion(
+                    notes => JsonSerializer.Serialize(notes, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<List<string>>(json, (JsonSerializerOptions?)null)!,
+                    new ValueComparer<IReadOnlyList<string>>((a, b) => a!.SequenceEqual(b!), notes => notes.Aggregate(0, HashCode.Combine), notes => notes.ToList()));
             run.HasIndex(r => r.StartedAt);
             run.HasIndex(r => new { r.SourceId, r.StartedAt });
         });

@@ -1,5 +1,6 @@
 using System.CommandLine;
 using Fonti.Application.Runs;
+using Fonti.Domain.Events;
 using Fonti.Domain.Runs;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -47,6 +48,8 @@ internal static class RunCommand
                 path = run.OutputPath,
                 truncated = run.Truncated,
                 dryRun = report.DryRun,
+                leftOut = run.LeftOut,
+                notes = run.Notes,
                 sample = report.Sample,
                 error = run.Error,
             }, Text(report, result.GetValue(limit)));
@@ -71,7 +74,20 @@ internal static class RunCommand
         ];
         if (report.DryRun)
         {
-            lines.AddRange(report.Sample.Select(i => "  " + TextTable.OneLine(string.Join(" · ", new[] { i.Title ?? i.Key, i.Start, i.Venue }.Where(p => p is not null)))));
+            lines.AddRange(report.Sample.Select(e => "  " + TextTable.OneLine(string.Join(" · ", new[] { e.Title ?? e.ExternalId, e.Start, e.Venue }.Where(p => p is not null)))));
+        }
+
+        if (run.LeftOut.Values.Sum() is > 0 and var left)
+        {
+            var reasons = LeftOutBecause.Order.Concat(run.LeftOut.Keys.Except(LeftOutBecause.Order))
+                .Where(reason => run.LeftOut.GetValueOrDefault(reason) > 0)
+                .Select(reason => $"{run.LeftOut[reason]} {reason}");
+            lines.Add($"Left out {left}: {string.Join(", ", reasons)}.");
+        }
+
+        if (run.Notes.Count > 0)
+        {
+            lines.Add($"{run.Notes.Count} values broke Oggio's rules and were left out. See them with: fonti run {report.Source.Id} --json");
         }
 
         if (run.Truncated)

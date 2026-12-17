@@ -1,32 +1,46 @@
 @startuml
-title UML sequence behaviour — Write one event
+title UML sequence behaviour — Select and write the events
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
 skinparam roundcorner 12
 skinparam defaultFontName Arial
 skinparam ArrowColor #344054
 box "Backend — Fonti Application" #ECFDF3
-  participant "JobRunner" as runner
+  participant "RunJobHandler" as job
+  participant "EventSelection" as sel
+end box
+box "Backend — Fonti Agent" #EFF8FF
+  participant "EventSorter" as sorter
 end box
 box "Backend — Fonti Domain" #ECFDF3
-  participant "ItemSelector" as sel
   participant "OggioEventMapper" as map
-  participant "OggioEventRules" as rules
 end box
 box "Backend — Fonti Infrastructure" #FFF4E5
-  participant "EventFileWriter" as writer
+  participant "EventFiles" as writer
 end box
-runner -> sel : Select(item, now)
-alt undated, ended or duplicate (L2-050)
-  sel --> runner : Left out, count by reason
-else kept
-  runner -> map : Map(item, source, profile)
-  map -> map : externalId fonti:src_0001:<16 hex> (L2-049)
-  map -> map : Offset America/Toronto if missing (L2-042)
-  map -> map : Leave out end, price or ages not stated (L2-020)
-  map --> runner : OggioEvent
-  runner -> rules : Apply Oggio's rules (L2-020)
-  rules --> runner : Event with breaking fields dropped and notes
-  runner -> writer : Write to { "events": [ ... ] }
+job -> job : Read items through the adapter
+job -> sel : SelectAsync(source, profile, items, zone, now)
+loop each item
+  sel -> sel : Undated, Ended (L2-050)
+  sel -> sel : Excluded phrase or ages over oldestAge: Out of scope (L2-040)
+  sel -> sel : Same title and UTC start minute: Duplicate (L2-050)
 end
+loop kept items, 20 at a time
+  sel -> sorter : SortAsync(profile, batch)
+  sorter --> sel : Category ID or none, area (L2-039, L2-042)
+end
+loop placed items
+  alt no category, or outside the area
+    sel -> sel : Out of scope or Outside the area
+  else placed
+    sel -> map : Map(item, source, listing, zone, placement)
+    map -> map : externalId fonti:src_0001:<16 hex> (L2-049)
+    map -> map : Profile zone's offset if none (L2-042)
+    map -> map : Leave out values not stated or breaking Oggio's rules, with notes (L2-020)
+    map --> sel : OggioEvent and notes
+  end
+end
+sel --> job : Events, left-out counts, notes
+job -> writer : Write { "events": [ ... ] } and commit
+job -> job : Record count, left out and notes on the run
 @enduml

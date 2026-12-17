@@ -80,6 +80,7 @@
   ],
   "excludedPhrases": ["ages 4 and up", "professional development", "certification course", "adults only"],
   "timeZone": "America/Toronto",
+  "oldestAge": 3,
   "autoApprove": true,
   "campaign": {
     "durationHours": 72,

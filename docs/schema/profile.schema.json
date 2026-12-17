@@ -54,6 +54,7 @@
     },
     "excludedPhrases": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
     "timeZone": { "$ref": "#/$defs/text", "description": "The IANA time zone of event times, such as America/Toronto." },
+    "oldestAge": { "type": "integer", "minimum": 0, "maximum": 18, "description": "The oldest age, in years, at which an event's stated ages may start. An event for older children only is out of scope." },
     "autoApprove": { "type": "boolean", "description": "Whether sources that pass every rule are approved without the owner." },
     "campaign": {
       "type": "object",

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/QuinntyneBrown/fonti/main/docs/schema/oggio-events.schema.json",
+  "title": "Oggio events",
+  "description": "Fonti's copy of Oggio's event import format: ImportFormat in Oggio's backend/src/Oggio.Api/Admin/ImportFormat.cs, its template oggio-events-template.json and Oggio's L2-266 to L2-270. A field a source does not state is left out, even where Oggio requires it, and Oggio imports the event as a draft (Oggio L2-269).",
+  "type": "object",
+  "required": ["events"],
+  "additionalProperties": false,
+  "properties": {
+    "events": { "type": "array", "items": { "$ref": "#/$defs/event" } }
+  },
+  "$defs": {
+    "dateTime": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([+-]\\d{2}:\\d{2}|Z)$",
+      "description": "ISO 8601 with an offset, such as 2025-06-21T10:00:00+01:00."
+    },
+    "https": { "type": "string", "pattern": "^https://[^\\s]+$" },
+    "text": { "type": "string", "minLength": 1 },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "externalId": { "$ref": "#/$defs/text", "description": "A match in the same source updates the event." },
+        "title": { "$ref": "#/$defs/text", "maxLength": 120 },
+        "start": { "$ref": "#/$defs/dateTime" },
+        "end": { "$ref": "#/$defs/dateTime", "description": "After start." },
+        "venue": { "$ref": "#/$defs/text" },
+        "area": { "$ref": "#/$defs/text" },
+        "organiser": { "$ref": "#/$defs/text" },
+        "ageMin": { "type": "integer", "minimum": 0, "maximum": 18 },
+        "ageMax": { "type": "integer", "minimum": 0, "maximum": 99, "description": "From ageMin to 99." },
+        "price": { "type": "number", "minimum": 0, "description": "Price per child; 0 for free." },
+        "category": { "$ref": "#/$defs/text", "description": "Oggio keeps a category it does not know as written." },
+        "url": { "$ref": "#/$defs/https", "description": "Booking or listing page." },
+        "image": { "$ref": "#/$defs/https", "description": "Cover image." }
+      }
+    }
+  }
+}

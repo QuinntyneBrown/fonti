@@ -246,8 +246,17 @@ Each job that finds new or changed events writes one UTF-8 file to `<FONTI_HOME>
 
 - Fonti fills each field only from what the source states. If a source leaves out a value, the field is left out too, and Oggio imports that event as a draft.
 - `externalId` stays the same across runs, so re-importing an event updates it.
-- Times carry the `America/Toronto` offset in force on that date.
+- Times the source gives without an offset take the offset of the profile's time zone on that date, `America/Toronto` for the first profile.
+- A value that breaks one of Oggio's rules, such as a title over 120 characters, is left out, and the run record notes it.
 - The file doesn't record where the events came from. The run, source and adapter are kept in the run record.
+- `docs/schema/oggio-events.schema.json` describes the format, and the tests check every file against it.
+
+A job writes only the events its profile covers. It leaves out events that are undated, have ended or repeat an earlier one, events for older children or adults only, and events outside the area, and `fonti run` counts them:
+
+```
+Wrote 12 events to ~/.fonti/output/gta-pregnancy-early-years/src_0001/20261218T150000Z.json.
+Left out 7: 3 Out of scope, 1 Outside the area, 1 Undated, 1 Ended, 1 Duplicate.
+```
 
 ## Responsible collection
 

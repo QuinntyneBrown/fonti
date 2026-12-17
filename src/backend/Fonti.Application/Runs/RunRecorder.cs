@@ -8,7 +8,8 @@ namespace Fonti.Application.Runs;
 public sealed record RunSubject(RunKind Kind, string? SourceId, string? Topic);
 
 /// <summary>What a run that worked produced.</summary>
-public sealed record RunOutcome(int Count, string? OutputPath = null, bool Truncated = false);
+public sealed record RunOutcome(
+    int Count, string? OutputPath = null, bool Truncated = false, IReadOnlyDictionary<string, int>? LeftOut = null, IReadOnlyList<string>? Notes = null);
 
 /// <summary>Does a piece of work and leaves its run record, however the work ends (L2-036).</summary>
 public sealed partial class RunRecorder(IRunStore store, SecretMasker masker, TimeProvider clock, ILogger<RunRecorder> log)
@@ -28,7 +29,9 @@ public sealed partial class RunRecorder(IRunStore store, SecretMasker masker, Ti
         try
         {
             var outcome = await work(scope, cancellationToken);
-            run.Succeed(outcome.Count, outcome.OutputPath, scope.Requests, clock.GetUtcNow(), outcome.Truncated);
+            run.Succeed(
+                outcome.Count, outcome.OutputPath, scope.Requests, clock.GetUtcNow(), outcome.Truncated, outcome.LeftOut,
+                outcome.Notes?.Select(masker.Mask).ToList());
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

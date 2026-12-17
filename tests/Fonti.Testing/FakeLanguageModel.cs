@@ -14,6 +14,7 @@ public sealed class FakeLanguageModel : ILanguageModel
     private readonly Dictionary<string, object> verdicts = [];
     private readonly List<SearchHit> hits = [];
     private readonly Queue<object> adapters = [];
+    private readonly Dictionary<string, (string? Category, string? Area)> placements = [];
 
     public List<ModelQuestion> Searches { get; } = [];
 
@@ -54,6 +55,16 @@ public sealed class FakeLanguageModel : ILanguageModel
         return this;
     }
 
+    /// <summary>
+    /// Where the model places an event with this title: a category ID or null for none, and a
+    /// municipality, "Online", "Outside" or null. Otherwise it takes the first category and does not know the area.
+    /// </summary>
+    public FakeLanguageModel Sorts(string title, string? category, string? area = null)
+    {
+        placements[title] = (category, area);
+        return this;
+    }
+
     public Task<IReadOnlyList<SearchHit>> SearchAsync(ModelQuestion question, int searches, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -78,6 +89,19 @@ public sealed class FakeLanguageModel : ILanguageModel
         if (data["terms"] is { } terms)
         {
             return Answer(verdicts.GetValueOrDefault((string)terms["url"]!, new { verdict = "unclear", sentence = "" }));
+        }
+
+        if (data["events"] is JsonArray events)
+        {
+            var first = (string)data["profile"]!["categories"]![0]!["id"]!;
+            return Answer(new
+            {
+                events = events.Select(e =>
+                {
+                    var (category, area) = placements.GetValueOrDefault((string)e!["title"]! ?? string.Empty, (first, null));
+                    return new { number = (int)e["number"]!, category = category ?? "none", area = area ?? "unknown" };
+                }),
+            });
         }
 
         if (data["fixture"] is not null)
