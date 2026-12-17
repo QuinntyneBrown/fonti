@@ -41,9 +41,8 @@ class JobOptions {
 class JobRunner {
   +RunAsync(source: Source, options: JobOptions, ct: CancellationToken): Task<Run>
 }
-class RetryPolicy {
-  +int MaxRetries = 3
-  +ShouldRetry(response: HttpResponseMessage): bool
+interface IPoliteHttpClient {
+  +FetchAsync(request: FetchRequest): Task<FetchResult>
 }
 class EventFileWriter {
   +OpenAsync(path: string): Task
@@ -55,5 +54,5 @@ Run --> RunResult
 JobRunner ..> JobOptions
 JobRunner ..> Run : records
 JobRunner ..> EventFileWriter : writes through
-JobRunner ..> RetryPolicy : uses
+JobRunner ..> IPoliteHttpClient : gives to the adapter
 @enduml

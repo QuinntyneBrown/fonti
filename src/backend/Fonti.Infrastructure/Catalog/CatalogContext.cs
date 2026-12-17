@@ -1,5 +1,6 @@
 using Fonti.Domain.Secrets;
 using Fonti.Domain.Sources;
+using Fonti.Infrastructure.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -9,6 +10,8 @@ namespace Fonti.Infrastructure.Catalog;
 public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : DbContext(options)
 {
     public DbSet<Source> Sources => Set<Source>();
+
+    public DbSet<RobotsFile> RobotsFiles => Set<RobotsFile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -21,6 +24,12 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.Property(s => s.ApiKey)
                 .HasColumnName("ApiKeyEnv")
                 .HasConversion(key => key!.Name, name => new SecretRef(name));
+        });
+
+        modelBuilder.Entity<RobotsFile>(file =>
+        {
+            file.HasKey(f => f.Origin);
+            file.Property(f => f.FetchedAt).HasConversion(time => time.ToUnixTimeSeconds(), seconds => DateTimeOffset.FromUnixTimeSeconds(seconds));
         });
     }
 }

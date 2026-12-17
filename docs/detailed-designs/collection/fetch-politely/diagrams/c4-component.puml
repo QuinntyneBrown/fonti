@@ -3,19 +3,22 @@
 LAYOUT_WITH_LEGEND()
 title Components — Fetch politely
 
-Container_Boundary(b, "Fonti.Infrastructure — PoliteHttpClient") {
-  Component(guard, "AddressGuardHandler", "DelegatingHandler", "Public http or https only")
-  Component(robots, "RobotsHandler", "DelegatingHandler", "robots.txt, 24 h cache")
-  Component(delay, "HostDelayHandler", "DelegatingHandler", "Per-host delay, Retry-After")
-  Component(id, "IdentityHandler", "DelegatingHandler", "Fonti user agent")
-  Component(limits, "LimitsHandler", "DelegatingHandler", "Timeouts, size, redirects")
-  Component(chal, "ChallengeDetector", "DelegatingHandler", "Sign-in, paywall, bot check")
+Container_Boundary(b, "Fonti.Infrastructure — Http") {
+  Component(client, "PoliteHttpClient", "IPoliteHttpClient", "Redirects, retries and limits")
+  Component(guard, "AddressGuard", "Service", "Public http or https only")
+  Component(robots, "RobotsPolicy", "Service", "robots.txt, kept for 24 h")
+  Component(gate, "HostGate", "Service", "Per-host delay, Retry-After")
+  Component(transport, "HttpTransport", "HttpMessageInvoker", "Fonti user agent, no cookies or proxy")
+  Component(chal, "ChallengeDetector", "Static", "Sign-in, paywall, bot check")
 }
+ContainerDb(db, "Catalog", "SQLite", "robots.txt files")
 System_Ext(sites, "Public sources", "")
-Rel(guard, robots, "Next")
-Rel(robots, delay, "Next")
-Rel(delay, id, "Next")
-Rel(id, limits, "Next")
-Rel(limits, chal, "Next")
-Rel(chal, sites, "HTTPS")
+Rel(client, guard, "1. Checks the address")
+Rel(client, robots, "2. Asks for the rules")
+Rel(client, gate, "3. Waits for a turn")
+Rel(client, transport, "4. Sends")
+Rel(client, chal, "5. Inspects the page")
+Rel(robots, db, "Keeps files")
+Rel(transport, guard, "Checks on connect")
+Rel(transport, sites, "HTTPS")
 @enduml

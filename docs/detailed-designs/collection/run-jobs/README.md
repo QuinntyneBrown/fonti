@@ -13,7 +13,7 @@ A job runs one source's adapter against the live source and writes the result. J
 - **`RunCommand`** — `fonti run` in `Fonti.Cli`, with `--limit`, `--dry-run` and `--full`.
 - **`RunJobHandler`** — in `Fonti.Application`. It asks `RunGate` whether the source may run, creates the `Run`, and calls `JobRunner`.
 - **`JobRunner`** — in `Fonti.Application`. It builds the `AdapterContext`, streams items from the adapter through the scope filter and categorizer to `EventFileWriter`, and saves the cursor on success.
-- **`RetryPolicy`** — in `Fonti.Infrastructure`. Retries timeouts, connection errors and 5xx responses 3 times after 2, 4 and 8 seconds plus up to 1 second of jitter; it does not retry other 4xx responses except 408 and 429 (L2-033).
+- **Retries** — made by the [polite HTTP client](../fetch-politely/README.md) (L2-033). When they all fail, the job fails with the last status and error.
 - **`EventFileWriter`** — writes to a temporary file in the output folder and renames it only after success (L2-034).
 - **`TempFileSweeper`** — on start-up, deletes temporary files older than 1 hour.
 - **`Run`** — entity recording the source, adapter, times, result, counts, request count, output path and error (L2-036).

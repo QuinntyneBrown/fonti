@@ -11,40 +11,81 @@ skinparam class {
 }
 title Class structure — Fetch politely
 
-class PoliteHttpClient {
-  +GetAsync(url: Uri, ct: CancellationToken): Task<FetchResult>
+interface IPoliteHttpClient {
+  +FetchAsync(request: FetchRequest, ct: CancellationToken): Task<FetchResult>
 }
-class RobotsHandler {
-  -RobotsCache cache
-  +IsAllowed(url: Uri, agent: string): bool
+class PoliteHttpClient
+class FetchRequest {
+  +Uri Url
+  +long MaxBytes = 50 MB
+  +TimeSpan Delay
+  +Headers
+}
+class FetchResult {
+  +Uri Url
+  +int Status
+  +Headers
+  +Stream Body
+}
+class FetchException {
+  +FetchFailure Failure
+  +int? Status
+  +bool IsTemporary
+}
+enum FetchFailure {
+  AddressRefused
+  BlockedByRobots
+  Challenged
+  TooLarge
+  TooManyRedirects
+  WaitTooLong
+  Timeout
+  ConnectionFailed
+  Refused
+}
+class AddressGuard {
+  +CheckAsync(url: Uri): Task
+}
+class RobotsPolicy {
+  +RulesAsync(url: Uri): Task<RobotsRules?>
 }
 class RobotsRules {
-  +string Host
-  +DateTimeOffset FetchedAt
   +TimeSpan? CrawlDelay
-  +List<string> Disallow
+  +Parse(file: string, product: string): RobotsRules
+  +Allows(pathAndQuery: string): bool
 }
-class HostDelayHandler {
-  +TimeSpan MinimumDelay = 1 s
-  +TimeSpan MaxRetryAfter = 10 min
+interface IRobotsStore {
+  +FindAsync(origin: string): Task<RobotsFile?>
+  +SaveAsync(file: RobotsFile): Task
 }
-class LimitsHandler {
-  +long MaxBodyBytes = 50 MB
+class CatalogRobotsStore
+class HostGate {
+  +EnterAsync(host: string, delay: TimeSpan): Task<IDisposable>
+  +Hold(host: string, time: TimeSpan): void
+}
+class PoliteHttpOptions {
   +TimeSpan Timeout = 30 s
   +int MaxRedirects = 5
+  +TimeSpan MaxRetryAfter = 10 min
+  +RetryWaits = 2, 4, 8 s
 }
-class ChallengeDetector {
-  +Detect(response: HttpResponseMessage, body: string): ChallengeKind?
+class HttpTransport
+class ChallengeDetector <<static>> {
+  +DetectAsync(status, headers, body): Task<bool>
 }
-enum ChallengeKind {
-  SignIn
-  Paywall
-  BotCheck
-}
-PoliteHttpClient *-- RobotsHandler
-PoliteHttpClient *-- HostDelayHandler
-PoliteHttpClient *-- LimitsHandler
-PoliteHttpClient *-- ChallengeDetector
-RobotsHandler ..> RobotsRules
-ChallengeDetector ..> ChallengeKind
+PoliteHttpClient ..|> IPoliteHttpClient
+IPoliteHttpClient ..> FetchRequest
+IPoliteHttpClient ..> FetchResult
+IPoliteHttpClient ..> FetchException : throws
+FetchException --> FetchFailure
+PoliteHttpClient *-- RobotsPolicy
+PoliteHttpClient --> AddressGuard
+PoliteHttpClient --> HostGate
+PoliteHttpClient --> HttpTransport
+PoliteHttpClient --> PoliteHttpOptions
+PoliteHttpClient ..> ChallengeDetector
+HttpTransport ..> AddressGuard : on connect
+RobotsPolicy ..> RobotsRules
+RobotsPolicy --> IRobotsStore
+CatalogRobotsStore ..|> IRobotsStore
 @enduml

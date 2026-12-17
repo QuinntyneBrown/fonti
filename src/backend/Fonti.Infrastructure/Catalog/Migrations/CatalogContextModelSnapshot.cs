@@ -41,6 +41,23 @@ namespace Fonti.Infrastructure.Catalog.Migrations
 
                     b.ToTable("Sources");
                 });
+
+            modelBuilder.Entity("Fonti.Infrastructure.Http.RobotsFile", b =>
+                {
+                    b.Property<string>("Origin")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("FetchedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Origin");
+
+                    b.ToTable("RobotsFiles");
+                });
 #pragma warning restore 612, 618
         }
     }
