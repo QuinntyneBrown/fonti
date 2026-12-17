@@ -237,14 +237,14 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ```text
 fonti/
-├── .agents/skills/        Agent skills used to build Fonti
-├── .claude/skills/        The same skills for Claude Code
-├── .github/               Issue and pull request templates
-├── docs/
-│   ├── specs/             L1 and L2 requirements
-│   ├── mocks/             HTML mocks of every screen and state
-│   └── definition-of-done.md
-├── AGENTS.md              Instructions for coding agents
+├── docs/                  specs, schemas, mocks, design system, detailed designs
+├── profiles/              shipped profiles, such as gta-pregnancy-early-years.json
+├── src/
+│   ├── backend/           .NET 10: Fonti.Cli, Fonti.Api, Fonti.Worker, Fonti.Application,
+│   │                      Fonti.Domain, Fonti.Infrastructure, Fonti.Agent, Fonti.Adapters
+│   └── frontend/          Angular workspace: the fonti app and one library per area
+├── tests/                 Fonti.*.Tests, one per backend project
+├── AGENTS.md              instructions for coding agents (CLAUDE.md and GEMINI.md import it)
 └── README.md
 ```
 

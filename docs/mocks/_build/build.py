@@ -1,0 +1,1191 @@
+#!/usr/bin/env python3
+"""Writes Fonti's HTML mocks into docs/mocks from one cast and one shell, in Oggio Admin's layout."""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# ── Icons (Lucide, ISC) ────────────────────────────────────────────────────
+P = {
+    'dashboard': '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    'sources': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+    'jobs': '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/>',
+    'campaigns': '<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
+    'profiles': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+    'settings': '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+    'more': '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+    'play': '<path d="M6 3.5v17L20 12z"/>',
+    'plus': '<path d="M12 5v14M5 12h14"/>',
+    'x': '<path d="M18 6 6 18M6 6l12 12"/>',
+    'check': '<path d="M20 6 9 17l-5-5"/>',
+    'check-circle': '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+    'alert': '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+    'triangle': '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+    'refresh': '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/>',
+    'retry': '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    'download': '<path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
+    'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    'external': '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+    'stop': '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
+    'shield': '<path d="M12 2 4 5v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V5Z"/><path d="m9 12 2 2 4-4"/>',
+    'clock': '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    'code': '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+    'ban': '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+    'archive': '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
+    'calendar': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    'key': '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+    'rss': '<path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>',
+    'globe': '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+    'braces': '<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>',
+    'terminal': '<path d="m4 17 6-6-6-6M12 19h8"/>',
+    'wifi-off': '<path d="M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2.4-1.7M2 8.8a15 15 0 0 1 4.2-2.8M22 8.8a15 15 0 0 0-11.3-3.8M2 2l20 20"/>',
+    'pause': '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+    'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>',
+    'moon': '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    'monitor': '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    'file': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+    'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+    'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+    'inbox': '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+    'lock': '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    'compass': '<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
+}
+
+
+def I(name, cls='icon', label=None):
+    aria = f' role="img" aria-label="{label}"' if label else ' aria-hidden="true"'
+    return f'<svg class="{cls}"{aria} viewBox="0 0 24 24">{P[name]}</svg>'
+
+
+def Is(name):
+    return I(name, 'icon icon--sm')
+
+
+# ── Links between mocks ────────────────────────────────────────────────────
+def pg(screen, state='default'):
+    return f'../../pages/{screen}/{state}.html'
+
+
+def dl(screen, state='default'):
+    return f'../../dialogs/{screen}/{state}.html'
+
+
+def nt(screen, state):
+    return f'../../notifications/{screen}/{state}.html'
+
+
+# ── Cast: one computer, one profile, one campaign, one day ─────────────────
+TODAY = 'Thu Dec 17, 2026'
+PROFILE = 'Pregnancy and the early years in the GTA'
+PROFILE_ID = 'gta-pregnancy-early-years'
+
+# id, name, address, type, symbol, status (good|bad|quiet), status word, approved how, schedule, next, last, last small, events, health, health level, reason
+SOURCES = [
+    ('src_0001', 'Mississauga Library · events', 'mississaugalibrary.example/events.rss', 'RSS feed', 'rss', 'good', 'Healthy', 'Approved by rule', 'Daily', 'Next in 21 h', '2 h ago', '+12 · 3 changed', '46', '100%', None, None),
+    ('src_0006', 'City of Mississauga · drop-in programs', 'mississauga.example/api/drop-ins', 'JSON API', 'braces', 'good', 'Running', 'Approved by rule', 'Daily', 'Running now', 'Yesterday', '+31 · 8 changed', '211', '100%', None, None),
+    ('src_0004', 'Peel Public Health · prenatal classes', 'peelhealth.example/prenatal-classes', 'Web page', 'globe', 'bad', 'Needs attention', 'Approved by rule', 'Daily', 'Skipped', '1 h ago', 'Returned no items', '0', '62%', 'bad', 'Returned no items · 3 runs in a row'),
+    ('src_0002', 'Toronto Public Library · programs', 'tpl.example/api/programs', 'JSON API', 'braces', 'good', 'Healthy', 'Approved by you', 'Daily', 'Next in 19 h', '4 h ago', '+9 · 14 changed', '128', '100%', None, None),
+    ('src_0003', 'EarlyON Peel · calendar', 'earlyonpeel.example/calendar', 'Web page', 'globe', 'good', 'Running', 'Approved by rule', 'Daily', 'Running now', 'Yesterday', '+5 · 2 changed', '63', '97%', None, None),
+    ('src_0005', 'Trillium Health · prenatal classes', 'trilliumhealth.example/classes', 'Web page', 'globe', 'quiet', 'Awaiting review', 'Not approved', 'Not yet', '', 'never', '', '—', '—', None, None),
+    ('src_0007', "Little Steps kids' consignment sale", 'littlesteps.example/sales', 'Web page', 'globe', 'good', 'Healthy', 'Approved by rule', 'Daily', 'Next in 22 h', '1 h ago', '+1 · 0 changed', '4', '100%', None, None),
+    ('src_0009', 'Credit Valley stroller walks', 'cvstrollerwalks.example/schedule', 'Web page', 'globe', 'bad', 'Needs attention', 'Approved by rule', 'Daily', 'Skipped', '40 min ago', 'Asked for a bot check', '9', '71%', 'bad', 'The source asked for a sign-in or a bot check'),
+    ('src_0010', 'Brampton Library · events', 'bramptonlibrary.example/events.atom', 'Atom feed', 'rss', 'good', 'Healthy', 'Approved by rule', 'Daily', 'Next in 20 h', '3 h ago', 'Nothing new', '37', '100%', None, None),
+    ('src_0014', 'Toronto Public Health · breastfeeding drop-ins', 'toronto.example/health/breastfeeding', 'Web page', 'globe', 'good', 'Healthy', 'Approved by rule', 'Daily', 'Next in 23 h', '25 min ago', '+6 · 1 changed', '18', '94%', 'fair', None),
+    ('src_0011', 'Halton Region · breastfeeding clinics', 'halton.example/breastfeeding-clinics', 'Web page', 'globe', 'quiet', 'Awaiting review', 'Not approved', 'Not yet', '', 'never', '', '—', '—', None, None),
+    ('src_0013', 'OntarioKids events API', 'ontariokids.example/api/v2/events', 'JSON API', 'braces', 'quiet', 'Awaiting review', 'Not approved', 'Not yet', '', 'never', 'Needs an API key to sample', '—', '—', None, None),
+    ('src_0008', 'GTA Baby & Kids Show', 'gtababyshow.example/dates', 'Web page', 'globe', 'quiet', 'Rejected', 'Rejected by you', 'Never', '', 'never', '', '—', '—', None, "Terms forbid automated access"),
+    ('src_0012', 'York Region · childcare open houses', 'york.example/childcare/open-houses', 'Web page', 'globe', 'quiet', 'Retired', 'Retired by you', 'Never', '', 'Nov 30', '', '—', '—', None, None),
+]
+SRC = {s[0]: s for s in SOURCES}
+
+COUNTS = dict(all=148, approved=89, attention=7, review=21, rejected=25, retired=6)
+
+
+# ── Shell: Oggio Admin's rail, phone header and bottom bar ─────────────────
+def wordmark(lg=True):
+    size = ' wordmark--lg' if lg else ''
+    return (f'<span class="wordmark{size}" role="img" aria-label="Fonti"><span aria-hidden="true">fonti</span>'
+            '<svg aria-hidden="true" viewBox="0 0 100 100"><path class="fonti-drop" d="M50 10C66 32 80 47 80 64a30 30 0 0 1-60 0c0-17 14-32 30-54z"/></svg></span>')
+
+
+def logo(lg=True):
+    return f'<span class="adm-logo">{wordmark(lg)}<span class="adm-flag adm-ink">Local</span></span>'
+
+
+def appearance(name):
+    opts = [('light', 'Light', 'sun'), ('dark', 'Dark', 'moon'), ('system', 'Auto', 'monitor')]
+    out = []
+    for v, lab, ic in opts:
+        title = 'Match this device' if v == 'system' else lab
+        checked = ' checked' if v == 'system' else ''
+        out.append(f'<label class="appearance__option" title="{title}"><input type="radio" name="{name}" value="{v}"{checked} aria-label="{lab}">{I(ic)}</label>')
+    return f'<div class="appearance appearance--compact" role="radiogroup" aria-label="Appearance">{"".join(out)}</div>'
+
+
+NAV = [('dashboard', 'Dashboard', 'dashboard'), ('sources', 'Sources', 'sources'), ('jobs', 'Jobs', 'jobs'),
+       ('campaigns', 'Campaigns', 'campaigns'), ('profiles', 'Profiles', 'profiles'), ('settings', 'Settings', 'settings')]
+SECTION_OF = {'dashboard': 'dashboard', 'sources': 'sources', 'jobs': 'jobs', 'run': 'jobs', 'campaigns': 'campaigns',
+              'campaign': 'campaigns', 'profiles': 'profiles', 'profile': 'profiles', 'settings': 'settings',
+              'not-found': None, 'server-error': None}
+
+
+def side_nav(active):
+    links = []
+    for sid, lab, ic in NAV:
+        cur = ' aria-current="page"' if sid == active else ''
+        badge = ''
+        if sid == 'sources':
+            badge = f' <span class="badge badge--count" aria-label="{COUNTS["review"]} awaiting review">{COUNTS["review"]}</span>'
+        links.append(f'<a href="{pg(sid)}"{cur}>{I(ic)}{lab}{badge}</a>')
+    return f'<nav class="side-nav" aria-label="Fonti">{"".join(links)}</nav>'
+
+
+def bottom_nav(active):
+    items = []
+    for sid, lab, ic in NAV[:4]:
+        cur = ' aria-current="page"' if sid == active else ''
+        items.append(f'<li><a href="{pg(sid)}"{cur}>{I(ic)}{lab}</a></li>')
+    more_cur = active in ('profiles', 'settings')
+    menu = ''.join(f'<a href="{pg(sid)}"{" aria-current=\"page\"" if sid == active else ""}>{I(ic)}{lab}</a>' for sid, lab, ic in NAV[4:])
+    items.append(f'<li><details class="adm-navmore"><summary{" aria-current=\"page\"" if more_cur else ""}>{I("more")}More</summary>'
+                 f'<div class="adm-menu">{menu}<div class="adm-option">{appearance("appearance-more")}</div></div></details></li>')
+    return f'<nav class="bottom-nav" aria-label="Fonti"><ul>{"".join(items)}</ul></nav>'
+
+
+def shell(active, main, live=True):
+    status = ('<span class="adm-flag adm-success"><span class="dot--live" aria-hidden="true"></span>Live</span>' if live else
+              '<span class="adm-flag adm-muted">Reconnecting</span>')
+    return f'''<div class="app adm">
+  <aside class="app__side">
+    <div class="app__brand">{logo()}</div>
+    {side_nav(active)}
+    <div class="app__household">{appearance("appearance-rail")}
+      <p class="server-line"><span>Running on this computer</span><code>127.0.0.1:4590</code><span>Fonti 0.1 · {status}</span></p></div>
+  </aside>
+  <div class="app__body">
+    <header class="app__top">{logo(False)}{status}</header>
+    <main id="main" class="app__main">{main}</main>
+  </div>
+  {bottom_nav(active)}
+</div>'''
+
+
+def mock_bar(title, states, current):
+    lis = ''.join(f'<li><a href="{s}.html"{" aria-current=\"page\"" if s == current else ""}>{s}</a></li>' for s in states)
+    return f'''<nav class="mock-bar" aria-label="Mock navigation">
+  <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
+  <span class="mock-bar__screen">{title}</span>
+  <ul class="mock-bar__states">{lis}</ul>
+  <button type="button" data-theme-toggle aria-pressed="false">☾ Dark</button>
+  <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
+</nav>'''
+
+
+def document(kind, screen, state, title, reqs, desc, body, states):
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} · {state} — Fonti mocks</title>
+<meta name="mock:kind" content="{kind}">
+<meta name="mock:screen" content="{screen}">
+<meta name="mock:state" content="{state}">
+<meta name="mock:requirements" content="{' '.join(reqs)}">
+<meta name="description" content="{desc}">
+<link rel="stylesheet" href="../../assets/base/tokens.css">
+<link rel="stylesheet" href="../../assets/base/components.css">
+<link rel="stylesheet" href="../../assets/base/admin.css">
+<link rel="stylesheet" href="../../assets/fonti.css">
+<link rel="stylesheet" href="../../assets/mock.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+{body}
+{mock_bar(title, states, state)}
+<script src="../../assets/mock.js"></script>
+</body>
+</html>
+'''
+
+
+# ── Building blocks ────────────────────────────────────────────────────────
+def heading(title, sub, actions='', back=None):
+    b = f'<a class="adm-back" href="{back[0]}">{Is("chevron-left")}{back[1]}</a>' if back else ''
+    acts = f'<div class="src-actions">{actions}</div>' if actions else ''
+    return f'{b}<div class="page-head adm-heading src-heading"><div><h1>{title}</h1><p class="text-muted">{sub}</p></div>{acts}</div>'
+
+
+def empty(icon, title, text, action='', error=False):
+    cls = 'empty empty--error' if error else 'empty'
+    return f'<div class="{cls}"><span class="empty__icon">{I(icon)}</span><h2 class="empty__title">{title}</h2><p class="text-muted">{text}</p>{action}</div>'
+
+
+def skeleton_rows(n=5):
+    row = '<div class="adm-placeholder"><span class="skeleton skeleton--row"></span><div><div class="skeleton skeleton--text"></div><div class="skeleton skeleton--text"></div></div></div>'
+    return '<p class="sr-only" role="status">Loading…</p><div aria-hidden="true">' + row * n + '</div>'
+
+
+def btn(label, href=None, kind='', icon=None, extra=''):
+    cls = f'btn {kind}'.strip()
+    ic = Is(icon) if icon else ''
+    if href and href.startswith('../../pages'):
+        return f'<a class="{cls}" href="{href}"{extra}>{ic}{label}</a>'
+    data = f' data-mock-href="{href}"' if href else ''
+    return f'<button type="button" class="{cls}"{data}{extra}>{ic}{label}</button>'
+
+
+def src_status(cls, word):
+    return f'<span class="src-status src-status--{cls}">{word}</span>'
+
+
+# ── Sources list ───────────────────────────────────────────────────────────
+def source_row(s, opened=False):
+    sid, name, addr, typ, sym, cls, word, how, sched, nxt, last, lastsm, ev, health, level, reason = s
+    state = {'good': 'default', 'bad': 'attention', 'quiet': 'proposed'}[cls]
+    if word == 'Rejected':
+        state = 'rejected'
+    if word == 'Retired':
+        state = 'retired'
+    if word == 'Running':
+        state = 'default'
+    link = dl('source-drawer', state)
+    reasoned = ' src-row--reasoned' if reason else ''
+    chosen = ' src-row--chosen' if opened else ''
+    lv = f' data-level="{level}"' if level else ''
+    reason_p = f'<p class="src-reason">{reason}</p>' if reason else ''
+    if word in ('Awaiting review',):
+        go = f'<a class="src-go" href="{link}">Review<span class="sr-only"> {name}</span></a>'
+    elif word in ('Rejected', 'Retired'):
+        go = f'<a class="src-go" href="{link}">Open<span class="sr-only"> {name}</span></a>'
+    elif word == 'Running':
+        go = f'<button type="button" class="src-go" disabled>{Is("clock")}Running<span class="sr-only"> {name}</span></button>'
+    elif cls == 'bad':
+        go = f'<button type="button" class="src-go" data-mock-href="{nt("job-toast", "info")}">{Is("retry")}Retry<span class="sr-only"> {name}</span></button>'
+    else:
+        go = f'<button type="button" class="src-go" data-mock-href="{nt("job-toast", "info")}">{Is("play")}Run<span class="sr-only"> {name}</span></button>'
+    return f'''<article class="src-row{reasoned}{chosen}">
+          <span></span>
+          <div class="src-name"><span class="src-symbol">{I(sym)}</span><div><a href="{link}">{name}</a><p>{addr}</p></div></div>
+          {src_status(cls, word)}
+          <div class="src-facts"><p class="src-often">{sched}<small>{nxt}</small></p>
+          <p class="src-last"><span class="src-word">Last run </span>{last}<small>{lastsm}</small></p>
+          <p class="src-live"><b>{ev}</b><span class="src-word"> upcoming events</span></p>
+          <p class="src-health"{lv}><b>{health}</b><span class="src-word"> healthy</span></p>{reason_p}</div>
+          {go}</article>'''
+
+
+SRC_TABS = [('All', 'all', 'default'), ('Approved', 'approved', None), ('Needs attention', 'attention', 'attention'),
+            ('Awaiting review', 'review', 'review'), ('Rejected', 'rejected', None), ('Retired', 'retired', None)]
+
+
+def source_list(rows, tab='All', counts=COUNTS, page_info=None, query=''):
+    tabs = ''.join(f'<button type="button" aria-pressed="{"true" if lab == tab else "false"}"'
+                   + (f' data-mock-href="{pg("sources", st)}"' if st else '') + f'>{lab} <span>{counts[key]:,}</span></button>'
+                   for lab, key, st in SRC_TABS)
+    heads = ('<div class="src-heads"><span></span><span>Source</span><span>Schedule</span><span>Last run</span>'
+             '<span>Status</span><span>Upcoming</span><span>Health</span><span><span class="sr-only">Action</span></span></div>')
+    foot = page_info or ''
+    return f'''<section class="src-list" aria-labelledby="all-sources"><div class="src-line"><h2 id="all-sources">All sources</h2></div>
+          <div class="src-tabs" role="group" aria-label="Status">{tabs}</div>
+          <form class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Search sources by name or address" placeholder="Search by name or address" value="{query}"></form>
+          <div class="src-table">{heads}{rows}</div>{foot}
+        </section>'''
+
+
+def pager(text, prev=False):
+    return (f'<nav class="cluster cluster--between" aria-label="Pages" style="margin-top: var(--space-4);"><p class="text-muted">{text}</p>'
+            f'<div class="cluster"><button type="button" class="btn btn--sm"{" disabled" if not prev else ""}>{Is("chevron-left")}Previous</button>'
+            f'<button type="button" class="btn btn--sm">Next{Is("chevron-right")}</button></div></nav>')
+
+
+def sources_page(state):
+    acts = (btn('Run all due', dl('run-due'), 'btn--ghost', 'play') +
+            btn('Start a campaign', dl('start-campaign'), 'btn--accent', 'plus'))
+    sub = f'{COUNTS["all"]:,} sources for 1 profile · {COUNTS["approved"]} approved · {COUNTS["review"]} awaiting review · {COUNTS["attention"]} need attention'
+    if state == 'loading':
+        return heading('Sources', '&nbsp;', acts) + '<section class="src-list" aria-label="All sources"><div class="src-line"><h2>All sources</h2></div>' + skeleton_rows(6) + '</section>'
+    if state == 'error':
+        return heading('Sources', '&nbsp;', acts) + empty('alert', 'Couldn’t load the sources.', 'Fonti is running, but the catalog didn’t answer. Try again, and if it keeps failing, check the terminal where you ran fonti serve.', btn('Try again', pg('sources'), '', 'retry'), True)
+    if state == 'empty':
+        zero = {k: 0 for k in COUNTS}
+        return (heading('Sources', 'No sources yet', btn('Start a campaign', dl('start-campaign'), 'btn--accent', 'plus')) +
+                empty('sources', 'No sources yet', 'A campaign searches for feeds, APIs and pages for a profile, and adds each one it finds here.',
+                      btn('Start a campaign', dl('start-campaign'), 'btn--primary', 'plus')))
+    if state == 'no-results':
+        return heading('Sources', sub, acts) + source_list(
+            '<div class="src-none"><p><b>No sources match “prenatal yoga Ajax”.</b></p><p>Try fewer words, or search by address.</p>'
+            f'<button type="button" class="btn btn--link" data-mock-href="{pg("sources")}">Clear search</button></div>', query='prenatal yoga Ajax')
+    if state == 'review':
+        rows = ''.join(source_row(SRC[i]) for i in ('src_0005', 'src_0011', 'src_0013'))
+        return heading('Sources', sub, acts) + source_list(rows, 'Awaiting review', page_info=pager('Showing 3 of 21 awaiting review · newest first'))
+    if state == 'attention':
+        rows = ''.join(source_row(SRC[i]) for i in ('src_0004', 'src_0009'))
+        return heading('Sources', sub, acts) + source_list(rows, 'Needs attention', page_info=pager('Showing 2 of 7 · batch runs skip these until you clear them'))
+    if state == 'long':
+        rows = ''.join(source_row(s) for s in SOURCES[:10])
+        return heading('Sources', sub, acts) + source_list(rows, page_info=pager('Showing 51–100 of 148', prev=True))
+    if state == 'edge':
+        long = ('src_0042', 'Mississauga Public Library Board · Courtneypark, Meadowvale, Malton and Port Credit branches · babies, toddlers and parents programme calendar',
+                'mississaugalibrary.example/branches/courtneypark/programs/babies-and-toddlers/calendar?audience=parents&amp;age=0-36m&amp;view=list',
+                'Web page', 'globe', 'good', 'Healthy', 'Approved by rule', 'Every 6 h', 'Next in 5 h 59 min', '1 min ago', '+1,204 · 3,117 changed', '12,480', '99%', None, None)
+        rows = source_row(long) + source_row(SRC['src_0004']) + source_row(SRC['src_0013'])
+        counts = dict(all=12480, approved=9876, attention=412, review=1999, rejected=187, retired=6)
+        return heading('Sources', '12,480 sources for 3 profiles · 9,876 approved · 1,999 awaiting review · 412 need attention', acts) + source_list(rows, counts=counts, page_info=pager('Showing 1–50 of 12,480'))
+    rows = ''.join(source_row(s) for s in SOURCES[:10])
+    attention = f'''<div class="src-overview"><section class="src-attention" aria-labelledby="attention" style="grid-column: 1 / -1;"><h2 id="attention">Needs you</h2><ul>
+      <li><span class="src-failed">{Is("alert")}</span><div><a href="{dl("source-drawer", "attention")}">Peel Public Health · prenatal classes</a><p>Returned no items</p><p class="src-count">3 runs in a row</p></div>
+        <button type="button" class="src-action" data-mock-href="{nt("job-toast", "info")}">{Is("retry")}Retry<span class="sr-only"> Peel Public Health · prenatal classes</span></button></li>
+      <li>{Is("shield")}<div><a href="{pg("sources", "review")}">21 sources awaiting review</a><p>They didn’t pass every automatic approval rule</p></div>
+        <a class="src-action src-action--review" href="{pg("sources", "review")}">Review<span class="sr-only"> sources awaiting review</span></a></li></ul></section></div>'''
+    return heading('Sources', sub, acts) + attention + source_list(rows, page_info=pager('Showing 1–50 of 148'))
+
+
+# ── Jobs list ──────────────────────────────────────────────────────────────
+RUNS = [
+    ('run_4822', 'src_0006', 'City of Mississauga · drop-in programs', 'quiet', 'Running', '10:40 a.m.', 'Started 2 min ago', '1 min 50 s', '—', '—', 'running'),
+    ('run_4823', 'src_0003', 'EarlyON Peel · calendar', 'quiet', 'Running', '10:41 a.m.', 'Started 1 min ago', '52 s', '—', '—', 'running'),
+    ('run_4821', 'src_0001', 'Mississauga Library · events', 'good', 'Succeeded', '10:41 a.m.', 'Today', '38 s', '12', '31', 'default'),
+    ('run_4818', 'src_0004', 'Peel Public Health · prenatal classes', 'bad', 'Failed', '9:58 a.m.', 'Today', '12 s', '0', '—', 'failed'),
+    ('run_4817', 'src_0002', 'Toronto Public Library · programs', 'good', 'Succeeded', '6:12 a.m.', 'Today', '1 min 4 s', '23', '105', 'default'),
+    ('run_4816', 'src_0010', 'Brampton Library · events', 'good', 'Nothing new', '7:30 a.m.', 'Today', '2 s', '0', '0', 'nothing-new'),
+    ('run_4815', 'src_0014', 'Toronto Public Health · breastfeeding drop-ins', 'good', 'Succeeded', '10:17 a.m.', 'Today', '9 s', '7', '2', 'default'),
+    ('run_4814', 'src_0009', 'Credit Valley stroller walks', 'bad', 'Failed', '10:02 a.m.', 'Today', '4 s', '0', '—', 'failed'),
+    ('run_4813', 'src_0007', "Little Steps kids' consignment sale", 'good', 'Succeeded', '9:44 a.m.', 'Today', '6 s', '1', '0', 'default'),
+    ('run_4809', 'src_0012', 'York Region · childcare open houses', 'quiet', 'Cancelled', '8:15 a.m.', 'Today', '41 s', '0', '—', 'cancelled'),
+]
+
+
+def run_row(r):
+    rid, sid, name, cls, word, at, day, dur, ev, left, st = r
+    reason = ''
+    if word == 'Failed':
+        reason = '<p class="src-reason">' + ('Returned no items' if sid == 'src_0004' else 'Asked for a bot check') + '</p>'
+    sym = SRC[sid][4] if sid in SRC else 'globe'
+    if word == 'Running':
+        go = f'<button type="button" class="src-go" data-mock-href="{dl("cancel-job")}">{Is("stop")}Cancel<span class="sr-only"> {name}</span></button>'
+    elif word == 'Failed':
+        go = f'<button type="button" class="src-go" data-mock-href="{nt("job-toast", "info")}">{Is("retry")}Retry<span class="sr-only"> {name}</span></button>'
+    else:
+        go = f'<a class="src-go" href="{pg("run", st)}">Open<span class="sr-only"> {name}</span></a>'
+    status = src_status(cls, word) if word != 'Running' else '<span class="src-status src-status--quiet"><span class="sr-only">Status: </span>Running</span>'
+    return f'''<article class="src-row{" src-row--reasoned" if reason else ""}">
+          <span></span>
+          <div class="src-name"><span class="src-symbol">{I(sym)}</span><div><a href="{pg("run", st)}">{name}</a><p>{rid} · {sid}</p></div></div>
+          {status}
+          <div class="src-facts"><p class="src-often">{at}<small>{day}</small></p>
+          <p class="src-last"><span class="src-word">Took </span>{dur}<small></small></p>
+          <p class="src-live"><b>{ev}</b><span class="src-word"> events written</span></p>
+          <p class="src-health"><b>{left}</b><span class="src-word"> left out</span></p>{reason}</div>
+          {go}</article>'''
+
+
+JOB_TABS = [('All', 1640), ('Running', 2), ('Queued', 5), ('Succeeded', 1588), ('Failed', 37), ('Cancelled', 8)]
+
+
+def jobs_list(rows, tab='All', counts=None, foot='', query=''):
+    counts = counts or dict(JOB_TABS)
+    tabs = ''.join(f'<button type="button" aria-pressed="{"true" if lab == tab else "false"}">{lab} <span>{counts[lab]:,}</span></button>' for lab, _ in JOB_TABS)
+    heads = ('<div class="src-heads"><span></span><span>Source</span><span>Started</span><span>Took</span>'
+             '<span>Result</span><span>Written</span><span>Left out</span><span><span class="sr-only">Action</span></span></div>')
+    return f'''<section class="src-list" aria-labelledby="all-runs"><div class="src-line"><h2 id="all-runs">Runs, newest first</h2></div>
+          <div class="src-tabs" role="group" aria-label="Result">{tabs}</div>
+          <div class="cluster"><form class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Search runs by source" placeholder="Search by source" value="{query}"></form>
+          <label class="field"><span class="sr-only">Topic</span><select class="select select--pill" aria-label="Topic"><option>All profiles</option><option>{PROFILE}</option></select></label></div>
+          <div class="src-table">{heads}{rows}</div>{foot}
+        </section>'''
+
+
+def jobs_page(state):
+    acts = btn('Run all due', dl('run-due'), 'btn--primary', 'play')
+    sub = '2 running · 5 queued · 1,284 events written today'
+    if state == 'loading':
+        return heading('Jobs', '&nbsp;', acts) + '<section class="src-list" aria-label="Runs"><div class="src-line"><h2>Runs, newest first</h2></div>' + skeleton_rows(6) + '</section>'
+    if state == 'error':
+        return heading('Jobs', '&nbsp;', acts) + empty('alert', 'Couldn’t load the jobs.', 'The run history didn’t answer. Running jobs carry on; this only affects the list.', btn('Try again', pg('jobs'), '', 'retry'), True)
+    if state == 'empty':
+        return heading('Jobs', 'Nothing has run yet', btn('Go to sources', pg('sources'), 'btn--primary')) + empty(
+            'jobs', 'No jobs yet', 'A job runs once a source is approved and its adapter passes its test. Approve a source, or start a campaign to find some.',
+            btn('Go to sources', pg('sources'), 'btn--primary'))
+    if state == 'no-results':
+        return heading('Jobs', sub, acts) + jobs_list(
+            '<div class="src-none"><p><b>No failed runs for “Ajax”.</b></p><p>Clear the search to see every failed run.</p>'
+            f'<button type="button" class="btn btn--link" data-mock-href="{pg("jobs")}">Clear search</button></div>', 'Failed', query='Ajax')
+    if state == 'running':
+        queued = ''.join(f'''<article class="src-row"><span></span><div class="src-name"><span class="src-symbol">{I("clock")}</span><div><a href="{dl("source-drawer")}">{n}</a><p>Queued · waits for {w}</p></div></div>
+          <span class="src-status src-status--quiet">Queued</span><div class="src-facts"><p class="src-often">—<small></small></p><p class="src-last">—<small></small></p><p class="src-live"><b>—</b></p><p class="src-health"><b>—</b></p></div>
+          <button type="button" class="src-go" disabled>{Is("clock")}Queued<span class="sr-only"> {n}</span></button></article>'''
+                         for n, w in [('Toronto Public Library · programs', 'tpl.example'), ('Brampton Library · events', 'a free slot'), ('Mississauga Library · events', 'mississaugalibrary.example')])
+        rows = run_row(RUNS[0]) + run_row(RUNS[1]) + queued
+        return heading('Jobs', '2 running · 5 queued', btn('Run all due', None, 'btn--primary', 'play', ' disabled aria-disabled="true"')) + jobs_list(rows, 'Running', foot='<p class="text-muted" style="margin-top: var(--space-3);">One job per site at a time. Up to 4 run at once.</p>')
+    if state == 'long':
+        rows = ''.join(run_row(r) for r in RUNS[2:]) + ''.join(run_row(r) for r in RUNS[2:5])
+        return heading('Jobs', sub, acts) + jobs_list(rows, foot=pager('Showing 51–100 of 1,640', prev=True))
+    return heading('Jobs', sub, acts) + jobs_list(''.join(run_row(r) for r in RUNS), foot=pager('Showing 1–50 of 1,640'))
+
+
+# ── One run ────────────────────────────────────────────────────────────────
+EVENTS = [
+    ('Baby and me storytime', 'Thu Dec 18 · 10:30–11:00 a.m.', 'Courtneypark Library', 'Mississauga', 'Drop-ins and play', '0'),
+    ('Mother Goose rhymes for babies', 'Fri Dec 19 · 10:00–10:45 a.m.', 'Central Library', 'Mississauga', 'Drop-ins and play', '0'),
+    ('Prenatal and new parent drop-in', 'Mon Dec 22 · 1:00–3:00 p.m.', 'Malton Library', 'Mississauga', 'Postpartum and parent support', '0'),
+    ('Toddler time', 'Sat Dec 20 · 10:30 a.m.', 'Meadowvale Library', 'Mississauga', 'Drop-ins and play', None),
+    ('Baby sign language workshop', 'Tue Jan 6 · 6:30–8:00 p.m.', 'Port Credit Library', 'Mississauga', 'Prenatal classes and workshops', None),
+]
+
+
+def event_table(rows):
+    body = ''
+    for t, when, venue, area, cat, price in rows:
+        end_missing = '10:30 a.m.' in when and '–' not in when
+        price_cell = f'{price}' if price is not None else '<span class="missing">Not stated</span>'
+        when_cell = when + ('<small>No end time stated</small>' if end_missing else '')
+        body += (f'<tr><td data-label="Title"><b>{t}</b></td><td data-label="When">{when_cell}</td>'
+                 f'<td data-label="Venue">{venue}<small>{area}</small></td><td data-label="Category">{cat}</td><td data-label="Price">{price_cell}</td></tr>')
+    return ('<div class="box" style="padding: 0; overflow-x: auto;"><table class="ev-table"><caption class="sr-only">First events in the file</caption>'
+            '<thead><tr><th scope="col">title</th><th scope="col">start · end</th><th scope="col">venue · area</th><th scope="col">category</th><th scope="col">price</th></tr></thead>'
+            f'<tbody>{body}</tbody></table></div>')
+
+
+LOG_OK = [
+    ('10:41:12', None, 'Run run_4821 started for src_0001 with adapter rss-feed 1.2.0'),
+    ('10:41:12', None, 'GET mississaugalibrary.example/robots.txt 200 (cached 3 h ago)'),
+    ('10:41:13', None, 'GET mississaugalibrary.example/events.rss 200 412 KB 0.8 s'),
+    ('10:41:14', None, 'Parsed 43 items · cursor 2026-12-16T22:05:00Z'),
+    ('10:41:49', 'warn', '4 items have no start date and were left out (Undated)'),
+    ('10:41:50', None, 'Wrote 12 events to output/gta-pregnancy-early-years/src_0001/20261217T154112Z.json'),
+    ('10:41:50', None, 'Run run_4821 succeeded in 38 s'),
+]
+
+
+def log(lines):
+    out = ''.join(f'<li{" data-level=\"" + lv + "\"" if lv else ""}><time>{t}</time>{msg}</li>' for t, lv, msg in lines)
+    return f'<ol class="run-log" aria-label="Log lines">{out}</ol>'
+
+
+def run_page(state):
+    back = (pg('jobs'), 'Jobs')
+    src = SRC['src_0001']
+    facts = lambda extra: f'''<dl class="facts">
+      <div><dt>Source</dt><dd><a href="{dl("source-drawer")}">{src[1]}</a></dd></div>
+      <div><dt>Adapter</dt><dd>rss-feed 1.2.0 · built-in</dd></div>
+      <div><dt>Profile</dt><dd><a href="{pg("profile")}">{PROFILE}</a></dd></div>
+      {extra}</dl>'''
+    if state == 'loading':
+        return heading('Run run_4821', '&nbsp;', back=back) + '<div class="box">' + skeleton_rows(3) + '</div>'
+    if state == 'error':
+        return heading('Run run_4821', '&nbsp;', back=back) + empty('alert', 'Couldn’t load this run.', 'Its record is still in the catalog. Try again in a moment.', btn('Try again', pg('run'), '', 'retry'), True)
+    if state == 'running':
+        sub = 'City of Mississauga · drop-in programs · started 10:40 a.m., 1 min 50 s ago'
+        acts = btn('Cancel', dl('cancel-job'), 'btn--danger-quiet', 'stop')
+        body = f'''<div class="box"><div class="camp-progress"><p><span>Reading page 7 of about 12</span><b>214 items so far</b></p>
+          <div class="progress progress--indeterminate" role="progressbar" aria-label="Run progress"><div class="progress__bar"></div></div>
+          <p class="text-muted" aria-live="polite">Waiting 1 s before the next request to mississauga.example</p></div></div>
+          <section class="sec"><h2>Log</h2>{log([("10:40:01", None, "Run run_4822 started for src_0006 with adapter json-api 1.0.3"), ("10:40:02", None, "GET mississauga.example/api/drop-ins?page=1 200 88 KB"), ("10:41:47", None, "GET mississauga.example/api/drop-ins?page=7 200 91 KB"), ("10:41:51", None, "Waiting 1 s · per-host limit")])}</section>'''
+        return heading('Run run_4822', sub, acts, back) + '<p class="adm-flag" style="margin-top: var(--space-4);">' + Is('clock') + 'Running</p>' + body
+    if state == 'failed':
+        sub = 'Peel Public Health · prenatal classes · 9:58 a.m. · 12 s'
+        acts = btn('Open source', dl('source-drawer', 'attention'), 'btn--ghost') + btn('Retry', nt('job-toast', 'info'), 'btn--primary', 'retry')
+        return heading('Run run_4818', sub, acts, back) + f'''<div class="adm-alert" role="alert">{I("alert")}<div><b>Returned no items.</b> The page loaded, but the adapter found no classes on it. This is the third run in a row, so the source now needs attention and batch runs skip it. The page may have changed its layout: record a new fixture and test the adapter.</div></div>
+          <section class="sec"><h2>Log</h2>{log([("9:58:20", None, "Run run_4818 started for src_0004 with adapter generated/src_0004 1.0.0"), ("9:58:21", None, "GET peelhealth.example/prenatal-classes 200 61 KB"), ("9:58:31", "warn", "Selector .class-listing matched 0 elements"), ("9:58:32", "error", "Returned no items · last 3 successful runs returned items"), ("9:58:32", "error", "Source src_0004 marked Needs attention")])}</section>'''
+    if state == 'cancelled':
+        sub = 'York Region · childcare open houses · 8:15 a.m. · stopped after 41 s'
+        return heading('Run run_4809', sub, btn('Run again', nt('job-toast', 'info'), 'btn--primary', 'play'), back) + f'''<div class="box box--quiet"><p><b>Cancelled by you.</b> The job stopped after its current request. No file was written and the source’s cursor is unchanged, so the next run starts where the last good one ended.</p></div>
+          <section class="sec"><h2>Log</h2>{log([("8:15:02", None, "Run run_4809 started"), ("8:15:40", None, "GET york.example/childcare/open-houses?page=3 200"), ("8:15:43", "warn", "Cancel requested · finishing the current request"), ("8:15:43", None, "Temporary file deleted · nothing written")])}</section>'''
+    if state == 'nothing-new':
+        sub = 'Brampton Library · events · 7:30 a.m. · 2 s'
+        return heading('Run run_4816', sub, '', back) + f'''<div class="box box--quiet"><p><b>Nothing new.</b> The feed answered “not modified”, so no file was written. The run still counts as successful.</p></div>
+          <section class="sec"><h2>Log</h2>{log([("7:30:00", None, "Run run_4816 started"), ("7:30:01", None, "GET bramptonlibrary.example/events.atom 304 Not Modified (If-None-Match)"), ("7:30:01", None, "Run run_4816 succeeded · 0 events")])}</section>'''
+    extra_log = []
+    if state == 'long':
+        extra_log = [(f'10:41:{15 + i:02d}', None, f'Item {i + 1} of 43 · “{EVENTS[i % 5][0]}” · kept') for i in range(30)]
+    lines = LOG_OK[:4] + extra_log + LOG_OK[4:]
+    sub = f'{src[1]} · {TODAY}, 10:41 a.m. · 38 s'
+    acts = btn('Download JSON', None, 'btn--ghost', 'download', ' download') + btn('Run again', nt('job-toast', 'info'), 'btn--primary', 'play')
+    return heading('Run run_4821', sub, acts, back) + f'''<p class="src-status src-status--good" style="display: inline-flex; margin-top: var(--space-4);">Succeeded</p>
+      <div class="stat-row"><div class="stat"><span class="stat__label">Events written</span><span class="stat__value">12</span><small>9 new · 3 changed</small></div>
+        <div class="stat"><span class="stat__label">Items read</span><span class="stat__value">43</span><small>1 request</small></div>
+        <div class="stat"><span class="stat__label">Left out</span><span class="stat__value">31</span><small>See why below</small></div>
+        <div class="stat"><span class="stat__label">Fields not stated</span><span class="stat__value">5</span><small>Oggio imports these as drafts</small></div></div>
+      <div class="page-grid-2"><section class="sec"><div class="sec-line"><h2>First 5 of 12 events</h2></div><p class="text-muted">In Oggio’s event format, ready for Import events.</p>{event_table(EVENTS)}
+        <p class="mono text-muted" style="margin-top: var(--space-2);">~/.fonti/output/gta-pregnancy-early-years/src_0001/20261217T154112Z.json</p></section>
+      <section class="sec"><h2>Why items were left out</h2><ul class="left-out"><li><span>Ended already</span><b>8</b></li><li><span>Undated</span><b>4</b></li><li><span>Out of scope (ages 4 and up)</span><b>19</b></li><li><span>Outside the area</span><b>0</b></li><li><span>Duplicate in this file</span><b>0</b></li></ul>
+        <h2 style="margin-top: var(--space-8);">Details</h2>{facts('<div><dt>Run ID</dt><dd>run_4821</dd></div><div><dt>Requests</dt><dd>2 · robots.txt from cache</dd></div><div><dt>Cursor saved</dt><dd>Dec 16, 5:05 p.m. EST</dd></div>')}</section></div>
+      <section class="sec"><h2>Log</h2>{log(lines)}</section>'''
+
+
+# ── Dashboard ──────────────────────────────────────────────────────────────
+def camp_card(state='running', h='h2', link=True):
+    title = f'<a href="{pg("campaign")}">{PROFILE}</a>' if link else PROFILE
+    pct = {'running': '34.8', 'waiting': '41.2', 'stopped': '22.0', 'complete': '100'}[state]
+    steps = {'running': '412 of 1,184', 'waiting': '488 of 1,184', 'stopped': '261 of 1,184', 'complete': '1,184 of 1,184'}[state]
+    word = {'running': ('good', 'Running'), 'waiting': ('quiet', 'Waiting for tomorrow’s budget'), 'stopped': ('quiet', 'Stopped'), 'complete': ('good', 'Plan complete')}[state]
+    when = {'running': 'Started Mon Dec 15, 9:00 a.m. · ends Thu Dec 18, 9:00 a.m. · 22 h left',
+            'waiting': 'Started Mon Dec 15, 9:00 a.m. · resumes at midnight · 22 h left',
+            'stopped': 'Dec 10–11 · stopped by you after 31 h',
+            'complete': 'Dec 1–4 · finished in 66 h of 72'}[state]
+    return f'''<article class="camp"><div class="cluster cluster--between"><{h}>{title}</{h}>{src_status(*word)}</div><p>{when}</p>
+      <div class="camp-progress"><p><span>Plan steps</span><b>{steps}</b></p><div class="progress" role="progressbar" aria-label="Plan steps done" aria-valuenow="{pct}" aria-valuemin="0" aria-valuemax="100"><div class="progress__bar" style="--value: {pct}%; width: {pct}%;"></div></div></div>
+      <p>Now: <b>Prenatal classes and workshops · Brampton</b> · 233 candidates · 96 approved by rule · 21 awaiting review · 9,412 events written</p></article>'''
+
+
+def dashboard_page(state):
+    sub = f'{TODAY} · 1 campaign running · 2 jobs running · 5 queued'
+    acts = btn('Run all due', dl('run-due'), 'btn--ghost', 'play') + btn('Start a campaign', dl('start-campaign'), 'btn--accent', 'plus')
+    if state == 'loading':
+        return heading('Dashboard', '&nbsp;', acts) + '<div class="stat-row" aria-hidden="true">' + '<div class="stat"><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--title"></span></div>' * 4 + '</div>' + '<div class="box">' + skeleton_rows(3) + '</div>'
+    if state == 'error':
+        return heading('Dashboard', '&nbsp;', acts) + empty('alert', 'Couldn’t load the dashboard.', 'Fonti is running, but the catalog didn’t answer. Jobs and campaigns carry on in the background.', btn('Try again', pg('dashboard'), '', 'retry'), True)
+    if state == 'empty':
+        return heading('Dashboard', f'{TODAY} · nothing running', '') + empty(
+            'compass', 'No sources yet.', f'Start a campaign for “{PROFILE}”. It searches the GTA for feeds, APIs and pages, approves the ones that pass every rule and starts collecting events.',
+            btn('Start a campaign', dl('start-campaign'), 'btn--accent', 'plus') + btn('Check settings first', pg('settings'), 'btn--ghost'))
+    stats = f'''<div class="stat-row">
+      <div class="stat"><span class="stat__label">Sources</span><span class="stat__value">148</span><small>89 approved · 21 to review</small></div>
+      <div class="stat" data-level="bad"><span class="stat__label">Need attention</span><span class="stat__value">7</span><small><a href="{pg("sources", "attention")}">See them</a></small></div>
+      <div class="stat"><span class="stat__label">Jobs</span><span class="stat__value">2</span><small>running · 5 queued</small></div>
+      <div class="stat"><span class="stat__label">Events written today</span><span class="stat__value">1,284</span><small>9,412 this campaign</small></div></div>'''
+    camp = f'<section class="sec" aria-labelledby="camp-h"><div class="sec-line"><h2 id="camp-h">Campaign</h2><a href="{pg("campaigns")}">All campaigns</a></div><div class="camp-list">{camp_card(h="h3")}</div></section>'
+    if state == 'partial':
+        camp = f'<section class="sec" aria-labelledby="camp-h"><div class="sec-line"><h2 id="camp-h">Campaign</h2></div><div class="adm-alert" role="alert">{I("alert")}<div><b>Couldn’t load the campaign’s progress.</b> The campaign itself is still running. <button type="button" class="btn btn--link" data-mock-href="{pg("dashboard")}">Try again</button></div></div></section>'
+    runs = ''.join(run_row(r) for r in RUNS[:7])
+    needs = f'''<section class="src-attention" aria-labelledby="needs-h"><h2 id="needs-h">Needs you</h2><ul>
+      <li><span class="src-failed">{Is("alert")}</span><div><a href="{pg("sources", "attention")}">7 sources need attention</a><p>Batch runs skip them until you clear them</p></div><a class="src-action" href="{pg("sources", "attention")}">Open<span class="sr-only"> sources that need attention</span></a></li>
+      <li>{Is("shield")}<div><a href="{pg("sources", "review")}">21 sources awaiting review</a><p>Found by the campaign; not approved by rule</p></div><a class="src-action src-action--review" href="{pg("sources", "review")}">Review<span class="sr-only"> sources awaiting review</span></a></li></ul></section>'''
+    return (heading('Dashboard', sub, acts) + stats +
+            f'<div class="page-grid-2"><div>{camp}<section class="sec" aria-labelledby="runs-h"><div class="sec-line"><h2 id="runs-h">Last runs</h2><a href="{pg("jobs")}">All jobs</a></div><div class="src-table" style="margin-top: var(--space-3);">{runs}</div></section></div>'
+            f'<div class="sec">{needs}</div></div>')
+
+
+# ── Campaigns ──────────────────────────────────────────────────────────────
+def campaigns_page(state):
+    acts = btn('Start a campaign', dl('start-campaign'), 'btn--accent', 'plus')
+    if state == 'loading':
+        return heading('Campaigns', '&nbsp;', acts) + '<div class="camp-list">' + '<div class="camp" aria-hidden="true"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text"></span></div>' * 3 + '</div><p class="sr-only" role="status">Loading…</p>'
+    if state == 'error':
+        return heading('Campaigns', '&nbsp;', acts) + empty('alert', 'Couldn’t load the campaigns.', 'A running campaign carries on. Try again in a moment.', btn('Try again', pg('campaigns'), '', 'retry'), True)
+    if state == 'empty':
+        return heading('Campaigns', 'None yet', acts) + empty('compass', 'No campaigns yet', 'A campaign works through a profile’s categories and municipalities for up to 30 days, finding sources and collecting their events.', btn('Start a campaign', dl('start-campaign'), 'btn--primary', 'plus'))
+    past = (camp_card('stopped', 'h3', False).replace(PROFILE, PROFILE + ' · campaign 2') +
+            camp_card('complete', 'h3', False).replace(PROFILE, PROFILE + ' · campaign 1'))
+    return (heading('Campaigns', '1 running · 3 in all', acts) +
+            f'<section class="sec" aria-labelledby="now-h"><h2 id="now-h">Running</h2><div class="camp-list">{camp_card(h="h3")}</div></section>'
+            f'<section class="sec" aria-labelledby="past-h"><h2 id="past-h">Earlier</h2><div class="camp-list camp-list--two">{past}</div></section>')
+
+
+MUNIS = ['Mississauga', 'Toronto', 'Brampton', 'Caledon', 'Markham', 'Vaughan']
+CATS = ['Prenatal classes and workshops', 'Health care', 'Postpartum and parent support', 'Drop-ins and play',
+        'Stroller and fitness', 'Baby shows and fairs', 'Clothing, gear and stroller sales', 'Childcare']
+COV = [
+    [(4, 61, 'ok'), (9, 140, 'ok'), (1, 3, 'now'), (None,) * 3, (None,) * 3, (None,) * 3],
+    [(3, 22, 'ok'), (6, 58, 'ok'), (2, 11, 'ok'), (None,) * 3, (None,) * 3, (None,) * 3],
+    [(5, 38, 'ok'), (7, 72, 'ok'), (1, 4, 'low'), (None,) * 3, (None,) * 3, (None,) * 3],
+    [(14, 1906, 'ok'), (19, 3204, 'ok'), (6, 611, 'ok'), (0, 0, 'low'), (None,) * 3, (None,) * 3],
+    [(3, 47, 'ok'), (4, 66, 'ok'), (0, 0, 'low'), (None,) * 3, (None,) * 3, (None,) * 3],
+    [(0, 0, 'low'), (1, 2, 'low'), (None,) * 3, (None,) * 3, (None,) * 3, (None,) * 3],
+    [(2, 5, 'ok'), (5, 19, 'ok'), (1, 2, 'low'), (None,) * 3, (None,) * 3, (None,) * 3],
+    [(3, 14, 'ok'), (4, 31, 'ok'), (None,) * 3, (None,) * 3, (None,) * 3, (None,) * 3],
+]
+
+
+def coverage(started=True):
+    head = ''.join(f'<th scope="col">{m}</th>' for m in MUNIS) + '<th scope="col">19 more</th>'
+    rows = ''
+    for cat, cells in zip(CATS, COV):
+        tds = ''
+        for c in cells:
+            if not started or c[0] is None:
+                tds += '<td data-cov="none">—<span>Not yet</span></td>'
+            else:
+                label = 'Searching now' if c[2] == 'now' else ('sources' if c[0] != 1 else 'source')
+                tds += f'<td data-cov="{c[2]}">{c[0]}<span>{label if c[2] == "now" else f"{c[1]:,} events"}</span></td>'
+        rows += f'<tr><th scope="row">{cat}</th>{tds}<td data-cov="none">—<span>Not yet</span></td></tr>'
+    legend = ('<p class="legend-row"><span><i style="background: var(--color-success-bg);"></i>Sources found</span>'
+              '<span><i style="background: var(--color-danger-bg);"></i>Searched, little or nothing found</span>'
+              '<span><i style="box-shadow: inset 0 0 0 2px var(--color-brand-accent);"></i>Searching now</span><span>— Not searched yet</span></p>')
+    return f'<div class="coverage" tabindex="0" role="group" aria-label="Coverage by category and municipality"><table><caption class="sr-only">Sources and events found for each category in each municipality</caption><thead><tr><th scope="col">Category</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>{legend}'
+
+
+def campaign_page(state):
+    back = (pg('campaigns'), 'Campaigns')
+    title = PROFILE
+    if state == 'loading':
+        return heading(title, '&nbsp;', back=back) + '<div class="stat-row" aria-hidden="true">' + '<div class="stat"><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--title"></span></div>' * 4 + '</div><div class="box">' + skeleton_rows(4) + '</div>'
+    if state == 'error':
+        return heading(title, '&nbsp;', back=back) + empty('alert', 'Couldn’t load this campaign.', 'It is still running in the background. Try again in a moment.', btn('Try again', pg('campaign'), '', 'retry'), True)
+    stop = btn('Stop', dl('stop-campaign'), 'btn--ghost', 'stop')
+    pause_word = {'default': ('good', 'Running'), 'waiting': ('quiet', 'Waiting for tomorrow’s budget'), 'stopped': ('quiet', 'Stopped'),
+                  'complete': ('good', 'Plan complete'), 'starting': ('good', 'Running')}[state]
+    subs = {'default': 'Campaign 3 · started Mon Dec 15, 9:00 a.m. · ends Thu Dec 18, 9:00 a.m. · 22 h left',
+            'waiting': 'Campaign 3 · started Mon Dec 15, 9:00 a.m. · ends Thu Dec 18, 9:00 a.m. · 22 h left',
+            'stopped': 'Campaign 3 · started Mon Dec 15, 9:00 a.m. · stopped by you Wed Dec 16, 4:12 p.m.',
+            'complete': 'Campaign 3 · Dec 15–17 · plan finished after 49 h of 72',
+            'starting': 'Campaign 3 · started 2 min ago · ends Sun Dec 20, 10:40 a.m.'}
+    acts = {'default': stop, 'waiting': stop, 'stopped': btn('Resume', nt('campaign-toast', 'info'), 'btn--primary', 'play'),
+            'complete': btn('Start another', dl('start-campaign'), 'btn--accent', 'plus'), 'starting': stop}[state]
+    nums = {'default': ('412 of 1,184', '34.8', '233', '96 · 21', '89', '9,412'),
+            'waiting': ('488 of 1,184', '41.2', '251', '103 · 24', '95', '10,066'),
+            'stopped': ('261 of 1,184', '22.0', '148', '61 · 13', '58', '5,120'),
+            'complete': ('1,184 of 1,184', '100', '402', '171 · 38', '160', '18,733'),
+            'starting': ('3 of 1,184', '0.3', '2', '0 · 0', '0', '0')}[state]
+    note = ''
+    if state == 'waiting':
+        note = f'<div class="adm-alert" role="status" style="background: var(--color-bg-subtle); color: var(--color-fg-default);">{I("clock")}<div><b>Waiting for tomorrow’s budget.</b> Today’s 20,000 requests are used. The campaign resumes at midnight. Sources keep their own schedules.</div></div>'
+    if state == 'stopped':
+        note = f'<div class="adm-alert" role="status" style="background: var(--color-bg-subtle); color: var(--color-fg-default);">{I("pause")}<div><b>Stopped at step 261.</b> Its state is saved. Resume carries on from here and repeats nothing.</div></div>'
+    if state == 'complete':
+        note = f'<div class="adm-alert" role="status" style="background: var(--color-success-bg); color: var(--color-success-fg);">{I("check-circle")}<div><b>Plan complete.</b> Every category was searched in all 25 municipalities. Approved sources keep running once a day.</div></div>'
+    now = {'default': 'Prenatal classes and workshops in Brampton · query 2 of 4: “prenatal classes Brampton”',
+           'waiting': 'Paused before Health care in Caledon', 'stopped': 'Stopped before Drop-ins and play in Brampton',
+           'complete': 'Nothing — every step is done', 'starting': 'Prenatal classes and workshops in Mississauga · query 1 of 4'}[state]
+    budget = {'default': ('13,208 of 20,000', '66'), 'waiting': ('20,000 of 20,000', '100'), 'stopped': ('0 of 20,000', '0'),
+              'complete': ('2,114 of 20,000', '11'), 'starting': ('41 of 20,000', '0.2')}[state]
+    return heading(title, subs[state], acts, back) + f'''<p style="margin-top: var(--space-4);">{src_status(*pause_word)}</p>{note}
+      <div class="stat-row"><div class="stat"><span class="stat__label">Plan steps</span><span class="stat__value">{nums[0].split(" of ")[0]}</span><small>of 1,184 · {nums[1]}%</small></div>
+        <div class="stat"><span class="stat__label">Candidates found</span><span class="stat__value">{nums[2]}</span><small>{nums[3].split(" · ")[0]} approved by rule · {nums[3].split(" · ")[1]} to review</small></div>
+        <div class="stat"><span class="stat__label">Working adapters</span><span class="stat__value">{nums[4]}</span><small>tested against a fixture</small></div>
+        <div class="stat"><span class="stat__label">Events written</span><span class="stat__value">{nums[5]}</span><small>in Oggio’s format</small></div></div>
+      <div class="page-grid-2"><section class="sec" aria-labelledby="cov-h"><h2 id="cov-h">Coverage</h2><p>Sources and events found, by category and municipality. Mississauga and Toronto first.</p>{coverage(state != "starting")}</section>
+      <section class="sec" aria-labelledby="now-h"><h2 id="now-h">Now</h2><div class="box"><p>{now}</p>
+        <div class="camp-progress" style="margin-top: var(--space-4);"><p><span>Requests today</span><b>{budget[0]}</b></p><div class="progress" role="progressbar" aria-label="Requests used today" aria-valuenow="{budget[1]}" aria-valuemin="0" aria-valuemax="100"><div class="progress__bar" style="width: {budget[1]}%;"></div></div></div>
+        <div class="camp-progress" style="margin-top: var(--space-3);"><p><span>Language model today</span><b>{"61%" if state == "default" else budget[1] + "%"}</b></p><div class="progress" role="progressbar" aria-label="Language model budget used today" aria-valuenow="61" aria-valuemin="0" aria-valuemax="100"><div class="progress__bar" style="width: 61%;"></div></div></div></div>
+        <div class="box box--quiet"><p><b>{nums[3].split(" · ")[1]} awaiting review.</b> They didn’t pass every automatic approval rule.</p><a href="{pg("sources", "review")}">Review them</a></div></section></div>'''
+
+
+# ── Profiles ───────────────────────────────────────────────────────────────
+def profiles_page(state):
+    if state == 'loading':
+        return heading('Profiles', '&nbsp;') + '<div class="camp-list"><div class="camp" aria-hidden="true"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span></div></div><p class="sr-only" role="status">Loading…</p>'
+    if state == 'error':
+        return heading('Profiles', '&nbsp;') + empty('alert', 'Couldn’t read the profiles.', 'Fonti reads them from the profiles folder. Check that the folder exists and try again.', btn('Try again', pg('profiles'), '', 'retry'), True)
+    if state == 'empty':
+        return heading('Profiles', 'None yet') + empty('profiles', 'No profiles yet', 'A profile is a JSON file in the profiles folder that sets what a topic covers, where, and for whom. Add one, then come back.',
+                                                     '<p class="mono">~/.fonti/profiles/&lt;profile-id&gt;.json</p>')
+    return heading('Profiles', '1 profile · read from ~/.fonti/profiles') + f'''<div class="camp-list">
+      <article class="camp"><div class="cluster cluster--between"><h2><a href="{pg("profile")}">{PROFILE}</a></h2>{src_status("good", "Campaign running")}</div>
+        <p>Events and activities for people who are pregnant and new parents, through the child’s third birthday, across the GTA.</p>
+        <dl class="facts facts--3"><div><dt>ID</dt><dd>{PROFILE_ID}</dd></div><div><dt>Sources</dt><dd>148 · 89 approved</dd></div><div><dt>Automatic approval</dt><dd>On</dd></div>
+          <div><dt>Area</dt><dd>25 municipalities</dd></div><div><dt>Categories</dt><dd>8</dd></div><div><dt>Last campaign</dt><dd>Running · 22 h left</dd></div></dl></article></div>'''
+
+
+def profile_page(state):
+    back = (pg('profiles'), 'Profiles')
+    sub = f'{PROFILE_ID} · profiles/{PROFILE_ID}.json'
+    if state == 'loading':
+        return heading(PROFILE, '&nbsp;', back=back) + '<div class="box">' + skeleton_rows(4) + '</div>'
+    if state == 'error':
+        return heading(PROFILE, '&nbsp;', back=back) + empty('alert', 'Couldn’t read this profile.', 'The file couldn’t be opened. Check that it is still in the profiles folder.', btn('Try again', pg('profile'), '', 'retry'), True)
+    if state == 'invalid':
+        return heading(PROFILE, sub, '', back) + f'''<div class="alert alert--danger form-summary" role="alert" tabindex="-1" style="margin-top: var(--space-6);">{I("alert")}<div class="alert__body"><p class="alert__title">This profile has 2 problems, so nothing can run for it</p>
+          <ul><li><code>$.categories[3].name</code> is missing. Every category needs a name.</li><li><code>$.campaign.maxRequestsPerDay</code> is 150,000. The most is 100,000.</li></ul>
+          <p>Fix the file and save it. Fonti reads it again within a few seconds.</p></div></div>'''
+    sw_state = ' checked'
+    status = ''
+    if state == 'submitting':
+        status = '<span class="inline-status" role="status"><span class="spinner" aria-hidden="true"></span>Saving…</span>'
+    if state == 'success':
+        status = f'<span class="saved-note" role="status">{Is("check")}Saved. New candidates now wait for your review.</span>'
+        sw_state = ''
+    disabled = ' disabled' if state == 'submitting' else ''
+    cats = ''.join(f'<li><b>{c}</b><small>{d}</small></li>' for c, d in [
+        (CATS[0], 'Prenatal classes, birth preparation, infant care and feeding workshops'),
+        (CATS[1], 'Scheduled clinics only: breastfeeding, immunization, prenatal and postnatal drop-ins'),
+        (CATS[2], 'Postpartum groups, new parent circles, peer support'),
+        (CATS[3], 'EarlyON, library and recreation centre drop-ins; each session is one event'),
+        (CATS[4], 'Stroller walks, postnatal fitness, parent and baby yoga'),
+        (CATS[5], 'Baby, maternity and family shows'),
+        (CATS[6], 'Consignment and resale sales of children’s clothing, gear and strollers'),
+        (CATS[7], 'Open houses, information sessions, registration openings, new centres')])
+    return heading(PROFILE, sub, '', back) + f'''<div class="page-grid-2"><div>
+      <section class="sec"><h2>Scope</h2><div class="box"><dl class="facts">
+        <div><dt>Audience</dt><dd>People who are pregnant and new parents; mothers first, partners welcome</dd></div>
+        <div><dt>Life stages</dt><dd>Pregnancy, birth and newborn, first year, toddlers to the third birthday</dd></div>
+        <div><dt>Time zone</dt><dd>America/Toronto</dd></div><div><dt>Excludes</dt><dd>Ages 4 and up, professional training, adults without a baby</dd></div></dl></div></section>
+      <section class="sec"><h2>Categories, in order</h2><p>An event takes the first category it fits.</p><ol class="cat-list">{cats}</ol></section>
+      <section class="sec"><h2>Area</h2><p>25 municipalities, searched in this order.</p><ul class="chips-inline">{"".join(f"<li>{m}</li>" for m in ["Mississauga", "Toronto", "Brampton", "Caledon", "Markham", "Vaughan", "Richmond Hill", "Oakville", "Burlington", "Oshawa", "Whitby", "Ajax", "Pickering", "Milton", "Newmarket", "Aurora", "Clarington", "Halton Hills", "Whitchurch-Stouffville", "East Gwillimbury", "Georgina", "King", "Scugog", "Uxbridge", "Brock"])}</ul></section></div>
+      <div><section class="sec"><h2>Automatic approval</h2><div class="box"><form class="stack">
+        <label class="switch"><input type="checkbox" role="switch"{sw_state}{disabled} aria-describedby="auto-help"><span>Approve sources that pass every rule</span></label>
+        <p class="field__help" id="auto-help">Open access, robots.txt allows it, terms allow it or say nothing, and its sample has a future event in the area and in scope. Anything in doubt waits for you.</p>{status}</form></div></section>
+      <section class="sec"><h2>Campaign defaults</h2><div class="box"><dl class="facts"><div><dt>Duration</dt><dd>72 h</dd></div><div><dt>Requests a day</dt><dd>20,000</dd></div><div><dt>Language model a day</dt><dd>2,000,000 tokens</dd></div><div><dt>Source schedule</dt><dd>Once a day</dd></div></dl></div></section>
+      <section class="sec"><h2>Seed queries</h2><ul class="chips-inline"><li>prenatal classes {{municipality}}</li><li>EarlyON drop-in {{municipality}}</li><li>breastfeeding clinic {{municipality}}</li><li>stroller fitness {{municipality}}</li><li>baby show GTA</li><li>kids consignment sale {{municipality}}</li></ul></section></div></div>'''
+
+
+# ── Settings ───────────────────────────────────────────────────────────────
+def settings_page(state):
+    sub = 'Saved in ~/.fonti/config.json on this computer'
+    if state == 'loading':
+        return heading('Settings', '&nbsp;') + '<div class="form-col" aria-hidden="true">' + '<div class="box"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text"></span></div>' * 3 + '</div><p class="sr-only" role="status">Loading…</p>'
+    if state == 'error':
+        return heading('Settings', '&nbsp;') + empty('alert', 'Couldn’t read the settings.', 'Fonti couldn’t open ~/.fonti/config.json. Check that the file isn’t open elsewhere and try again.', btn('Try again', pg('settings'), '', 'retry'), True)
+    contact = 'https://quinntynebrown.com'
+    delay = '1'
+    err_contact = err_delay = ''
+    inv_c = inv_d = ''
+    summary = ''
+    first = ''
+    if state == 'first-run':
+        contact = ''
+        first = f'<div class="alert alert--warning" role="status" style="margin-top: var(--space-6);">{I("triangle")}<div class="alert__body"><p class="alert__title">Add a contact before Fonti makes any request</p><p>Sites see it in Fonti’s user agent, so they can reach you if something goes wrong.</p></div></div>'
+    if state == 'invalid':
+        contact = 'quinn'
+        delay = '0.5'
+        inv_c = ' aria-invalid="true" aria-describedby="contact-help contact-err"'
+        inv_d = ' aria-invalid="true" aria-describedby="delay-help delay-err"'
+        err_contact = f'<p class="field__error" id="contact-err">{Is("alert")}Enter an email address or a web address, like you@example.com or https://example.com.</p>'
+        err_delay = f'<p class="field__error" id="delay-err">{Is("alert")}Enter at least 1 second.</p>'
+        summary = f'<div class="alert alert--danger form-summary" role="alert" tabindex="-1">{I("alert")}<div class="alert__body"><p class="alert__title">2 things to fix</p><ul><li><a href="#contact">Contact</a></li><li><a href="#delay">Time between requests to one site</a></li></ul></div></div>'
+    ro = ' readonly' if state == 'submitting' else ''
+    if not inv_c:
+        inv_c = ' aria-describedby="contact-help"'
+    if not inv_d:
+        inv_d = ' aria-describedby="delay-help"'
+    save = '<button type="submit" class="btn btn--primary">Save settings</button>'
+    if state == 'submitting':
+        save = '<button type="submit" class="btn btn--primary" aria-busy="true" disabled><span class="spinner" aria-hidden="true"></span>Saving…</button>'
+    if state == 'success':
+        save += f'<span class="saved-note" role="status">{Is("check")}Saved at 10:44 a.m. New requests use these settings.</span>'
+    return heading('Settings', sub) + first + f'''<form class="form-col" novalidate>{summary}
+      <fieldset><legend>How Fonti identifies itself</legend>
+        <div class="field"><label class="field__label" for="contact">Contact (required)</label><input class="input" id="contact" type="text" value="{contact}"{inv_c}{ro} autocomplete="url">
+          <p class="field__help" id="contact-help">An email or web address. Every request says <code>Fonti/0.1 (+{contact or "your contact"})</code>.</p>{err_contact}</div></fieldset>
+      <fieldset><legend>Requests</legend>
+        <div class="field"><label class="field__label" for="delay">Time between requests to one site, in seconds</label><input class="input" id="delay" type="number" min="1" step="0.5" value="{delay}"{inv_d}{ro}>
+          <p class="field__help" id="delay-help">At least 1. A site’s robots.txt or stated limit can make it slower, never faster.</p>{err_delay}</div>
+        <div class="field"><label class="field__label" for="max-day">Requests a day for each campaign</label><input class="input" id="max-day" type="number" min="1" max="100000" value="20000" aria-describedby="max-help"{ro}>
+          <p class="field__help" id="max-help">Up to 100,000. A campaign waits for the next day when it runs out.</p></div></fieldset>
+      <fieldset><legend>Language model</legend>
+        <div class="field"><label class="field__label" for="model">Model</label><select class="select" id="model"{" disabled" if ro else ""}><option>Anthropic · claude-sonnet-5-5</option><option>Anthropic · claude-haiku-5-5</option></select></div>
+        <div class="field"><label class="field__label" for="key">API key</label><input class="input" id="key" type="text" value="From the environment variable ANTHROPIC_API_KEY" readonly aria-describedby="key-help"><p class="field__help" id="key-help">Fonti never stores keys. Set the variable before running fonti serve.</p></div>
+        <div class="field"><label class="field__label" for="tokens">Tokens a day</label><input class="input" id="tokens" type="number" value="2000000"{ro}></div></fieldset>
+      <fieldset><legend>This computer</legend><dl class="facts"><div><dt>Data folder</dt><dd class="mono">~/.fonti (set FONTI_HOME to change it)</dd></div><div><dt>Web interface</dt><dd class="mono">127.0.0.1:4590 · this computer only</dd></div></dl></fieldset>
+      <div class="form-actions">{save}</div></form>'''
+
+
+# ── Pages outside the shell and error pages ────────────────────────────────
+def entry(title, text, extra='', code='127.0.0.1:4590'):
+    return f'''<main id="main" class="adm-entry">
+  <section><header>{logo()}</header>
+    <div class="adm-entry__form"><h1>{title}</h1><p>{text}</p>{extra}</div>
+    <footer>{code} · this computer only</footer>
+  </section>
+  <aside class="entry-aside"><p>Fonti runs on this computer.</p><p>Start it with <code>fonti serve</code>. It prints a one-time link that signs this browser in.</p></aside>
+</main>'''
+
+
+def sign_in_page(state):
+    if state == 'default':
+        return entry('Signing you in…', 'Exchanging the one-time link from your terminal for a session in this browser.',
+                     '<p class="inline-status" role="status"><span class="spinner" aria-hidden="true"></span>This takes a second.</p>')
+    if state == 'used':
+        return entry('This link was already used', 'Each link from <code>fonti serve</code> signs in one browser, once. To sign in again, stop Fonti with Ctrl+C and run <code>fonti serve</code> to get a new link.',
+                     f'<a class="btn btn--block" href="{pg("dashboard")}">Go to Fonti</a><small>If this browser is already signed in, that works.</small>')
+    if state == 'missing':
+        return entry('Open Fonti from your terminal', 'This browser isn’t signed in. Use the link that <code>fonti serve</code> printed when it started; it opens Fonti and signs you in.',
+                     '<pre class="src-code">Fonti is running at http://127.0.0.1:4590\nOpen this link to sign in: http://127.0.0.1:4590/sign-in?token=…</pre>')
+    return entry('Couldn’t sign you in', 'Fonti didn’t answer. Check that it is still running in your terminal, then try the link again.',
+                 f'<button type="button" class="btn btn--block" data-mock-href="{pg("sign-in")}">{Is("retry")}Try again</button>')
+
+
+def forbidden_page(state):
+    return entry('Fonti only answers on this computer', 'This address isn’t one Fonti accepts. Open it as <code>http://127.0.0.1:4590</code> or <code>http://localhost:4590</code>.',
+                 '<small>Fonti refuses other host names so that no web page can reach it through your browser.</small>')
+
+
+def not_found_page(state):
+    return heading('Page not found', 'Nothing lives at /sources/src_9999') + empty('search', 'This page doesn’t exist', 'The source may have been removed from the catalog, or the address has a typo.', btn('Go to sources', pg('sources'), 'btn--primary'))
+
+
+def server_error_page(state):
+    return heading('Something went wrong', 'Error reference F-500-7c2e') + empty('alert', 'Fonti hit an error showing this page', 'Your sources, jobs and campaigns are safe; this only affected the page. Details are in today’s log at ~/.fonti/logs/fonti-2026-12-17.log.',
+                                                                                   btn('Reload', pg('dashboard'), 'btn--primary', 'retry') + btn('Go to the dashboard', pg('dashboard'), 'btn--ghost'), True)
+
+
+# ── Pages registry ─────────────────────────────────────────────────────────
+PAGES = {
+    'dashboard': ('Dashboard', '/', ['L2-053', 'L2-045', 'L2-057', 'L2-058', 'L2-059'], dashboard_page,
+                  ['default', 'loading', 'empty', 'error', 'partial'], {}),
+    'sources': ('Sources', '/sources', ['L2-008', 'L2-055', 'L2-009', 'L2-035', 'L2-058'], sources_page,
+                ['default', 'loading', 'empty', 'error', 'no-results', 'review', 'attention', 'long', 'edge'], {}),
+    'jobs': ('Jobs', '/jobs', ['L2-054', 'L2-016', 'L2-036', 'L2-058'], jobs_page,
+             ['default', 'loading', 'empty', 'error', 'no-results', 'running', 'long'], {}),
+    'run': ('Run', '/jobs/run_4821', ['L2-054', 'L2-020', 'L2-036', 'L2-049', 'L2-050', 'L2-034', 'L2-035'], run_page,
+            ['default', 'loading', 'error', 'running', 'failed', 'cancelled', 'nothing-new', 'long'],
+            {'empty': 'A run always has a record; a run that wrote nothing is the nothing-new state.'}),
+    'campaigns': ('Campaigns', '/campaigns', ['L2-044', 'L2-045', 'L2-056'], campaigns_page, ['default', 'loading', 'empty', 'error'], {}),
+    'campaign': ('Campaign', '/campaigns/cmp_0003', ['L2-044', 'L2-045', 'L2-046', 'L2-047', 'L2-056'], campaign_page,
+                 ['default', 'loading', 'error', 'starting', 'waiting', 'stopped', 'complete'],
+                 {'empty': 'A campaign has a plan from its first second; just started is the starting state.'}),
+    'profiles': ('Profiles', '/profiles', ['L2-038'], profiles_page, ['default', 'loading', 'empty', 'error'], {}),
+    'profile': ('Profile', f'/profiles/{PROFILE_ID}', ['L2-038', 'L2-039', 'L2-040', 'L2-041', 'L2-042', 'L2-043', 'L2-048'], profile_page,
+                ['default', 'loading', 'error', 'invalid', 'submitting', 'success'], {'empty': 'A profile file always has its fields; a broken one is the invalid state.'}),
+    'settings': ('Settings', '/settings', ['L2-024', 'L2-046', 'L2-027', 'L2-031', 'L2-051'], settings_page,
+                 ['default', 'loading', 'error', 'first-run', 'invalid', 'submitting', 'success'], {'empty': 'Settings always have values; before a contact is set is the first-run state.'}),
+    'sign-in': ('Sign in', '/sign-in', ['L2-051', 'L2-052'], sign_in_page, ['default', 'used', 'missing', 'error'],
+                {'loading': 'The default state is the exchange in progress.', 'empty': 'There is no collection on this page.'}),
+    'forbidden': ('Wrong address', '(any host other than 127.0.0.1, localhost or [::1])', ['L2-052'], forbidden_page, ['default'],
+                  {'loading': 'Served at once by the server.', 'empty': 'No collection.', 'error': 'This page is itself the error.'}),
+    'not-found': ('Page not found', '/*', ['L2-057'], not_found_page, ['default'],
+                  {'loading': 'Served at once by the server.', 'empty': 'No collection.', 'error': 'This page is itself the error.'}),
+    'server-error': ('Something went wrong', '(any route)', ['L2-036'], server_error_page, ['default'],
+                     {'loading': 'Served at once by the server.', 'empty': 'No collection.', 'error': 'This page is itself the error.'}),
+}
+OUTSIDE = {'sign-in', 'forbidden'}
+
+
+def page_body(screen, state, inert=False):
+    title, route, reqs, fn, states, na = PAGES[screen]
+    main = fn(state)
+    if screen in OUTSIDE:
+        body = main
+    else:
+        body = shell(SECTION_OF.get(screen), main)
+    if inert:
+        body = '<!-- The page underneath stays visible for context but is inert while the overlay is open. -->\n<div inert aria-hidden="true">' + body + '</div>'
+    return body
+
+
+# ── Dialogs ────────────────────────────────────────────────────────────────
+def dialog(title, body, footer, dismiss, desc=None, drawer=False, size='', status_html='', alert='', head_extra=''):
+    cls = 'dialog dialog--drawer' if drawer else 'dialog'
+    d = f' aria-describedby="dlg-desc"' if desc else ''
+    desc_p = f'<p class="dialog__desc" id="dlg-desc">{desc}</p>' if desc else ''
+    return f'''<div class="backdrop"></div>
+<div class="{cls}" role="dialog" aria-modal="true" aria-labelledby="dlg-title"{d} data-dismiss-on-escape data-dismiss-href="{dismiss}">
+  <div class="dialog__panel{size}">
+    <div class="dialog__header">
+      <h2 class="dialog__title" id="dlg-title">{title}{status_html}</h2>
+      <button class="btn btn--ghost btn--icon" type="button" aria-label="Close" data-mock-href="{dismiss}">{I("x")}</button>
+    {head_extra}</div>
+    <div class="dialog__body">{alert}{desc_p}{body}</div>
+    <div class="dialog__footer">{footer}</div>
+  </div>
+</div>'''
+
+
+def fail_alert(text):
+    return f'<div class="adm-alert" role="alert" style="margin-bottom: var(--space-4);">{I("alert")}<div>{text}</div></div>'
+
+
+def busy_btn(label):
+    return f'<button type="button" class="btn btn--primary" aria-busy="true" disabled><span class="spinner" aria-hidden="true"></span>{label}</button>'
+
+
+def source_drawer(state):
+    dismiss = pg('sources')
+    base = {
+        'default': ('src_0001', 'good', 'Healthy'), 'loading': ('src_0001', None, None), 'proposed': ('src_0005', 'quiet', 'Awaiting review'),
+        'attention': ('src_0004', 'bad', 'Needs attention'), 'no-adapter': ('src_0011', 'quiet', 'No adapter yet'),
+        'rejected': ('src_0008', 'quiet', 'Rejected'), 'retired': ('src_0012', 'quiet', 'Retired'), 'busy': ('src_0001', 'good', 'Healthy'),
+        'failed': ('src_0001', 'good', 'Healthy')}[state]
+    s = SRC[base[0]]
+    stat = f'<span class="src-status src-status--{base[1]}">{base[2]}</span>' if base[1] else ''
+    if state == 'loading':
+        return dialog('Loading source…', '<p class="sr-only" role="status">Loading…</p><div aria-hidden="true"><div class="skeleton skeleton--text"></div><div class="skeleton skeleton--text"></div><div class="skeleton skeleton--text"></div></div>', btn('Close', dismiss), dismiss, drawer=True)
+    link = f'<div class="src-one"><a href="#">https://{s[2]}{Is("external")}<span class="sr-only"> (opens in a new tab)</span></a></div>'
+    about = lambda rows: '<dl class="src-about">' + ''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in rows) + '</dl>'
+    runs = f'''<section class="src-past" aria-labelledby="recent"><h3 id="recent">Recent runs</h3><ul>
+      <li><span data-result="good">{Is("check")}</span><div><a href="{pg("run")}">Today, 10:41 a.m.</a><p>12 written · 31 left out</p></div><span class="src-length">38 s</span></li>
+      <li><span data-result="good">{Is("check")}</span><div><a href="{pg("run")}">Yesterday, 10:39 a.m.</a><p>7 written · 29 left out</p></div><span class="src-length">35 s</span></li>
+      <li><span data-result="good">{Is("check")}</span><div><a href="{pg("run", "nothing-new")}">Dec 15, 10:40 a.m.</a><p>Nothing new</p></div><span class="src-length">2 s</span></li></ul>
+      <a class="src-text" href="{pg("jobs")}">All its runs</a></section>'''
+    if state in ('default', 'busy', 'failed'):
+        body = about([('Type', 'RSS feed'), ('Adapter', 'rss-feed 1.2.0 · built-in'), ('Approved', 'By rule · Dec 15, 11:02 a.m.'), ('Terms', 'Say nothing about automated access'),
+                      ('robots.txt', 'Allows /events.rss'), ('Schedule', 'Daily · next in 21 h'), ('Upcoming events', '46'), ('Health, 30 days', '100% of runs worked'),
+                      ('Topics', PROFILE), ('Category mostly', 'Drop-ins and play')]) + runs
+        footer = (btn('Retire', dl('retire-source'), 'btn--ghost', 'archive') + btn('Schedule', dl('schedule-source'), 'btn--ghost', 'calendar') +
+                  (busy_btn('Queuing…') if state == 'busy' else btn('Run now', nt('job-toast', 'info'), 'btn--primary', 'play')))
+        al = fail_alert('<b>Couldn’t queue the run.</b> Fonti’s worker didn’t answer. Try again in a moment.') if state == 'failed' else ''
+        return dialog(s[1], body, footer, dismiss, drawer=True, status_html=stat, alert=al, head_extra=link)
+    if state == 'proposed':
+        body = (about([('Type', 'Web page'), ('Access', 'Open'), ('Found by', 'Campaign 3 · Prenatal classes and workshops · Mississauga'), ('robots.txt', 'Allows /classes'),
+                       ('Sampled', 'Today, 9:12 a.m.'), ('Why it waits', 'The agent couldn’t tell what the terms say')]) +
+                '<section class="src-past"><h3>What the terms say</h3><p class="quote">“Content on this site may not be reproduced without permission.”</p><p class="text-muted">This is about reproducing content. It says nothing clear about reading it automatically, so the agent left the call to you.</p></section>'
+                '<section class="src-past"><h3>Sample, 3 of 5 items</h3><ul class="sample-list"><li>Prenatal class series (4 weeks)<small>Starts Tue Jan 13, 7:00 p.m. · Mississauga Hospital</small></li><li>Breastfeeding basics<small>Sat Jan 17, 10:00 a.m. · Credit Valley Hospital</small></li><li>Labour and birth preparation<small>Wed Jan 21, 6:30 p.m. · Online</small></li></ul></section>')
+        footer = btn('Reject', dl('reject-source'), 'btn--ghost', 'ban') + btn('Approve', dl('approve-source'), 'btn--primary', 'check')
+        return dialog(s[1], body, footer, dismiss, drawer=True, status_html=stat, head_extra=link)
+    if state == 'attention':
+        al = fail_alert('<b>Returned no items, 3 runs in a row.</b> The page loads, but the adapter finds no classes. Batch runs skip this source until you clear it. Record a new fixture and test the adapter; if it still finds nothing, generate a new one.')
+        body = al + about([('Type', 'Web page'), ('Adapter', 'Generated · src_0004 1.0.0'), ('Last good run', 'Dec 14, 10:02 a.m. · 14 events'), ('Fixture', 'Recorded Dec 15')]) + f'''<section class="src-past"><h3>Recent runs</h3><ul>
+          <li><span data-result="bad">{Is("x")}</span><div><a href="{pg("run", "failed")}">Today, 9:58 a.m.</a><p>Returned no items</p></div><span class="src-length">12 s</span></li>
+          <li><span data-result="bad">{Is("x")}</span><div><a href="{pg("run", "failed")}">Yesterday, 9:57 a.m.</a><p>Returned no items</p></div><span class="src-length">11 s</span></li>
+          <li><span data-result="bad">{Is("x")}</span><div><a href="{pg("run", "failed")}">Dec 15, 9:58 a.m.</a><p>Returned no items</p></div><span class="src-length">12 s</span></li></ul></section>'''
+        footer = btn('Record fixture', nt('source-toast', 'info'), 'btn--ghost', 'refresh') + btn('Generate a new adapter', dl('generate-adapter'), 'btn--ghost', 'code') + btn('Clear and retry', nt('job-toast', 'info'), 'btn--primary', 'retry')
+        return dialog(s[1], body, footer, dismiss, drawer=True, status_html=stat, head_extra=link)
+    if state == 'no-adapter':
+        body = (f'<div class="adm-alert" style="background: var(--color-bg-subtle); color: var(--color-fg-default); margin-bottom: var(--space-4);">{I("code")}<div><b>Approved, but no adapter fits.</b> It’s a web page with no feed. Generate an adapter: the agent records a fixture, writes the adapter and a test, and registers it only if the test passes.</div></div>' +
+                about([('Type', 'Web page'), ('Approved', 'By you · today, 10:20 a.m.'), ('Terms', 'Allow automated access'), ('Fixture', 'None yet'), ('Adapter test', 'Not run')]))
+        footer = btn('Record fixture', nt('source-toast', 'info'), 'btn--ghost', 'refresh') + btn('Test adapter', None, 'btn--ghost', 'check', ' disabled') + btn('Generate adapter', dl('generate-adapter'), 'btn--primary', 'code')
+        return dialog(s[1], body, footer, dismiss, drawer=True, status_html=stat, head_extra=link)
+    if state == 'rejected':
+        body = about([('Rejected', 'By you · Dec 15, 2:31 p.m.'), ('Reason', 'Terms forbid automated access'), ('Terms say', '“You may not use robots, scrapers or other automated means to access this site.”'), ('Found by', 'Campaign 3 · Baby shows and fairs · Toronto')])
+        footer = btn('Close', dismiss, 'btn--primary')
+        return dialog(s[1], body, footer, dismiss, drawer=True, status_html=stat, head_extra=link)
+    body = (f'<p class="text-muted">Retired Nov 30 by you. It can’t run again; its 41 runs stay in the history.</p>' +
+            about([('Type', 'Web page'), ('Approved', 'By rule · Nov 3'), ('Retired', 'Nov 30, 4:05 p.m.'), ('Last run', 'Cancelled · Dec 17, 8:15 a.m.'), ('Events written', '212 in all')]))
+    return dialog(s[1], body, btn('Close', dismiss, 'btn--primary'), dismiss, drawer=True, status_html=stat, head_extra=link)
+
+
+def verdict_radios(invalid=False, checked=None, disabled=False):
+    opts = [('allows', 'Allow automated access', 'They say so, or they permit it for personal use'),
+            ('silent', 'Say nothing about it', 'No rule either way'),
+            ('forbids', 'Forbid automated access', 'The source can’t be approved')]
+    inv = ' aria-invalid="true" aria-describedby="verdict-err"' if invalid else ''
+    dis = ' disabled' if disabled else ''
+    out = ''.join(f'<label class="choice"><input type="radio" name="verdict" value="{v}"{" checked" if v == checked else ""}{inv}{dis}><span class="choice__text">{a}<small>{b}</small></span></label>' for v, a, b in opts)
+    err = f'<p class="field__error" id="verdict-err">{Is("alert")}Choose what the terms say before approving.</p>' if invalid else ''
+    return f'<fieldset class="form-group"><legend class="field__label">The terms of use (required)</legend><a href="#">Read the terms at trilliumhealth.example/terms{Is("external")}<span class="sr-only"> (opens in a new tab)</span></a>{out}{err}</fieldset>'
+
+
+def approve_dialog(state):
+    dismiss = dl('source-drawer', 'proposed')
+    desc = 'Trillium Health · prenatal classes runs once a day after its adapter passes a test. Record what its terms say first.'
+    if state == 'default':
+        return dialog('Approve this source?', verdict_radios(), btn('Cancel', dismiss) + btn('Approve', nt('source-toast', 'success'), 'btn--primary'), dismiss, desc)
+    if state == 'invalid':
+        return dialog('Approve this source?', verdict_radios(True), btn('Cancel', dismiss) + btn('Approve', nt('source-toast', 'success'), 'btn--primary'), dismiss, desc)
+    if state == 'busy':
+        return dialog('Approve this source?', verdict_radios(checked='silent', disabled=True), btn('Cancel', None, '', None, ' disabled') + busy_btn('Approving…'), dismiss, desc)
+    if state == 'failed':
+        return dialog('Approve this source?', verdict_radios(checked='silent'), btn('Cancel', dismiss) + btn('Try again', nt('source-toast', 'success'), 'btn--primary'), dismiss, desc,
+                      alert=fail_alert('<b>Couldn’t approve it.</b> The catalog didn’t answer. Your choice is kept; try again.'))
+    return dialog('This source can’t be approved', verdict_radios(checked='forbids'), btn('Back', dismiss) + btn('Reject instead', dl('reject-source'), 'btn--primary'), dismiss, desc,
+                  alert=fail_alert('<b>Its terms forbid automated access</b>, so Fonti won’t run it, even for local use. Reject it to keep it out of later campaigns.'))
+
+
+def reason_field(value='', invalid=False, ro=False):
+    inv = ' aria-invalid="true" aria-describedby="reason-help reason-err"' if invalid else ' aria-describedby="reason-help"'
+    err = f'<p class="field__error" id="reason-err">{Is("alert")}Write a reason. It stops later campaigns from proposing this source again.</p>' if invalid else ''
+    return f'''<div class="field"><label class="field__label" for="reason">Reason (required)</label><textarea class="input textarea" id="reason" rows="3"{inv}{" readonly" if ro else ""}>{value}</textarea>
+      <p class="field__help" id="reason-help">For example: terms forbid it, outside the GTA, not for parents of babies.</p>{err}</div>'''
+
+
+def reject_dialog(state):
+    dismiss = dl('source-drawer', 'proposed')
+    desc = 'Trillium Health · prenatal classes won’t run, and later campaigns won’t propose it again.'
+    foot = btn('Cancel', dismiss) + btn('Reject', nt('source-toast', 'info'), 'btn--danger')
+    if state == 'default':
+        return dialog('Reject this source?', reason_field(), foot, dismiss, desc)
+    if state == 'invalid':
+        return dialog('Reject this source?', reason_field(invalid=True), foot, dismiss, desc)
+    if state == 'busy':
+        return dialog('Reject this source?', reason_field('Terms don’t allow copying their class listings.', ro=True), btn('Cancel', None, '', None, ' disabled') + '<button type="button" class="btn btn--danger" aria-busy="true" disabled><span class="spinner" aria-hidden="true"></span>Rejecting…</button>', dismiss, desc)
+    return dialog('Reject this source?', reason_field('Terms don’t allow copying their class listings.'), btn('Cancel', dismiss) + btn('Try again', nt('source-toast', 'info'), 'btn--danger'), dismiss, desc,
+                  alert=fail_alert('<b>Couldn’t reject it.</b> The catalog didn’t answer. Your reason is kept; try again.'))
+
+
+def retire_dialog(state):
+    dismiss = dl('source-drawer')
+    desc = 'Mississauga Library · events stops running for good. Its 63 runs and the 46 upcoming events already written stay. You can’t undo this; a later campaign can propose it again.'
+    if state == 'default':
+        return dialog('Retire Mississauga Library · events?', '', btn('Keep it', dismiss) + btn('Retire', nt('source-toast', 'info'), 'btn--danger'), dismiss, desc)
+    if state == 'busy':
+        return dialog('Retire Mississauga Library · events?', '', btn('Keep it', None, '', None, ' disabled') + '<button type="button" class="btn btn--danger" aria-busy="true" disabled><span class="spinner" aria-hidden="true"></span>Retiring…</button>', dismiss, desc)
+    return dialog('Retire Mississauga Library · events?', '', btn('Keep it', dismiss) + btn('Try again', nt('source-toast', 'info'), 'btn--danger'), dismiss, desc,
+                  alert=fail_alert('<b>Couldn’t retire it.</b> A run is starting for this source. Try again once it ends.'))
+
+
+def gen_dialog(state):
+    dismiss = dl('source-drawer', 'no-adapter')
+    title = 'Generate an adapter for Halton Region · breastfeeding clinics?'
+    steps = [('Record a fixture from one live request', 'done'), ('Write the adapter', 'done'), ('Write its test from the fixture', 'now'), ('Check what the adapter may do', 'wait'), ('Run the test', 'wait')]
+    if state == 'default':
+        body = '<ul class="steps-live">' + ''.join(f'<li data-step="wait">{Is("chevron-right")}{t}</li>' for t, _ in steps) + '</ul><p class="text-muted" style="margin-top: var(--space-3);">About a minute. It makes 1 request to halton.example. You can read the code under adapters/src_0011/ before it runs.</p>'
+        return dialog(title, body, btn('Cancel', dismiss) + btn('Generate', dl('generate-adapter', 'busy'), 'btn--primary', 'code'), dismiss)
+    if state == 'busy':
+        icon = {'done': 'check', 'now': 'clock', 'wait': 'chevron-right'}
+        body = '<ul class="steps-live" aria-live="polite">' + ''.join(f'<li data-step="{s}">{Is(icon[s])}{t}</li>' for t, s in steps) + '</ul>'
+        return dialog(title.replace('?', ''), body, btn('Close', dismiss, '', None) + busy_btn('Generating…'), dismiss, 'You can close this; generation carries on and the source shows the result.')
+    if state == 'failed':
+        st = [('Record a fixture from one live request', 'done'), ('Write the adapter', 'done'), ('Write its test from the fixture', 'done'), ('Check what the adapter may do', 'done'), ('Run the test', 'failed')]
+        icon = {'done': 'check', 'failed': 'x'}
+        body = fail_alert('<b>The test failed, so the adapter wasn’t registered.</b> It found 9 clinics but expected 11: two dates use “Every 2nd Tuesday”, which it didn’t read.') + '<ul class="steps-live">' + ''.join(f'<li data-step="{s}">{Is(icon[s])}{t}</li>' for t, s in st) + '</ul>'
+        return dialog('Adapter not registered', body, btn('Close', dismiss) + btn('Try again', dl('generate-adapter', 'busy'), 'btn--primary', 'retry'), dismiss)
+    st = [(t, 'done') for t, _ in steps]
+    body = '<ul class="steps-live">' + ''.join(f'<li data-step="done">{Is("check")}{t}</li>' for t, _ in st) + '</ul><p style="margin-top: var(--space-3);"><b>11 of 11 expected events found.</b> The adapter is at <code>adapters/src_0011/</code>.</p>'
+    return dialog('Adapter registered', body, btn('Close', dismiss) + btn('Run now', nt('job-toast', 'info'), 'btn--primary', 'play'), dismiss)
+
+
+def schedule_dialog(state):
+    dismiss = dl('source-drawer')
+    val, inv, ro = '1', '', ''
+    unit = '<option selected>days</option><option>hours</option><option>minutes</option>'
+    err = ''
+    if state == 'invalid':
+        val = '5'
+        unit = '<option>days</option><option>hours</option><option selected>minutes</option>'
+        inv = ' aria-invalid="true" aria-describedby="every-help every-err"'
+        err = f'<p class="field__error" id="every-err">{Is("alert")}Choose 15 minutes or more, to stay polite to the site.</p>'
+    else:
+        inv = ' aria-describedby="every-help"'
+    if state == 'busy':
+        ro = ' readonly'
+    body = f'''<div class="field"><label class="field__label" for="every">Run every</label><div class="cluster"><input class="input" id="every" type="number" min="1" value="{val}" style="max-width: 6rem;"{inv}{ro}>
+      <label><span class="sr-only">Unit</span><select class="select" aria-label="Unit"{" disabled" if ro else ""}>{unit}</select></label></div>
+      <p class="field__help" id="every-help">At least 15 minutes. The next run is counted from the last successful one.</p>{err}</div>'''
+    foot = btn('Cancel', dismiss) + btn('Save schedule', nt('source-toast', 'success'), 'btn--primary')
+    al = ''
+    if state == 'busy':
+        foot = btn('Cancel', None, '', None, ' disabled') + busy_btn('Saving…')
+    if state == 'failed':
+        foot = btn('Cancel', dismiss) + btn('Try again', nt('source-toast', 'success'), 'btn--primary')
+        al = fail_alert('<b>Couldn’t save the schedule.</b> The catalog didn’t answer. Try again.')
+    return dialog('Schedule Mississauga Library · events', body, foot, dismiss, alert=al)
+
+
+def run_due_dialog(state):
+    dismiss = pg('jobs')
+    lst = '<ul class="src-due"><li><b>Toronto Public Library · programs</b><span>tpl.example · due 1 h ago</span></li><li><b>Brampton Library · events</b><span>bramptonlibrary.example · due 20 min ago</span></li><li><b>EarlyON York · calendar</b><span>earlyonyork.example · due now</span></li></ul><p class="text-muted" style="margin-top: var(--space-3);">3 more are due. 7 sources that need attention are skipped.</p>'
+    if state == 'default':
+        return dialog('Run 6 due sources now?', '<p>They join the queue. Up to 4 run at once, one per site.</p>' + lst, btn('Cancel', dismiss) + btn('Run 6 now', nt('job-toast', 'info'), 'btn--primary', 'play'), dismiss)
+    if state == 'busy':
+        return dialog('Run 6 due sources now?', '<p>They join the queue. Up to 4 run at once, one per site.</p>' + lst, btn('Cancel', None, '', None, ' disabled') + busy_btn('Queuing…'), dismiss)
+    return dialog('Run 6 due sources now?', lst, btn('Cancel', dismiss) + btn('Try again', nt('job-toast', 'info'), 'btn--primary'), dismiss,
+                  alert=fail_alert('<b>Couldn’t queue them.</b> Fonti’s worker didn’t answer. Nothing was queued.'))
+
+
+def cancel_dialog(state):
+    dismiss = pg('run', 'running')
+    desc = 'City of Mississauga · drop-in programs stops after its current request. No file is written and its cursor stays where the last good run left it.'
+    if state == 'default':
+        return dialog('Cancel this run?', '', btn('Keep running', dismiss) + btn('Cancel run', pg('run', 'cancelled'), 'btn--danger', 'stop'), dismiss, desc)
+    if state == 'busy':
+        return dialog('Cancel this run?', '<p class="inline-status" role="status"><span class="spinner" aria-hidden="true"></span>Finishing the current request…</p>', btn('Keep running', None, '', None, ' disabled') + '<button type="button" class="btn btn--danger" aria-busy="true" disabled><span class="spinner" aria-hidden="true"></span>Cancelling…</button>', dismiss, desc)
+    return dialog('Cancel this run?', '', btn('Keep running', dismiss) + btn('Try again', pg('run', 'cancelled'), 'btn--danger'), dismiss, desc,
+                  alert=fail_alert('<b>Couldn’t cancel it.</b> The run had already finished. Open it to see the result.'))
+
+
+def start_dialog(state):
+    dismiss = pg('campaigns')
+    inv_d, err, ro = ' aria-describedby="for-help"', '', ''
+    val = '72'
+    if state == 'invalid':
+        val = '800'
+        inv_d = ' aria-invalid="true" aria-describedby="for-help for-err"'
+        err = f'<p class="field__error" id="for-err">{Is("alert")}Choose from 1 hour to 30 days (720 hours).</p>'
+    if state == 'busy':
+        ro = ' disabled'
+    body = f'''<div class="stack"><div class="field"><label class="field__label" for="profile">Profile</label><select class="select" id="profile"{ro}><option>{PROFILE}</option></select></div>
+      <div class="field"><label class="field__label" for="for">Run for, in hours</label><input class="input" id="for" type="number" min="1" max="720" value="{val}"{inv_d}{" readonly" if ro else ""} style="max-width: 8rem;">
+        <p class="field__help" id="for-help">1 to 720 hours. It stops sooner if its plan is done. Up to 20,000 requests a day.</p>{err}</div>
+      <p class="box box--quiet">Plan: 8 categories × 25 municipalities × 4–6 queries = 1,184 steps, Mississauga and Toronto first. Sources that pass every rule are approved and start running; the rest wait for you.</p></div>'''
+    foot = btn('Cancel', dismiss) + btn('Start campaign', pg('campaign', 'starting'), 'btn--accent', 'play')
+    al = ''
+    if state == 'busy':
+        foot = btn('Cancel', None, '', None, ' disabled') + busy_btn('Starting…')
+    if state == 'failed':
+        foot = btn('Cancel', dismiss) + btn('Open the running campaign', pg('campaign'), 'btn--primary')
+        al = fail_alert('<b>A campaign for this profile is already running.</b> Stop it first, or let it finish.')
+    return dialog('Start a campaign', body, foot, dismiss, alert=al)
+
+
+def stop_dialog(state):
+    dismiss = pg('campaign')
+    desc = 'It stops at its next checkpoint, within 30 seconds, with step 412 saved. Resume carries on from there. Approved sources keep running on their schedules.'
+    if state == 'default':
+        return dialog('Stop this campaign?', '', btn('Keep running', dismiss) + btn('Stop campaign', pg('campaign', 'stopped'), 'btn--danger', 'stop'), dismiss, desc)
+    if state == 'busy':
+        return dialog('Stop this campaign?', '<p class="inline-status" role="status"><span class="spinner" aria-hidden="true"></span>Waiting for the checkpoint…</p>', btn('Keep running', None, '', None, ' disabled') + '<button type="button" class="btn btn--danger" aria-busy="true" disabled><span class="spinner" aria-hidden="true"></span>Stopping…</button>', dismiss, desc)
+    return dialog('Stop this campaign?', '', btn('Keep running', dismiss) + btn('Try again', pg('campaign', 'stopped'), 'btn--danger'), dismiss, desc,
+                  alert=fail_alert('<b>Couldn’t stop it.</b> Fonti’s worker didn’t answer. The campaign is still running; try again.'))
+
+
+DIALOGS = {
+    'source-drawer': ('One source', 'sources', 'default', ['L2-055', 'L2-002', 'L2-035', 'L2-014', 'L2-013'], source_drawer,
+                      ['default', 'loading', 'proposed', 'attention', 'no-adapter', 'rejected', 'retired', 'busy', 'failed'],
+                      {'invalid': 'The drawer has no inputs; its actions open their own dialogs.'}),
+    'approve-source': ('Approve source', 'sources', 'review', ['L2-009', 'L2-010', 'L2-025'], approve_dialog, ['default', 'invalid', 'busy', 'failed', 'forbids'], {}),
+    'reject-source': ('Reject source', 'sources', 'review', ['L2-009'], reject_dialog, ['default', 'invalid', 'busy', 'failed'], {}),
+    'retire-source': ('Retire source', 'sources', 'default', ['L2-009'], retire_dialog, ['default', 'busy', 'failed'], {'invalid': 'A confirmation with no inputs.'}),
+    'generate-adapter': ('Generate adapter', 'sources', 'default', ['L2-013', 'L2-014', 'L2-030'], gen_dialog, ['default', 'busy', 'failed', 'success'], {'invalid': 'No inputs.'}),
+    'schedule-source': ('Schedule source', 'sources', 'default', ['L2-018'], schedule_dialog, ['default', 'invalid', 'busy', 'failed'], {}),
+    'run-due': ('Run all due', 'jobs', 'default', ['L2-016', 'L2-054'], run_due_dialog, ['default', 'busy', 'failed'], {'invalid': 'A confirmation with no inputs.'}),
+    'cancel-job': ('Cancel run', 'run', 'running', ['L2-054', 'L2-034'], cancel_dialog, ['default', 'busy', 'failed'], {'invalid': 'A confirmation with no inputs.'}),
+    'start-campaign': ('Start a campaign', 'campaigns', 'default', ['L2-044', 'L2-056'], start_dialog, ['default', 'invalid', 'busy', 'failed'], {}),
+    'stop-campaign': ('Stop campaign', 'campaign', 'default', ['L2-044'], stop_dialog, ['default', 'busy', 'failed'], {'invalid': 'A confirmation with no inputs.'}),
+}
+
+
+# ── Notifications ──────────────────────────────────────────────────────────
+def toast(kind, text, action=None, icon='check-circle', alert=False):
+    act = f'<button class="toast__action" type="button" data-mock-href="{action[1]}">{action[0]}</button>' if action else ''
+    role = ' role="alert"' if alert else ''
+    return f'<div class="toast toast--{kind}"{role}>{I(icon)}<div class="toast__body"><p class="toast__text">{text}</p></div>{act}<button class="close" type="button" aria-label="Dismiss">{Is("x")}</button></div>'
+
+
+def region(toasts):
+    return f'<div class="toast-region" role="status" aria-live="polite">{toasts}</div>'
+
+
+def banner(kind, title, text, action=None, persistent=False):
+    icon = {'warning': 'wifi-off', 'success': 'check-circle', 'info': 'pause', 'danger': 'alert'}[kind]
+    act = f'<div class="alert__actions">{action}</div>' if action else ''
+    close = '' if persistent else f'<button class="close" type="button" aria-label="Dismiss">{Is("x")}</button>'
+    role = 'alert' if kind == 'danger' else 'status'
+    return f'<div class="alert alert--{kind} banner" role="{role}" style="position: fixed; inset: 0 0 auto; z-index: var(--z-toast); border-radius: 0;">{I(icon)}<div class="alert__body"><p class="alert__title">{title}</p><p>{text}</p>{act}</div>{close}</div>'
+
+
+NOTES = {
+    'job-toast': ('Job feedback', 'jobs', 'default', ['L2-054', 'L2-057', 'L2-016'], {
+        'info': lambda: region(toast('info', 'Queued Mississauga Library · events. It starts when a slot is free.', ('View', pg('jobs', 'running')), 'clock')),
+        'success': lambda: region(toast('success', 'Mississauga Library · events finished: 12 events written.', ('Open run', pg('run')))),
+        'warning': lambda: region(toast('warning', 'Brampton Library · events had nothing new. No file was written.', ('Open run', pg('run', 'nothing-new')), 'triangle')),
+        'danger': lambda: region(toast('danger', 'Peel Public Health · prenatal classes failed: returned no items. It now needs attention.', ('Open run', pg('run', 'failed')), 'alert', True)),
+        'stacked': lambda: region(toast('success', 'Toronto Public Health · breastfeeding drop-ins finished: 7 events written.', ('Open run', pg('run'))) +
+                                  toast('warning', 'Brampton Library · events had nothing new.', None, 'triangle') +
+                                  toast('danger', 'Credit Valley stroller walks failed: the site asked for a bot check.', ('Open run', pg('run', 'failed')), 'alert', True)),
+    }, {}),
+    'source-toast': ('Source feedback', 'sources', 'review', ['L2-009', 'L2-035', 'L2-018'], {
+        'info': lambda: region(toast('info', 'Rejected Trillium Health · prenatal classes. Later campaigns won’t propose it.', None, 'ban')),
+        'success': lambda: region(toast('success', 'Approved Trillium Health · prenatal classes. It runs once its adapter passes a test.', ('Undo', pg('sources', 'review')))),
+        'warning': lambda: region(toast('warning', 'Credit Valley stroller walks needs attention: the site asked for a bot check. Batch runs skip it.', ('Open', dl('source-drawer', 'attention')), 'triangle')),
+        'danger': lambda: region(toast('danger', 'Couldn’t approve Trillium Health · prenatal classes. Nothing changed.', ('Try again', dl('approve-source', 'failed')), 'alert', True)),
+    }, {}),
+    'campaign-toast': ('Campaign feedback', 'campaign', 'default', ['L2-044', 'L2-045', 'L2-046'], {
+        'info': lambda: region(toast('info', 'Campaign 3 resumed at step 261. Nothing is repeated.', None, 'play')),
+        'success': lambda: region(toast('success', 'Campaign 3 finished its plan: 402 candidates, 18,733 events written.', ('Open', pg('campaign', 'complete')))),
+        'warning': lambda: region(toast('warning', 'Campaign 3 used today’s 20,000 requests. It waits until midnight.', ('Open', pg('campaign', 'waiting')), 'clock')),
+        'danger': lambda: region(toast('danger', 'Campaign 3 stopped: the language model didn’t answer. Its state is saved; resume when it’s back.', ('Resume', nt('campaign-toast', 'info')), 'alert', True)),
+    }, {}),
+    'connection-banner': ('Connection', 'dashboard', 'default', ['L2-057', 'L2-051'], {
+        'info': lambda: banner('info', 'Fonti is stopping', 'Running jobs finish their current request and the campaign pauses at its next checkpoint.'),
+        'success': lambda: banner('success', 'Reconnected', 'Everything on this page is up to date.'),
+        'warning': lambda: banner('warning', 'Lost connection to Fonti. Retrying…', 'Jobs and campaigns carry on if Fonti is still running. This page updates when it reconnects.', f'<button type="button" data-mock-href="{nt("connection-banner", "success")}">Retry now</button>', True),
+        'danger': lambda: banner('danger', 'Fonti has stopped', 'Run fonti serve in your terminal to start it again. A running campaign resumes from its last checkpoint.', None, True),
+    }, {'stacked': 'A banner, not a toast; only one shows at a time.'}),
+}
+
+
+# ── Write everything ───────────────────────────────────────────────────────
+def write(path, html):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(html)
+
+
+def main():
+    manifest = {'project': 'Fonti',
+                'required_states': {'page': ['default', 'loading', 'empty', 'error'], 'dialog': ['default', 'busy', 'invalid'],
+                                    'notification': ['info', 'success', 'warning', 'danger']},
+                'screens': []}
+    for sid, (title, route, reqs, fn, states, na) in PAGES.items():
+        for st in states:
+            desc = f'Fonti · {title} · {st}'
+            write(ROOT / 'pages' / sid / f'{st}.html', document('page', sid, st, title, reqs, desc, page_body(sid, st), states))
+        manifest['screens'].append({'id': sid, 'kind': 'page', 'title': title, 'route': route, 'requirements': reqs, 'states': states, 'not_applicable': na})
+    for did, (title, under, under_state, reqs, fn, states, na) in DIALOGS.items():
+        for st in states:
+            body = page_body(under, under_state, inert=True) + '\n' + fn(st)
+            write(ROOT / 'dialogs' / did / f'{st}.html', document('dialog', did, st, title, reqs, f'Fonti · {title} · {st}', body, states))
+        manifest['screens'].append({'id': did, 'kind': 'dialog', 'title': title, 'opens_from': under, 'requirements': reqs, 'states': states, 'not_applicable': na})
+    for nid, (title, under, under_state, reqs, variants, na) in NOTES.items():
+        states = list(variants)
+        for st in states:
+            body = page_body(under, under_state) + '\n' + variants[st]()
+            write(ROOT / 'notifications' / nid / f'{st}.html', document('notification', nid, st, title, reqs, f'Fonti · {title} · {st}', body, states))
+        manifest['screens'].append({'id': nid, 'kind': 'notification', 'title': title, 'opens_from': under, 'requirements': reqs, 'states': states, 'not_applicable': na})
+    (ROOT / 'manifest.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
+    n = sum(len(s['states']) for s in manifest['screens'])
+    print(len(manifest['screens']), 'screens,', n, 'files')
+
+
+if __name__ == '__main__':
+    main()
