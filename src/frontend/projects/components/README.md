@@ -2,7 +2,7 @@
 
 Standalone Angular 22 presentation controls for the [Fonti design system](../../../../docs/design-system/README.md).
 This package implements the presentation layer of [Browse and act](../../../../docs/detailed-designs/web/browse-and-act/README.md).
-All 68 standalone components are exported from [the public API](src/public-api.ts).
+All 69 standalone components are exported from [the public API](src/public-api.ts).
 Each has a folder with a TypeScript class, an HTML template and an SCSS stylesheet.
 The template uses the design system's BEM blocks, elements and modifiers. Local SCSS
 handles the Angular host and component-specific layout.
@@ -68,6 +68,7 @@ under [src/lib](src/lib), with these grouped entries and supporting controls.
 | Category list and chips   | CategoryList, Chips                                    |
 | Sample and quote          | SampleList, Quote                                      |
 | Fonti logo                | FontiLogo, FontiMark                                   |
+| Connection indicator      | ConnectionIndicator, ServerLine                        |
 | App shell                 | AppShell, PageHeader, SectionCard, Icon                |
 | Dialog                    | Dialog with drawer, confirmation and standard variants |
 | Tabs                      | Tabs, Tab                                              |

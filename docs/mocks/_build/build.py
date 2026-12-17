@@ -164,18 +164,31 @@ def bottom_nav(active):
     return f'<nav class="bottom-nav" aria-label="Fonti"><ul>{"".join(items)}</ul></nav>'
 
 
+ADDRESS = '127.0.0.1:4590'
+
+
+def connection(live=True):
+    """The design's connection indicator: a dot and the address, or the state in words when it drops."""
+    if live:
+        return f'<span class="conn" data-state="live"><span class="conn__dot" aria-hidden="true"></span><span class="sr-only">Live at </span><span class="conn__address">{ADDRESS}</span></span>'
+    return '<span class="conn" data-state="reconnecting"><span class="conn__dot" aria-hidden="true"></span>Reconnecting</span>'
+
+
+def server_line(live=True):
+    note = 'Running on this computer · <span class="server-line__version">Fonti 0.1</span>' if live else f'<code>{ADDRESS}</code> isn’t answering'
+    return f'<div class="server-line">{connection(live)}<span>{note}</span></div>'
+
+
 def shell(active, main, live=True):
-    status = ('<span class="adm-flag adm-success"><span class="dot--live" aria-hidden="true"></span>Live</span>' if live else
-              '<span class="adm-flag adm-muted">Reconnecting</span>')
     return f'''<div class="app adm">
   <aside class="app__side">
     <div class="app__brand">{logo(False)}</div>
     {side_nav(active)}
     <div class="app__household">{appearance("appearance-rail")}
-      <p class="server-line"><span>Running on this computer</span><code>127.0.0.1:4590</code><span>Fonti 0.1 · {status}</span></p></div>
+      {server_line(live)}</div>
   </aside>
   <div class="app__body">
-    <header class="app__top">{logo(False)}{status}</header>
+    <header class="app__top">{logo(False)}{connection(live)}</header>
     <main id="main" class="app__main">{main}</main>
   </div>
   {bottom_nav(active)}
@@ -845,13 +858,13 @@ PAGES = {
 OUTSIDE = {'sign-in', 'forbidden'}
 
 
-def page_body(screen, state, inert=False):
+def page_body(screen, state, inert=False, live=True):
     title, route, reqs, fn, states, na = PAGES[screen]
     main = fn(state)
     if screen in OUTSIDE:
         body = main
     else:
-        body = shell(SECTION_OF.get(screen), main)
+        body = shell(SECTION_OF.get(screen), main, live)
     if inert:
         body = '<!-- The page underneath stays visible for context but is inert while the overlay is open. -->\n<div inert aria-hidden="true">' + body + '</div>'
     return body
@@ -1192,7 +1205,8 @@ def main():
     for nid, (title, under, under_state, reqs, variants, na) in NOTES.items():
         states = list(variants)
         for st in states:
-            body = page_body(under, under_state) + '\n' + variants[st]()
+            live = not (nid == 'connection-banner' and st in ('warning', 'danger'))
+            body = page_body(under, under_state, live=live) + '\n' + variants[st]()
             write(ROOT / 'notifications' / nid / f'{st}.html', document('notification', nid, st, title, reqs, f'Fonti · {title} · {st}', body, states))
         manifest['screens'].append({'id': nid, 'kind': 'notification', 'title': title, 'opens_from': under, 'requirements': reqs, 'states': states, 'not_applicable': na})
     (ROOT / 'manifest.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')

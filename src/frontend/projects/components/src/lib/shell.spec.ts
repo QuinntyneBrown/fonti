@@ -15,11 +15,14 @@ it('presents all six destinations in the rail, four and More on phones', async (
     'Profiles',
   );
   expect(root.querySelector('.side-nav .badge')?.textContent).toContain('3');
-  expect(root.querySelector('.server-line code')?.textContent).toBe('127.0.0.1:4590');
+  expect(root.querySelector('.server-line .conn__address')?.textContent).toBe('127.0.0.1:4590');
+  expect(root.querySelector('.app__top .conn')?.textContent).toMatch(/Live at\s+127\.0\.0\.1:4590/);
   expect(root.querySelector('a.skip-link')?.getAttribute('href')).toBe('#main');
   expect(root.querySelector('main#main')).toBeTruthy();
   await update({ live: false, active: 'jobs' });
   expect(root.querySelector('.app__top')?.textContent).toContain('Reconnecting');
+  expect(root.querySelector('.app__top .conn__address')).toBeNull();
+  expect(root.querySelector('.server-line code')?.textContent).toBe('127.0.0.1:4590');
   expect(root.querySelector('summary')?.hasAttribute('aria-current')).toBe(false);
 });
 it('keeps appearance choices in sync and lets the system resume control', async () => {

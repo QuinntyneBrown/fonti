@@ -1,17 +1,13 @@
-<p class="server-line">
-  <span>Running on this computer</span>
-  <code class="server-line__address">{{ address() }}</code>
-  <span class="server-line__status" role="status">
-    @if (version()) {
-      Fonti {{ version() }} ·
-    }
-    <fn-status-flag [tone]="live() ? 'success' : 'muted'">
-      @if (live()) {
-        <span class="dot--live" aria-hidden="true"></span>
-        Live
-      } @else {
-        Reconnecting
+<div class="server-line" role="status">
+  <fn-connection-indicator [address]="address()" [live]="live()" />
+  <span class="server-line__note">
+    @if (live()) {
+      Running on this computer
+      @if (version()) {
+        · <span class="server-line__version">Fonti {{ version() }}</span>
       }
-    </fn-status-flag>
+    } @else {
+      <code>{{ address() }}</code> isn’t answering
+    }
   </span>
-</p>
+</div>

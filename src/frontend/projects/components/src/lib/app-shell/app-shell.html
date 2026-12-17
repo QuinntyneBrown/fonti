@@ -11,14 +11,7 @@
   <div class="app__body">
     <header class="app__top">
       <fn-fonti-logo [large]="false" />
-      <fn-status-flag [tone]="live() ? 'success' : 'muted'">
-        @if (live()) {
-          <span class="dot--live" aria-hidden="true"></span>
-          Live
-        } @else {
-          Reconnecting
-        }
-      </fn-status-flag>
+      <fn-connection-indicator [address]="address()" [live]="live()" />
     </header>
     <main class="app__main" id="main" tabindex="-1"><ng-content /></main>
   </div>
