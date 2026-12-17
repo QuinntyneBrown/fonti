@@ -9,6 +9,7 @@ export interface CoverageRow {
   category: string;
   cells: readonly (CoverageCell | null)[];
 }
+
 @Component({
   selector: 'fn-coverage-grid',
   imports: [DecimalPipe],

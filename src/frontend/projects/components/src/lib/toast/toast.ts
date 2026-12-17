@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { Icon } from '../icon/icon';
 import type { MessageTone } from '../alert/alert';
+
 @Component({
   selector: 'fn-toast',
   imports: [Icon],

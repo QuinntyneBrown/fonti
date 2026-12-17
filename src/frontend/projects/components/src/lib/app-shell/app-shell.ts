@@ -3,11 +3,11 @@ import { SkipLinkDirective } from '../skip-link/skip-link.directive';
 import { FontiLogo } from '../fonti-logo/fonti-logo';
 import { SidebarNavigation } from '../sidebar-navigation/sidebar-navigation';
 import { StatusFlag } from '../status-flag/status-flag';
-import { AppearanceSwitch } from '../appearance-switch/appearance-switch';
+import { AppearanceSwitch, type Theme } from '../appearance-switch/appearance-switch';
 import { ServerLine } from '../server-line/server-line';
 import { BottomNavigation } from '../bottom-navigation/bottom-navigation';
-import type { Theme } from '../appearance-switch/appearance-switch';
 import type { Section } from '../sidebar-navigation/sidebar-navigation';
+
 @Component({
   selector: 'fn-app-shell',
   imports: [
@@ -19,7 +19,6 @@ import type { Section } from '../sidebar-navigation/sidebar-navigation';
     ServerLine,
     BottomNavigation,
   ],
-
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
 })

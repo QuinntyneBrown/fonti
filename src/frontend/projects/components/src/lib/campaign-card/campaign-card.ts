@@ -10,6 +10,7 @@ const states = {
   starting: 'Starting',
   failed: 'Failed',
 };
+
 @Component({
   selector: 'fn-campaign-card',
   imports: [SourceStatus, ProgressBar, DecimalPipe],

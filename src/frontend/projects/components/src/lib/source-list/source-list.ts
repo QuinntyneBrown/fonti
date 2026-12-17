@@ -1,7 +1,6 @@
 import { Component, input, computed, model, output, booleanAttribute } from '@angular/core';
-import { Icon } from '../icon/icon';
+import { Icon, type IconName } from '../icon/icon';
 import { SourceStatus } from '../source-status/source-status';
-import type { IconName } from '../icon/icon';
 export interface SourceRow {
   id: string;
   name: string;
@@ -21,6 +20,7 @@ export interface SourceRow {
   action: 'Open' | 'Review' | 'Run' | 'Running' | 'Retry';
   disabled?: boolean;
 }
+
 @Component({
   selector: 'fn-source-list',
   imports: [Icon, SourceStatus],

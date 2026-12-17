@@ -1,8 +1,8 @@
 import { Component, input, computed, model } from '@angular/core';
 import { Icon } from '../icon/icon';
-import { AppearanceSwitch } from '../appearance-switch/appearance-switch';
+import { AppearanceSwitch, type Theme } from '../appearance-switch/appearance-switch';
 import { destinations, type Section } from '../sidebar-navigation/sidebar-navigation';
-import type { Theme } from '../appearance-switch/appearance-switch';
+
 @Component({
   selector: 'fn-more-tab',
   imports: [Icon, AppearanceSwitch],

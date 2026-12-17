@@ -2,7 +2,6 @@ import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'fn-page-header',
-
   templateUrl: './page-header.html',
   styleUrl: './page-header.scss',
 })

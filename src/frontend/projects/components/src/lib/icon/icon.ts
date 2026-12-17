@@ -44,9 +44,9 @@ export type IconName =
   | 'inbox'
   | 'lock'
   | 'compass';
+
 @Component({
   selector: 'fn-icon',
-
   templateUrl: './icon.html',
   styleUrl: './icon.scss',
 })

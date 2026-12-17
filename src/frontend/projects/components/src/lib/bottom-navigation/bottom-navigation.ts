@@ -3,10 +3,10 @@ import { Icon } from '../icon/icon';
 import { MoreTab } from '../more-tab/more-tab';
 import { destinations, type Section } from '../sidebar-navigation/sidebar-navigation';
 import type { Theme } from '../appearance-switch/appearance-switch';
+
 @Component({
   selector: 'fn-bottom-navigation',
   imports: [Icon, MoreTab],
-
   templateUrl: './bottom-navigation.html',
   styleUrl: './bottom-navigation.scss',
 })

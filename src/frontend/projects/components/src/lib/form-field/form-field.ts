@@ -1,6 +1,5 @@
-import { Component, input, computed, inject } from '@angular/core';
+import { Component, input, computed, inject, Directive, HostAttributeToken } from '@angular/core';
 import { Icon } from '../icon/icon';
-import { Directive, HostAttributeToken } from '@angular/core';
 @Directive({
   host: {
     '[attr.id]': 'field?.controlId() ?? id',
@@ -16,6 +15,7 @@ export class FieldControl {
   });
   protected readonly invalid = inject(new HostAttributeToken('aria-invalid'), { optional: true });
 }
+
 @Component({
   selector: 'fn-form-field',
   imports: [Icon],

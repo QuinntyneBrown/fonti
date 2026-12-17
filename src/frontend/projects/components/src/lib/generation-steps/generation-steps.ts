@@ -10,6 +10,7 @@ export interface GenerationStep {
   state: keyof typeof states;
   label: string;
 }
+
 @Component({
   selector: 'fn-generation-steps',
   imports: [Icon],

@@ -9,6 +9,7 @@ export interface EventPreview {
   category?: string | null;
   price?: number | string | null;
 }
+
 @Component({
   selector: 'fn-event-table',
   templateUrl: './event-table.html',

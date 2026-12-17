@@ -2,6 +2,7 @@ import { Component, input, model, booleanAttribute } from '@angular/core';
 import { Icon } from '../icon/icon';
 export type Theme = 'light' | 'dark' | 'system';
 let nextId = 0;
+
 @Component({
   selector: 'fn-appearance-switch',
   imports: [Icon],

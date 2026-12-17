@@ -6,6 +6,7 @@ export interface RadioOption {
   detail?: string;
   disabled?: boolean;
 }
+
 @Component({
   selector: 'fn-radio-group',
   templateUrl: './radio-group.html',

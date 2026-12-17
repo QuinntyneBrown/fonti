@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
-import { ButtonDirective } from './button.directive';
-import { ButtonInputs } from './button.directive';
+import { ButtonDirective, ButtonInputs } from './button.directive';
+
 @Component({
   selector: 'fn-button',
   imports: [ButtonDirective],

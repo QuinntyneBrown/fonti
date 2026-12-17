@@ -94,3 +94,9 @@ it('keeps selected collections ordered, excludes drafts and caps choices at five
   range.dispatchEvent(new Event('input'));
   expect(instance.limit()).toBe(12);
 });
+
+it('keeps compact row labels separate from their values', async () => {
+  const { root } = await render(SourceList, { rows });
+  expect(root.querySelector('.src-live')?.textContent).toMatch(/0\s+upcoming events/);
+  expect(root.querySelector('.src-health')?.textContent).toMatch(/—\s+healthy/);
+});
