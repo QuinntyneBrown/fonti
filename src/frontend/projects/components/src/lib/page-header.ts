@@ -1,16 +1,19 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
-/** The title at the top of every screen. */
 @Component({
   selector: 'fn-page-header',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <header class="page-header">
+  styles: '.src-actions:empty{display:none}',
+  template: `<header class="page-head adm-heading src-heading">
+    <div>
       <h1>{{ heading() }}</h1>
-      <ng-content />
-    </header>
-  `,
+      @if (subtitle()) {
+        <p class="text-muted">{{ subtitle() }}</p>
+      }
+    </div>
+    <div class="src-actions"><ng-content /></div>
+  </header>`,
 })
 export class PageHeader {
   readonly heading = input.required<string>();
+  readonly subtitle = input('');
 }
