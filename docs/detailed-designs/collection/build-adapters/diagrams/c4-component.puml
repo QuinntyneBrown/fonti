@@ -7,7 +7,7 @@ Container_Boundary(b, "Fonti.Application, Fonti.Adapters, Fonti.Agent and Fonti.
   Component(rec, "RecordFixtureHandler", "Fonti.Application", "One live response, secrets removed")
   Component(test, "TestAdapterHandler", "Fonti.Application", "Offline test against the fixture")
   Component(set, "AdapterSet", "Fonti.Adapters", "Built-in and generated adapters")
-  Component(builtin, "Built-in adapters", "Fonti.Adapters", "Feed; JSON API, CSV, sitemap with #19")
+  Component(builtin, "Built-in adapters", "Fonti.Adapters", "Feed, JSON API, CSV, sitemap")
   Component(files, "FixtureFiles", "Fonti.Infrastructure", "fixture.json and its backup")
   Component(gen, "AdapterGenerator", "Fonti.Agent", "Planned (#20): writes adapter and test")
   Component(check, "AdapterSafetyCheck", "Roslyn analyzer", "Planned (#20): allowed calls only")

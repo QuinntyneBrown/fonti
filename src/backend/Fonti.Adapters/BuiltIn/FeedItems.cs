@@ -89,7 +89,7 @@ internal static partial class FeedItems
     }
 
     /// <summary>ISO 8601, with the offset only if the feed gives one, and a date alone for a day.</summary>
-    private static string? Normalise(string? value)
+    internal static string? Normalise(string? value)
     {
         if (value is null)
         {
@@ -129,7 +129,7 @@ internal static partial class FeedItems
     }
 
     /// <summary>An RFC 822 date, as RSS has it, or an ISO 8601 one with an offset.</summary>
-    private static DateTimeOffset? Time(string? value)
+    internal static DateTimeOffset? Time(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
@@ -147,7 +147,7 @@ internal static partial class FeedItems
     private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>Markup becomes plain text, because feeds often put HTML, and HTML escaped twice, in their text.</summary>
-    private static string? Plain(string? value)
+    internal static string? Plain(string? value)
     {
         if (value is null)
         {

@@ -159,6 +159,13 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<string>("WaitsBecause")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("mapping")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Mapping")
+                        .HasDefaultValueSql("'{}'");
+
                     b.HasKey("Number");
 
                     b.HasIndex("CanonicalUrl")

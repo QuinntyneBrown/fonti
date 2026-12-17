@@ -20,6 +20,7 @@ class AdapterInfo {
   +string Version
   +List<SourceType> Types
   +List<string> RequiredConfig
+  +List<string> OptionalConfig
 }
 class AdapterContext {
   +Uri Url
@@ -47,6 +48,10 @@ interface IAdapters {
 }
 class AdapterSet
 class FeedAdapter
+class JsonApiAdapter
+class CsvAdapter
+class SitemapAdapter
+class MapSourceHandler
 class Fixture {
   +Uri Url
   +DateTimeOffset RecordedAt
@@ -67,6 +72,10 @@ class ReplayClient
 class NetworkWatch
 IAdapters <|.. AdapterSet
 IAdapter <|.. FeedAdapter
+IAdapter <|.. JsonApiAdapter
+IAdapter <|.. CsvAdapter
+IAdapter <|.. SitemapAdapter
+MapSourceHandler ..> IAdapters : checks fields with
 AdapterSet o-- IAdapter
 IAdapter ..> AdapterContext : reads with
 IAdapter ..> SourceItem : yields

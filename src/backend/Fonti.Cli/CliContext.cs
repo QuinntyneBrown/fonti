@@ -41,6 +41,7 @@ internal sealed class CliContext(
             .AddFontiAdapters()
             .AddScoped<RecordFixtureHandler>()
             .AddScoped<TestAdapterHandler>()
+            .AddScoped<MapSourceHandler>()
             .AddScoped<DiscoverSourcesHandler>()
             .AddScoped<AutoApprover>()
             .AddScoped<ApproveSourceHandler>()
