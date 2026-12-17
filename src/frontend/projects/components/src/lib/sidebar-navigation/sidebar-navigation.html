@@ -1,0 +1,17 @@
+<nav class="side-nav" aria-label="Fonti">
+  @for (link of links; track link.id) {
+    <a
+      class="side-nav__link"
+      [href]="link.href"
+      [attr.aria-current]="link.id === active() ? 'page' : null"
+    >
+      <fn-icon [name]="link.id" />
+      {{ link.label }}
+      @if (link.id === 'sources' && reviewCount() > 0) {
+        <fn-badge tone="count" [attr.aria-label]="reviewCount() + ' awaiting review'">
+          {{ reviewCount() }}
+        </fn-badge>
+      }
+    </a>
+  }
+</nav>

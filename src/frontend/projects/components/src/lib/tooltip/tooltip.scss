@@ -1,0 +1,10 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+.tooltip {
+  max-inline-size: min(80vw, var(--layout-popover-max));
+  white-space: normal;
+  inline-size: max-content;
+  overflow-wrap: anywhere;
+}

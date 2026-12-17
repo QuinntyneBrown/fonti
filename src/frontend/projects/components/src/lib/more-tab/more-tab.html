@@ -1,0 +1,26 @@
+<details
+  tabindex="-1"
+  class="adm-navmore"
+  #details
+  (keydown.escape)="details.open = false; summary.focus()"
+>
+  <summary
+    #summary
+    [attr.aria-current]="current() ? 'page' : null"
+    [attr.data-current]="current() || null"
+  >
+    <fn-icon name="more" />
+    More
+  </summary>
+  <div class="adm-navmore__menu adm-menu">
+    @for (link of links; track link.id) {
+      <a [href]="link.href" [attr.aria-current]="link.id === active() ? 'page' : null">
+        <fn-icon [name]="link.id" />
+        {{ link.label }}
+      </a>
+    }
+    <div class="adm-navmore__option adm-option">
+      <fn-appearance-switch compact [(theme)]="theme" />
+    </div>
+  </div>
+</details>

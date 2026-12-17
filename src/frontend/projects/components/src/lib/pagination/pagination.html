@@ -1,0 +1,38 @@
+@if (pages() > 1) {
+  <nav aria-label="Pagination">
+    <ul class="pagination">
+      <li>
+        <button
+          type="button"
+          [disabled]="current() === 1"
+          [attr.aria-disabled]="current() === 1"
+          (click)="page.set(current() - 1)"
+        >
+          Previous
+        </button>
+      </li>
+      @for (number of numbers(); track number) {
+        <li>
+          <button
+            type="button"
+            [attr.aria-label]="'Page ' + number"
+            [attr.aria-current]="number === current() ? 'page' : null"
+            (click)="page.set(number)"
+          >
+            {{ number }}
+          </button>
+        </li>
+      }
+      <li>
+        <button
+          type="button"
+          [disabled]="current() === pages()"
+          [attr.aria-disabled]="current() === pages()"
+          (click)="page.set(current() + 1)"
+        >
+          Next
+        </button>
+      </li>
+    </ul>
+  </nav>
+}

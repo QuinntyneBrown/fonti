@@ -1,0 +1,17 @@
+<nav class="bottom-nav" aria-label="Fonti">
+  <ul>
+    @for (link of links; track link.id) {
+      <li class="bottom-nav__item">
+        <a
+          class="bottom-nav__link"
+          [href]="link.href"
+          [attr.aria-current]="link.id === active() ? 'page' : null"
+        >
+          <fn-icon [name]="link.id" />
+          {{ link.label }}
+        </a>
+      </li>
+    }
+    <li class="bottom-nav__item"><fn-more-tab [active]="active()" [(theme)]="theme" /></li>
+  </ul>
+</nav>

@@ -1,0 +1,13 @@
+<label class="switch">
+  <input
+    class="switch__control"
+    #box
+    type="checkbox"
+    role="switch"
+    [name]="name()"
+    [checked]="checked()"
+    [disabled]="disabled()"
+    (change)="checked.set(box.checked)"
+  />
+  <ng-content />
+</label>
