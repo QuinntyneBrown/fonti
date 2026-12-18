@@ -86,8 +86,9 @@ No test runs a database engine, not even SQLite in memory. No test uses the netw
 
 ### Keeping them fast
 
-The backend's share of the two minutes is its build, about 30 seconds in CI, and its tests. Each test project runs in a process of its own, all at the same time, and the machine in CI has four cores. So the tests take as long as the work they give the processor, and about a third of that is each process compiling the code it runs for the first time.
+The backend's share of the two minutes is its build, about 30 seconds in CI, and its tests. Each test project runs in a process of its own, several at the same time, and the machine in CI has four cores. So the tests take as long as the work they give the processor, and about a third of that is each process compiling the code it runs for the first time.
 
+- `dotnet test` starts as many test projects at once as the computer has cores, four in CI, in the order `src/backend/Fonti.sln` lists them, and starts the next when one ends. So the solution lists the test projects from the longest to the shortest: `Fonti.Cli.Tests`, `Fonti.Cli.Memory.Tests` and `Fonti.Api.Tests` start first. Keep that order when adding a project.
 - To see where the time goes, run `dotnet test src/backend/Fonti.sln --no-build --logger "console;verbosity=normal"`, which prints each test's time. Measure a change on a quiet computer, or by the `backend test` line of the CI run: other work on the same computer can double a time.
 - A test that measures the memory of its process goes in `tests/Fonti.Cli.Memory.Tests`, and nowhere else. That project's tests run one at a time, in the collection `MeasuredAlone`, in a process that holds no other test, beside the other projects. In a project with other tests, they would run alone after all of them, and every second of theirs would be a second of the whole run.
 - Set a large test up with as little as it needs. `LargeSourceTests` records and tests its adapter on two items, and only the job it measures reads 100,000. A test needs that many only where the requirement names the number.
