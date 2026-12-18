@@ -87,13 +87,22 @@ async function installFrontend() {
 
 async function verifyFrontend() {
   await Promise.all([step('frontend lint', 'npm run lint', frontend), step('frontend build', 'npm run build', frontend)]);
-  await step(shard ? `frontend e2e ${shard.slice(8)}` : 'frontend e2e', shard ? `npm run e2e:built -- ${shard}` : 'npm run e2e:built', frontend);
+  await oneAtATime(() => step(shard ? `frontend e2e ${shard.slice(8)}` : 'frontend e2e', shard ? `npm run e2e:built -- ${shard}` : 'npm run e2e:built', frontend));
 }
 
 // Built once and then tested: faster than letting dotnet test build each test project, and it shows which part is slow.
+// Builds run side by side, but the two test runs take turns. Each uses every core, and run together
+// the browser tests timed out at random on a busy computer. Taking turns costs some seconds, not failures.
+let testing = Promise.resolve();
+function oneAtATime(run) {
+  const turn = testing.then(run);
+  testing = turn.catch(() => {});
+  return turn;
+}
+
 async function verifyBackend() {
   await step('backend build', 'dotnet build src/backend/Fonti.sln --nologo -p:FontiWithoutInterface=true');
-  await step('backend test', 'dotnet test src/backend/Fonti.sln --nologo --no-build');
+  await oneAtATime(() => step('backend test', 'dotnet test src/backend/Fonti.sln --nologo --no-build'));
 }
 
 const named = { backend: args.includes('backend'), frontend: args.includes('frontend') };

@@ -54,6 +54,10 @@ Each screen has a page object in `e2e/pages/<screen>.page.ts`, which finds thing
 
 `push` and `disconnect` drive `/api/stream` through a stand-in for `EventSource`, because a faked response can only be sent whole. The app must read the stream with `EventSource`.
 
+## Why the tests take turns
+
+`verify.mjs` builds the backend and the frontend side by side, then runs their tests one after the other. Each test run uses every core. Run together on a busy computer, the browser tests timed out at random, in 1 run of 4. Taking turns adds a few seconds and removes those failures. Keep it that way. If a browser test still fails only when the computer is busy, it is waiting for something it should not: see "Testing a screen".
+
 ## Building the backend
 
 `dotnet build` copies the built interface from `src/frontend/dist` into `wwwroot` beside the `fonti` command, so that `fonti serve` can host it. `verify.mjs` builds with `-p:FontiWithoutInterface=true` instead. No backend test needs the interface, and the frontend build rewrites `dist` at the same time, so copying it would fail the build at random. To try `fonti serve` by hand, build the frontend first, then run `dotnet build` without that property.
