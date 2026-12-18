@@ -1,0 +1,52 @@
+@let l = list();
+<fn-page-header heading="Jobs" [subtitle]="subtitle()">
+  @if (l && nothingYet()) {
+    <a fnButton variant="primary" href="/sources">Go to sources</a>
+  } @else {
+    <button fnButton variant="primary" (click)="runningDue.set(true)"><fn-icon name="play" />Run all due</button>
+  }
+</fn-page-header>
+@if (failed()) {
+  <fn-empty-state heading="Couldn’t load the jobs." icon="alert" error>
+    <p class="text-muted">The run history didn’t answer. Running jobs carry on; this only affects the list.</p>
+    <button fnButton (click)="tryAgain()"><fn-icon name="refresh" />Try again</button>
+  </fn-empty-state>
+} @else if (!l) {
+  <p class="sr-only" role="status">Loading the jobs…</p>
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+} @else if (nothingYet()) {
+  <fn-empty-state heading="No jobs yet" icon="jobs">
+    <p class="text-muted">
+      A job runs once a source is approved and its adapter passes its test. Approve a source, or start a campaign to
+      find some.
+    </p>
+    <a fnButton variant="primary" href="/sources">Go to sources</a>
+  </fn-empty-state>
+} @else {
+  <fn-source-list
+    kind="runs"
+    heading="Runs, newest first"
+    [rows]="rows()"
+    [filters]="filters()"
+    [filter]="label()"
+    (filterChange)="chooseTab($event)"
+    [query]="query()"
+    (queryChange)="find($event)"
+    (actionSelected)="act($event)"
+  >
+    <p empty class="src-none">No {{ label() === 'All' ? '' : label().toLowerCase() + ' ' }}runs.</p>
+    @if (l.pages > 1 && showing()) {
+      <nav class="cluster cluster--between" aria-label="Pages">
+        <p class="text-muted">{{ showing() }}</p>
+        <fn-pagination [page]="l.page" (pageChange)="toPage($event)" [pages]="l.pages" />
+      </nav>
+    }
+  </fn-source-list>
+}
+<fn-run-due [(open)]="runningDue" (done)="reload()" />
+@if (cancelling(); as run) {
+  <fn-cancel-run [runId]="run.id" [name]="run.name" [open]="true" (openChange)="$event || cancelling.set(null)" (done)="reload()" />
+}

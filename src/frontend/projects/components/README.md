@@ -2,7 +2,7 @@
 
 Standalone Angular 22 presentation controls for the [Fonti design system](../../../../docs/design-system/README.md).
 This package implements the presentation layer of [Browse and act](../../../../docs/detailed-designs/web/browse-and-act/README.md).
-All 73 standalone components are exported from [the public API](src/public-api.ts).
+All 74 standalone components are exported from [the public API](src/public-api.ts).
 Each has a folder with a TypeScript class, an HTML template and an SCSS stylesheet.
 The template uses the design system's BEM blocks, elements and modifiers. Local SCSS
 handles the Angular host and component-specific layout.
@@ -76,12 +76,15 @@ under [src/lib](src/lib), with these grouped entries and supporting controls.
 | Tabs                      | Tabs, Tab                                              |
 | Toast                     | ToastRegion, Toast, ToastOutlet (`fn-toasts`)          |
 | Form field                | FormField, TextField, Select, Textarea, IntervalField  |
-| Source list               | SourceList, SourceStatus, RunList, RecentRuns          |
+| Source list               | SourceList, SourceStatus, RunList, RecentRuns, DueList |
 | Collection source         | SourcePanel                                            |
 
 `Toasts` is the one service here: a feature calls `show(message, tone, action?)`, and `fn-toasts`
 shows the toasts in the shell, or inside the dialog open on top, where the page below is inert.
 `RadioGroup` takes an `error` and projects content, such as a link, between its legend and options.
+`SourceList` lists sources, or with `kind="runs"` job runs, with the Jobs screen's columns, words and
+actions; a row's `actionHref` makes its action a link. `DescriptionList` facts can link with `href`
+and show code with `mono`.
 
 `format` exports the words for dates, times, durations and counts that every screen shares, such as
 `dayTime`, `ago`, `every` and `plural`, so feature libraries need not repeat them.

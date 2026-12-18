@@ -1,0 +1,128 @@
+@let r = run();
+<fn-back-link-admin href="/jobs">Jobs</fn-back-link-admin>
+@if (failed()) {
+  <fn-page-header [heading]="'Run ' + id()" subtitle="&nbsp;" />
+  <fn-empty-state heading="Couldn’t load this run." icon="alert" error>
+    <p class="text-muted">Its record is still in the catalog. Try again in a moment.</p>
+    <button fnButton (click)="tryAgain()"><fn-icon name="refresh" />Try again</button>
+  </fn-empty-state>
+} @else if (r === undefined) {
+  <fn-empty-state heading="No run with that ID" icon="jobs">
+    <p class="text-muted">It may be from another data folder. The Jobs screen lists every run in this one.</p>
+    <a fnButton variant="primary" href="/jobs">Go to jobs</a>
+  </fn-empty-state>
+} @else if (!r) {
+  <fn-page-header [heading]="'Run ' + id()" subtitle="&nbsp;" />
+  <p class="sr-only" role="status">Loading the run…</p>
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+} @else {
+  @let line = r.line;
+  <fn-page-header [heading]="'Run ' + line.id" [subtitle]="subtitle()">
+    @switch (line.result) {
+      @case ('running') {
+        @if (r.canCancel) {
+          <button fnButton variant="danger-quiet" (click)="cancelling.set(true)">Cancel</button>
+        }
+      }
+      @case ('queued') {}
+      @case ('failed') {
+        @if (line.sourceId) {
+          <a fnButton variant="ghost" [href]="'/sources/' + line.sourceId">Open source</a>
+          <button fnButton variant="primary" [busy]="queuing()" (click)="queue(true)"><fn-icon name="retry" />Retry</button>
+        }
+      }
+      @default {
+        @if (r.hasFile) {
+          <a fnButton variant="ghost" [href]="fileUrl()" download><fn-icon name="download" />Download JSON</a>
+        }
+        @if (line.sourceId) {
+          <button fnButton variant="primary" [busy]="queuing()" (click)="queue(false)">Run again</button>
+        }
+      }
+    }
+  </fn-page-header>
+  @switch (line.result) {
+    @case ('running') {
+      <fn-status-flag class="run-flag">Running</fn-status-flag>
+      <div class="box">
+        <div class="camp-progress">
+          <p>
+            <span>Running for {{ elapsed() }}</span>
+          </p>
+          <fn-progress-bar label="Run progress" />
+        </div>
+      </div>
+    }
+    @case ('failed') {
+      <fn-alert tone="danger">
+        <p>
+          <b>{{ line.error ?? 'The run failed' }}.</b> The log below says what happened. If the source now needs
+          attention, batch runs skip it until you clear it with Retry.
+        </p>
+      </fn-alert>
+    }
+    @case ('cancelled') {
+      <div class="box box--quiet">
+        <p>
+          <b>Cancelled by you.</b> The job stopped after its current request. No file was written and the source’s
+          cursor is unchanged, so the next run starts where the last good one ended.
+        </p>
+      </div>
+    }
+    @case ('nothingNew') {
+      <div class="box box--quiet">
+        <p><b>Nothing new.</b> The source answered “not modified”, so no file was written. The run still counts as successful.</p>
+      </div>
+    }
+    @default {
+      <fn-source-status class="run-status" [tone]="result()!.tone">{{ result()!.word }}</fn-source-status>
+      <fn-stat-row [items]="stats()" />
+      <div class="page-grid-2">
+        <section class="sec" aria-labelledby="run-events">
+          <div class="sec-line">
+            <h2 id="run-events">
+              {{ r.hasFile ? 'First ' + r.events.length + ' of ' + plural(r.eventCount, 'event', 'events') : 'Events' }}
+            </h2>
+          </div>
+          @if (!r.hasFile) {
+            <p class="text-muted">Its file is no longer where the run wrote it, so its events can’t be shown.</p>
+          } @else if (r.events.length) {
+            <p class="text-muted">In Oggio’s event format, ready for Import events.</p>
+            <fn-event-table [events]="events()" />
+          } @else {
+            <p class="text-muted">The file has no events.</p>
+          }
+          @if (r.outputPath) {
+            <p class="mono text-muted run-file">{{ r.outputPath }}</p>
+          }
+        </section>
+        <div>
+          <section class="sec" aria-labelledby="run-left-out">
+            <h2 id="run-left-out">Why items were left out</h2>
+            @if (leftOut().length) {
+              <fn-left-out-list [items]="leftOut()" />
+            } @else {
+              <p class="text-muted">Nothing was left out.</p>
+            }
+          </section>
+          <section class="sec" aria-labelledby="run-details">
+            <h2 id="run-details">Details</h2>
+            <fn-description-list [columns]="2" [items]="details()" />
+          </section>
+        </div>
+      </div>
+    }
+  }
+  <section class="sec" aria-labelledby="run-log">
+    <h2 id="run-log">Log</h2>
+    @if (log().length) {
+      <fn-run-log [lines]="log()" />
+    } @else {
+      <p class="text-muted">No log lines for this run. Fonti keeps 30 days of logs.</p>
+    }
+  </section>
+  @if (line.result === 'running') {
+    <fn-cancel-run [runId]="line.id" [name]="name()" [(open)]="cancelling" (done)="reload()" />
+  }
+}

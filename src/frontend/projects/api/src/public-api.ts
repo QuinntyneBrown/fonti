@@ -4,6 +4,7 @@
 
 export * from './lib/api-base-url';
 export * from './lib/dashboard';
+export * from './lib/jobs';
 export * from './lib/live-updates';
 export * from './lib/provide-fonti-api';
 export * from './lib/server-errors';

@@ -21,6 +21,7 @@ export function line(id: string, name: string, extra: Partial<SourceLineDto> = {
     health: 100,
     topics: ['Pregnancy and the early years in the GTA'],
     adapter: null,
+    queued: false,
     ...extra,
   };
 }

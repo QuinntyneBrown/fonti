@@ -1,4 +1,4 @@
-import type { DashboardDto, SourcePageDto } from '@fonti/api';
+import type { DashboardDto, JobPageDto, SourcePageDto } from '@fonti/api';
 import { test as base, type Page, type Route } from '@playwright/test';
 import { serveApp } from './app';
 
@@ -29,6 +29,16 @@ export const NO_SOURCES: SourcePageDto = {
 };
 
 /** A request the app sent to the fake API. */
+export const NO_JOBS: JobPageDto = {
+  counts: { all: 0, running: 0, queued: 0, succeeded: 0, failed: 0, cancelled: 0 },
+  eventsToday: 0,
+  matching: 0,
+  page: 1,
+  pages: 1,
+  rows: [],
+  queued: [],
+};
+
 export interface SentRequest {
   query: URLSearchParams;
   body: unknown;
@@ -48,6 +58,7 @@ export class FakeApi {
     this.json('GET', '/api/session', SIGNED_IN);
     this.json('GET', '/api/dashboard', EMPTY_DASHBOARD);
     this.json('GET', '/api/sources', NO_SOURCES);
+    this.json('GET', '/api/jobs', NO_JOBS);
   }
 
   async install(): Promise<void> {

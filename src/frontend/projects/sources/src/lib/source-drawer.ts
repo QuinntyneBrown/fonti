@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { ActionRefused, LiveUpdates, SourceDetailsDto, SourceRunDto, SourcesApi } from '@fonti/api';
+import { ActionRefused, JobsApi, LiveUpdates, SourceDetailsDto, SourceRunDto, SourcesApi } from '@fonti/api';
 import {
   Alert,
   ButtonDirective,
@@ -53,6 +53,7 @@ import { TERMS, TYPE_NAMES, address, hasBuiltIn, inARow, needsAdapter, status } 
 })
 export class SourceDrawer {
   private readonly api = inject(SourcesApi);
+  private readonly jobs = inject(JobsApi);
   private readonly live = inject(LiveUpdates);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
@@ -67,6 +68,13 @@ export class SourceDrawer {
   protected readonly action = signal<'approve' | 'reject' | 'retire' | 'schedule' | 'generate' | null>(null);
   protected readonly recording = signal(false);
   protected readonly testing = signal(false);
+  protected readonly queuing = signal(false);
+
+  /** Run now's words: a source already queued or running can't be queued again (L2-054). */
+  protected readonly runWord = computed(() => {
+    const line = this.source()?.line;
+    return line?.queued ? 'Queued' : line?.lastResult === 'running' ? 'Running' : null;
+  });
   private request = 0;
 
   protected readonly status = computed(() => {
@@ -183,6 +191,22 @@ export class SourceDrawer {
       this.toasts.show(`Couldn’t record a fixture. ${reason(problem)}`, 'danger', { label: 'Try again', run: () => void this.record() });
     } finally {
       this.recording.set(false);
+    }
+  }
+
+  /** Run now, or Clear and retry, which first says the source no longer needs attention (L2-054). */
+  protected async run(clear: boolean): Promise<void> {
+    const s = this.source();
+    if (!s) return;
+    this.queuing.set(true);
+    try {
+      await this.jobs.runSource(s.line.id, clear);
+      this.toasts.show(`Queued ${s.line.name}. It starts when a slot is free.`, 'info');
+      void this.load(s.line.id);
+    } catch (problem) {
+      this.toasts.show(`Couldn’t queue it. ${reason(problem)}`, 'danger');
+    } finally {
+      this.queuing.set(false);
     }
   }
 

@@ -42,6 +42,7 @@ public static class InfrastructureServices
             FontiLog.Create(provider.GetRequiredService<DataFolder>(), provider.GetRequiredService<SecretMasker>(), verbose), dispose: true));
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         services.AddSingleton<IRunStore, CatalogRunStore>();
+        services.AddSingleton<IRunLog, Logging.RunLogFiles>();
         services.AddSingleton<RunRecorder>();
         services.AddSingleton<ISourceStore, CatalogSourceStore>();
         services.AddSingleton<ICampaignStore, CatalogCampaignStore>();

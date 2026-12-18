@@ -27,11 +27,12 @@ public sealed record SourcePage(
     IReadOnlyDictionary<SourceTab, int> Counts, int Matching, int Page, int Pages, IReadOnlyList<SourceLine> Rows, IReadOnlyList<SourceLine> NeedAttention);
 
 /// <param name="LastCount">Events the last run wrote, when it is one of the last 30 days' runs.</param>
+/// <param name="Queued">Whether it waits in fonti serve's queue for a slot (L2-054).</param>
 /// <param name="Health">The share of the last 30 days' finished runs that worked, from 0 to 100, or null if none ran.</param>
 public sealed record SourceLine(
     string Id, string Name, Uri Url, SourceType Type, SourceState State, string? Attention, int FailuresInARow,
     int? EveryMinutes, DateTimeOffset? NextRunAt, DateTimeOffset? LastRunAt, RunResult? LastResult, int? LastCount, string? LastError,
-    int? Health, IReadOnlyList<string> Topics, string? Adapter);
+    int? Health, IReadOnlyList<string> Topics, string? Adapter, bool Queued);
 
 /// <summary>Everything the drawer shows about one source (L2-055, L2-008).</summary>
 /// <param name="RecentRuns">The last 10 runs, newest first.</param>
@@ -50,7 +51,7 @@ public sealed record SourceRun(
     string Id, RunResult Result, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, int Count, int LeftOut, string? Error);
 
 /// <summary>Reads the Sources screen and the source drawer from the catalog.</summary>
-public sealed class SourceViews(ISourceStore sources, IRunStore runs, TimeProvider clock)
+public sealed class SourceViews(ISourceStore sources, IRunStore runs, JobQueue queue, TimeProvider clock)
 {
     public const int PageSize = 50;
 
@@ -116,7 +117,7 @@ public sealed class SourceViews(ISourceStore sources, IRunStore runs, TimeProvid
         _ => true,
     };
 
-    private static SourceLine Line(Source source, RunResult? lastResult, ILookup<string, Run> recent)
+    private SourceLine Line(Source source, RunResult? lastResult, ILookup<string, Run> recent)
     {
         var runs = recent[source.Id].ToList();
         var last = runs.FirstOrDefault();
@@ -127,7 +128,7 @@ public sealed class SourceViews(ISourceStore sources, IRunStore runs, TimeProvid
         return new SourceLine(
             source.Id, source.Name, source.EntryUrl, source.Type, source.State, source.Attention, source.FailuresInARow,
             source.EveryMinutes, source.NextRunAt, source.LastRunAt, last?.Result ?? lastResult, last?.Count, last?.Error,
-            health, [.. source.Topics.Select(t => t.Name)], source.Adapter);
+            health, [.. source.Topics.Select(t => t.Name)], source.Adapter, queue.IsQueued(source.Id));
     }
 
     private static SourceRun Run(Run run) =>

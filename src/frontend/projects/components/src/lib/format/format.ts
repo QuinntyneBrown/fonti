@@ -92,3 +92,14 @@ export function every(minutes: number): string {
   if (minutes % 60 === 0) return `Every ${minutes / 60} h`;
   return `Every ${duration(minutes * 60_000)}`;
 }
+
+const logClock = new Intl.DateTimeFormat('en-CA', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+
+/** A log line's time, such as "10:41:12", as a run's log shows it. */
+export function logTime(at: string): string {
+  return logClock
+    .formatToParts(new Date(at))
+    .filter((part) => part.type === 'hour' || part.type === 'minute' || part.type === 'second' || (part.type === 'literal' && part.value === ':'))
+    .map((part) => part.value)
+    .join('');
+}

@@ -5,11 +5,11 @@
   @for (item of items(); track $index) {
     @if (columns() === 1 && variant() !== 'source') {
       <dt>{{ item.label }}</dt>
-      <dd>{{ item.value }}</dd>
+      <dd [class.mono]="item.mono">@if (item.href) {<a [href]="item.href">{{ item.value }}</a>} @else {<ng-container>{{ item.value }}</ng-container>}</dd>
     } @else {
       <div>
         <dt>{{ item.label }}</dt>
-        <dd>{{ item.value }}</dd>
+        <dd [class.mono]="item.mono">@if (item.href) {<a [href]="item.href">{{ item.value }}</a>} @else {<ng-container>{{ item.value }}</ng-container>}</dd>
       </div>
     }
   }
