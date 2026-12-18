@@ -91,6 +91,22 @@ test('choosing sources and an action changes them together, and Undo puts it bac
   await expect(page.getByText('Undone.')).toBeVisible();
 });
 
+test('a tag added to the chosen sources is named as it was written', async ({ page, api }) => {
+  api.json('POST', '/api/sources/bulk', done(2));
+  const sources = new SourcesPage(page);
+  await sources.open();
+
+  await sources.select('Mississauga Library · events');
+  await sources.select('Trillium Health · prenatal classes');
+  await sources.bulkBar.getByRole('button', { name: 'Tag', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Tag the selected sources' });
+  await dialog.getByRole('textbox', { name: 'Tag' }).fill('Drop-In Fridays');
+  await dialog.getByRole('button', { name: 'Add tag' }).click();
+
+  await expect.poll(() => api.sent('POST', '/api/sources/bulk')[0]?.body).toEqual({ ids: ['src_0001', 'src_0005'], action: 'tag', value: 'Drop-In Fridays' });
+  await expect(page.getByText(/Tagged 2 sources #Drop-In Fridays\./)).toBeVisible();
+});
+
 test('every matching source can be chosen at once, including those on other pages, and more than 50 asks first', async ({ page, api }) => {
   api.json('POST', '/api/sources/bulk', done(148));
   const sources = new SourcesPage(page);

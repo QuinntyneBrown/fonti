@@ -92,6 +92,14 @@ export const FIELDS: { value: SourceField; label: string }[] = [
   { value: 'tags', label: 'Tags' },
 ];
 
+/** The actions that name a tag or a collection, which is said as the owner wrote it (L2-063). */
+const NAMED: readonly BulkActionName[] = ['tag', 'untag', 'collect', 'uncollect'];
+
+/** What an action is said to set: a name as it was written, anything else in lower case. */
+function said(pending: { action: BulkActionName; label: string }): string {
+  return NAMED.includes(pending.action) ? pending.label : pending.label.toLowerCase();
+}
+
 /** What an action does, asked before and told after (L2-070). */
 const PHRASES: Record<BulkActionName, { ask: (n: string, v: string) => string; done: (n: string, v: string) => string }> = {
   favourite: { ask: (n) => `Mark ${n} as favourite`, done: (n) => `Marked ${n} as favourite.` },
@@ -662,7 +670,7 @@ export class SourcesPage {
   }
 
   protected ask(pending: Pending): string {
-    return PHRASES[pending.action].ask(plural(pending.count, 'source', 'sources'), pending.label.toLowerCase());
+    return PHRASES[pending.action].ask(plural(pending.count, 'source', 'sources'), said(pending));
   }
 
   protected confirm(): void {
@@ -1002,12 +1010,11 @@ export class SourcesPage {
     }
     this.busy.set(false);
     const changed = plural(result.changed, 'source', 'sources');
-    const label = pending.label.toLowerCase();
     if (result.failed.length) {
       const verb = PARTLY[pending.action] ?? 'Changed';
       this.failure.set({ heading: `${verb} ${count(result.changed)} of ${plural(pending.count, 'source', 'sources')}.`, failed: result.failed });
     } else {
-      this.offerUndo(PHRASES[pending.action].done(changed, pending.action === 'collect' || pending.action === 'uncollect' ? pending.label : label), result.undo);
+      this.offerUndo(PHRASES[pending.action].done(changed, said(pending)), result.undo);
     }
     void this.load(this.sourceQuery());
     void this.loadGroups(this.sourceQuery(), this.group(), this.then());
