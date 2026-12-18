@@ -1,0 +1,51 @@
+@startuml
+title UML sequence behaviour — A job finishes while the dashboard is open
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "DashboardPage" as page
+  participant "DashboardApi" as client
+  participant "LiveUpdates" as live
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "LiveEndpoints" as ep
+  participant "ChangeMarks" as marks
+  participant "DashboardHandler" as handler
+end box
+database "fonti.db" as db
+participant "fonti run (another terminal)" as cli
+actor -> page : Open the dashboard
+page -> client : get()
+client -> ep : GET /api/dashboard
+ep -> handler : Counts, running campaigns, last 10 runs
+handler -> db : Read sources, runs and campaigns
+ep --> page : Sources by state, jobs, events today, last runs (L2-053)
+live -> ep : GET /api/stream
+ep -> marks : Read the first marks
+loop every second
+  ep -> marks : Read marks for sources, jobs and campaigns
+  marks -> db : Read the catalog, whichever process wrote it
+end
+cli -> db : The job ends: Succeeded, 12 events
+ep -> marks : Marks for jobs changed
+ep --> live : event job
+live -> page : jobs counter goes up
+page -> client : get()
+client -> ep : GET /api/dashboard
+ep --> page : The run shows Succeeded within 2 seconds (L2-057)
+== fonti serve stops or the connection drops ==
+ep --> live : event stopping, then the stream ends
+live -> page : Banner "Fonti is stopping", then "Fonti has stopped"
+live -> ep : Every 2 seconds: GET /api/session, then GET /api/stream
+note right of live
+  A dropped connection shows
+  "Lost connection to Fonti. Retrying…"
+  with Retry now (L2-057)
+end note
+ep --> live : Stream open again
+live -> page : Banner "Reconnected"; every screen reloads
+@enduml

@@ -10,7 +10,10 @@ The web interface is a small Angular application laid out like Oggio Admin. It h
 ## Description
 
 - **`fonti` application** — `src/frontend/projects/fonti`: `app.config.ts`, `app.routes.ts` and the shell (side rail, phone header, bottom bar). It owns no feature screens.
-- **`api` library** — typed services (`SourcesApi`, `JobsApi`, `CampaignsApi`, `ProfilesApi`, `SettingsApi`), DTOs, the CSRF interceptor, and `LiveUpdates`, which reads `/api/stream` and reconnects after a lost connection with the banner "Lost connection to Fonti. Retrying…".
+- **`api` library** — typed services (`DashboardApi`, `SourcesApi`, `JobsApi`, `CampaignsApi`, `ProfilesApi`, `SettingsApi`), DTOs, the CSRF interceptor, and `LiveUpdates`, which reads `/api/stream`. Its `connection` signal is `connecting`, `live`, `lost`, `reconnected`, `stopping` or `stopped`, and its `sources`, `jobs` and `campaigns` counters go up on each change, so a screen reloads by reading them in an effect. After a lost connection it checks `GET /api/session` every 2 seconds, or at once on "Retry now", then opens the stream again and bumps every counter. A session that has ended goes to sign-in.
+- **Dashboard** — `GET /api/dashboard` answers from `DashboardHandler`: sources by state, jobs running and queued, the events that today's succeeded jobs wrote, each running campaign's progress and its current step, and the last 10 runs of any kind. The page composes `fn-page-header`, `fn-stat-row`, `fn-campaign-card`, `fn-run-list` and `fn-source-attention` ("Needs you"), and shows the mocks' empty, loading and error states. Its request carries `SHOWS_ITS_OWN_ERRORS`, so a 500 shows "Couldn’t load the dashboard." rather than the server error page.
+- **Live stream** — `GET /api/stream` is a server-sent event stream. Every second it reads `ChangeMarks`: a hash of each source's state, attention and last run, of the newest 50 runs and every running or queued one, and of each campaign's state and progress. It reads the catalog rather than listening inside the process, so a `fonti run` in another terminal shows too. When a hash changes it sends `source`, `job` or `campaign`; when `fonti serve` stops it sends `stopping` and ends. Kestrel stops before the worker, so with nothing to finish the page goes straight to "Fonti has stopped".
+- **Connection banner** — the shell shows it in `.banner-slot` with `fn-alert banner`: warning "Lost connection to Fonti. Retrying…" with "Retry now", success "Reconnected" for 4 seconds, info "Fonti is stopping" and danger "Fonti has stopped". The connection flag in the rail turns off while lost or stopped.
 - **`components` library** — the design-system components extracted from `docs/design-system/`.
 - **Feature libraries** — `dashboard`, `sources` (list, drawer, approve, reject, retire, schedule, generate adapter), `jobs` (runs, run detail, cancel, run due), `campaigns` (list, detail, coverage grid, start, stop), `profiles` and `settings` (settings and sign-in pages). Each exports a lazy route table.
 - **Lists** — 50 rows per page from the API; filters and search run on the server and return within 300 ms (L2-060).
@@ -26,6 +29,7 @@ The feature realizes the following level-2 (L2) requirements. Each L2 requiremen
 | `L2-054` | `L1-018` | The Jobs screen shall list, run, cancel and open runs, with log lines, left-out counts, the first 20 events and the JSON download. |
 | `L2-055` | `L1-018` | The Sources screen shall list, filter and search sources, open one in a drawer, and approve, reject, retire, record fixtures and generate or test adapters. |
 | `L2-056` | `L1-018` | The Campaigns screen shall start, stop and resume campaigns and show progress and a coverage grid. |
+| `L2-057` | `L1-018` | Every screen shall show a change within 2 seconds without a reload, and say when the connection is lost and reconnect. |
 | `L2-058` | `L1-019` | The interface shall follow Oggio Admin's responsive layout from 320 px, with a side rail from MD and a bottom bar below it. |
 | `L2-059` | `L1-019` | Every screen shall meet WCAG 2.2 AA, work by keyboard, announce state changes and follow the system theme. |
 | `L2-060` | `L1-011` | Every screen shall be usable within 1 second on a full catalog, with lists of 50 rows filtered within 300 ms. |
@@ -61,3 +65,9 @@ The class diagram shows the types the feature introduces and how they relate.
 The sequence traces each step that enforces a requirement to its L2 identifier.
 
 ![Sequence diagram: review a source from the list](diagrams/sequence-review.png)
+
+### Behaviour — a job finishes while the dashboard is open
+
+The stream reads the catalog every second, so a job that another terminal runs shows within 2 seconds; a dropped connection retries until `fonti serve` answers.
+
+![Sequence diagram: a job finishes while the dashboard is open](diagrams/sequence-live-dashboard.png)

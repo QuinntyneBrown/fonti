@@ -173,12 +173,14 @@ It works once. Stop Fonti with Ctrl+C.
 
 | Screen | What you can do |
 |---|---|
-| Dashboard | See sources by state, running and queued jobs, campaign progress, events written today and the last runs |
+| Dashboard | See sources by state, running and queued jobs, campaign progress, events written today, the last 10 runs and what needs you |
 | Sources | Filter, search and open sources. Approve, reject, retire, schedule, record fixtures, and generate or test adapters |
 | Jobs | Follow runs live. Run now, run all due, cancel, read the log, preview events and download the JSON |
 | Campaigns | Start, stop and resume campaigns. See which categories and municipalities have coverage and which have gaps |
 | Profiles | Read a profile's scope and categories, and turn automatic approval on or off |
 | Settings | Contact, request limits, language model and budgets |
+
+Every screen shows a change within 2 seconds, including one that a `fonti` command in another terminal makes. If the connection drops, a banner says "Lost connection to Fonti. Retrying…" and the page reconnects on its own.
 
 To stop Fonti, press <kbd>Ctrl</kbd>+<kbd>C</kbd>. Running jobs stop cleanly, and campaigns pause at a checkpoint.
 

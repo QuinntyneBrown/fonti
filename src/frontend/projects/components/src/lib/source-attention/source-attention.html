@@ -1,5 +1,5 @@
-<section class="src-attention" aria-label="Needs attention">
-  <h2>Needs attention</h2>
+<section class="src-attention" [attr.aria-label]="heading()">
+  <h2>{{ heading() }}</h2>
   @if (items().length) {
     <ul>
       @for (item of visible(); track item.id) {

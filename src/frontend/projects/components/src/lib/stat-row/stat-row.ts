@@ -4,6 +4,8 @@ export interface Stat {
   label: string;
   value: number | string;
   detail?: string;
+  /** Makes the detail a link, such as "See them". */
+  href?: string;
   level?: 'bad' | 'good';
 }
 

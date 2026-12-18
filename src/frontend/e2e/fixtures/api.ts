@@ -1,3 +1,4 @@
+import type { DashboardDto } from '@fonti/api';
 import { test as base, type Page, type Route } from '@playwright/test';
 import { serveApp } from './app';
 
@@ -5,6 +6,17 @@ type Handler = (route: Route) => Promise<void> | void;
 
 /** What GET /api/session answers once the browser is signed in. */
 export const SIGNED_IN = { address: '127.0.0.1:4590', version: '0.1.0' };
+
+/** What GET /api/dashboard answers when nothing has been set up: no sources, runs or campaigns. */
+export const EMPTY_DASHBOARD: DashboardDto = {
+  today: '2026-12-17',
+  sources: { total: 0, approved: 0, awaitingReview: 0, rejected: 0, retired: 0, needAttention: 0 },
+  jobsRunning: 0,
+  jobsQueued: 0,
+  eventsToday: 0,
+  campaigns: [],
+  lastRuns: [],
+};
 
 /** A request the app sent to the fake API. */
 export interface SentRequest {
@@ -24,6 +36,7 @@ export class FakeApi {
   constructor(private readonly page: Page) {
     // Signed in, as after opening the link fonti serve printed. A test of signing in changes it.
     this.json('GET', '/api/session', SIGNED_IN);
+    this.json('GET', '/api/dashboard', EMPTY_DASHBOARD);
   }
 
   async install(): Promise<void> {

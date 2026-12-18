@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
-import { ServerErrors, SessionService } from '@fonti/api';
-import { AppShell, Section, Theme, destinations } from '@fonti/components';
+import { LiveUpdates, ServerErrors, SessionService } from '@fonti/api';
+import { Alert, AppShell, ButtonDirective, Section, Theme, destinations } from '@fonti/components';
 import { filter, map } from 'rxjs';
 import { ServerErrorPage } from './pages/server-error-page';
 
@@ -14,7 +14,7 @@ const THEME_KEY = 'fonti-theme';
  */
 @Component({
   selector: 'fn-root',
-  imports: [AppShell, RouterOutlet, ServerErrorPage],
+  imports: [Alert, AppShell, ButtonDirective, RouterOutlet, ServerErrorPage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   host: { '(click)': 'follow($event)' },
@@ -23,6 +23,11 @@ export class App {
   private readonly router = inject(Router);
   protected readonly session = inject(SessionService);
   protected readonly errors = inject(ServerErrors);
+  protected readonly live = inject(LiveUpdates);
+  /** Whether the page is in touch with fonti serve, for the connection flag. */
+  protected readonly connected = computed(
+    () => this.session.state() !== 'unreachable' && !['lost', 'stopped'].includes(this.live.connection()),
+  );
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -41,9 +46,17 @@ export class App {
   protected readonly address = computed(() => this.session.session()?.address ?? location.host);
   protected readonly theme = signal<Theme>(stored(localStorage.getItem(THEME_KEY)));
 
+  /** Kept at once, not on the next change detection, so that a page opened right after keeps it too. */
+  protected chooseTheme(theme: Theme): void {
+    this.theme.set(theme);
+    localStorage.setItem(THEME_KEY, theme);
+  }
+
   constructor() {
     if (!this.alone()) void this.session.check();
-    effect(() => localStorage.setItem(THEME_KEY, this.theme()));
+    effect(() => {
+      if (this.session.state() === 'signed-in') this.live.start();
+    });
     effect(() => {
       if (this.session.state() === 'signed-out' && !this.alone()) {
         void this.router.navigateByUrl('/sign-in');

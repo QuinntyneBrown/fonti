@@ -1,0 +1,62 @@
+@let d = dashboard();
+@if (d && d.sources.total === 0) {
+  <fn-page-header heading="Dashboard" [subtitle]="subtitle()" />
+  <fn-empty-state heading="No sources yet." icon="compass">
+    <p class="text-muted">
+      Start a campaign for a topic profile. It searches for feeds, APIs and pages, approves the ones that pass
+      every rule and starts collecting events.
+    </p>
+    <a fnButton variant="accent" href="/campaigns"><fn-icon name="play" />Start a campaign</a>
+    <a fnButton variant="ghost" href="/settings">Check settings first</a>
+  </fn-empty-state>
+} @else {
+  <fn-page-header heading="Dashboard" [subtitle]="subtitle()">
+    <a fnButton variant="accent" href="/campaigns"><fn-icon name="play" />Start a campaign</a>
+  </fn-page-header>
+  @if (failed()) {
+    <fn-empty-state heading="Couldn’t load the dashboard." icon="alert" error>
+      <p class="text-muted">
+        Fonti is running, but the catalog didn’t answer. Jobs and campaigns carry on in the background.
+      </p>
+      <button fnButton (click)="retry()"><fn-icon name="refresh" />Try again</button>
+    </fn-empty-state>
+  } @else if (!d) {
+    <p class="sr-only" role="status">Loading the dashboard…</p>
+    <fn-skeleton shape="title" />
+    <fn-skeleton shape="row" />
+    <fn-skeleton shape="row" />
+    <fn-skeleton shape="row" />
+  } @else {
+    <fn-stat-row [items]="stats()" />
+    <div class="page-grid-2">
+      <div>
+        <section class="sec" aria-labelledby="dashboard-campaign">
+          <div class="sec-line">
+            <h2 id="dashboard-campaign">{{ d.campaigns.length > 1 ? 'Campaigns' : 'Campaign' }}</h2>
+            <a href="/campaigns">All campaigns</a>
+          </div>
+          @for (campaign of d.campaigns; track campaign.id) {
+            <fn-campaign-card
+              [heading]="campaign.name"
+              [href]="'/campaigns/' + campaign.id"
+              [state]="campaign.waiting ? 'waiting' : 'running'"
+              [window]="window(campaign)"
+              [summary]="summary(campaign)"
+              [completed]="campaign.stepsDone"
+              [total]="campaign.steps"
+            />
+          } @empty {
+            <p class="text-muted">No campaign is running.</p>
+          }
+        </section>
+        <fn-run-list heading="Last runs" [rows]="runs()">
+          <a actions href="/jobs">All jobs</a>
+          <p empty class="text-muted">No runs yet.</p>
+        </fn-run-list>
+      </div>
+      <div class="sec">
+        <fn-source-attention heading="Needs you" [items]="needsYou()" (actionSelected)="open($event)" />
+      </div>
+    </div>
+  }
+}

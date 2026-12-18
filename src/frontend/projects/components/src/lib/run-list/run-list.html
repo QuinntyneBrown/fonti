@@ -1,0 +1,57 @@
+<section class="sec" [attr.aria-labelledby]="headingId">
+  <div class="sec-line">
+    <h2 [id]="headingId">{{ heading() }}</h2>
+    <ng-content select="[actions]" />
+  </div>
+  <div class="src-table">
+    @for (row of rows(); track row.id) {
+      <article class="src-row" [class.src-row--reasoned]="!!row.reason">
+        <span></span>
+        <div class="src-name">
+          <span class="src-symbol"><fn-icon [name]="row.icon ?? 'jobs'" /></span>
+          <div>
+            <a [href]="row.href">{{ row.name }}</a>
+            <p class="mono">{{ row.detail }}</p>
+          </div>
+        </div>
+        <fn-source-status [tone]="row.tone">
+          <span class="sr-only">Status:&ngsp;</span>{{ row.status }}
+        </fn-source-status>
+        <div class="src-facts">
+          <p class="src-often">
+            {{ row.when }}
+            <small>{{ row.whenDetail }}</small>
+          </p>
+          <p class="src-last">
+            <span class="src-word">Took&ngsp;</span>{{ row.took ?? '—' }}
+          </p>
+          <p class="src-live">
+            <b>{{ row.events ?? '—' }}</b>
+            <span class="src-word">&ngsp;events written</span>
+          </p>
+          <p class="src-health">
+            <b>{{ row.leftOut ?? '—' }}</b>
+            <span class="src-word">&ngsp;left out</span>
+          </p>
+          @if (row.reason) {
+            <p class="src-reason">{{ row.reason }}</p>
+          }
+        </div>
+        @if (row.action === 'Cancel') {
+          <button type="button" class="src-go" (click)="actionSelected.emit(row)">
+            <fn-icon name="stop" size="sm" />
+            Cancel
+            <span class="sr-only">&ngsp;{{ row.name }}</span>
+          </button>
+        } @else {
+          <a class="src-go" [href]="row.href">
+            Open
+            <span class="sr-only">&ngsp;{{ row.name }}</span>
+          </a>
+        }
+      </article>
+    } @empty {
+      <ng-content select="[empty]" />
+    }
+  </div>
+</section>

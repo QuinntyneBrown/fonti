@@ -30,6 +30,8 @@ public static class FontiWeb
         builder.Services.AddSingleton<WebSession>();
         builder.Services.AddSingleton<AppPages>();
         builder.Services.AddProblemDetails();
+        builder.Services.ConfigureHttpJsonOptions(json =>
+            json.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
         register(builder.Services);
 
         var app = builder.Build();
@@ -38,6 +40,7 @@ public static class FontiWeb
         app.UseMiddleware<ServerErrors>();
         app.UseMiddleware<RequestGuard>();
         SessionEndpoints.Map(app);
+        LiveEndpoints.Map(app);
         app.Map("/api/{**rest}", () => Results.Problem(statusCode: 404, title: "Fonti has no such address."));
         app.MapFallback("/{**path}", async (HttpContext context, AppPages pages) => await pages.ServeAsync(context));
         return app;

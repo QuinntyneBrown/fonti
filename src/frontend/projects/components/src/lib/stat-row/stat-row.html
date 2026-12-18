@@ -3,7 +3,9 @@
     <div class="stat-row__item stat" [attr.data-level]="item.level">
       <p class="stat__label">{{ item.label }}</p>
       <p class="stat__value">{{ item.value }}</p>
-      @if (item.detail) {
+      @if (item.detail && item.href) {
+        <small><a [href]="item.href">{{ item.detail }}</a></small>
+      } @else if (item.detail) {
         <small>{{ item.detail }}</small>
       }
     </div>
