@@ -1,8 +1,9 @@
 // Acceptance Test
-// Traces to: L2-055, L2-008, L2-035
+// Traces to: L2-055, L2-008, L2-035, L2-052
 // Description: the Sources screen lists sources by tab, searches by name or address and pages by
 // 50; a source opens in a drawer over the list with its details, sample and recent runs; a source
-// that needs attention shows why, with its failed runs, under Needs you and in its drawer.
+// that needs attention shows why, with its failed runs, under Needs you and in its drawer. Text
+// from a source is shown as written, never as markup.
 
 import { expect, test } from '../fixtures/api';
 import { LIBRARY, PEEL, PEEL_DETAILS, SOURCES, TRILLIUM, TRILLIUM_DETAILS, details, line } from '../fixtures/sources';
@@ -219,4 +220,34 @@ test('a source that does not exist says so in the drawer', async ({ page, api })
 
   await expect(sources.drawer.getByRole('heading', { name: 'No source with that ID.' })).toBeVisible();
   await expect(sources.rows()).toHaveCount(3);
+});
+
+test('text from a source is shown as written, never as markup, and its address opens in a new tab', async ({ page, api }) => {
+  const marked = { ...TRILLIUM, id: 'src_0007', name: '<b>Brampton</b> Library <img src="x">', url: 'https://brampton.example/events' };
+  api.json('GET', '/api/sources', { ...SOURCES, rows: [marked] });
+  api.json(
+    'GET',
+    '/api/sources/src_0007',
+    {
+      ...TRILLIUM_DETAILS,
+      line: marked,
+      termsQuote: '<script>document.title = "changed"</script>Do not copy.',
+      sample: [{ title: '<i>Baby</i> time', start: '2027-01-14T15:00:00Z', venue: 'Main <u>branch</u>', url: null }],
+    },
+  );
+  const sources = new SourcesPage(page);
+
+  await sources.open('/sources/src_0007');
+
+  await expect(sources.row('<b>Brampton</b> Library <img src="x">')).toBeVisible();
+  await expect(sources.drawer).toContainText('<script>document.title = "changed"</script>Do not copy.');
+  await expect(sources.drawer).toContainText('<i>Baby</i> time');
+  await expect(sources.drawer).toContainText('Main <u>branch</u>');
+  for (const made of ['b:text-is("Brampton")', 'i:text-is("Baby")', 'u:text-is("branch")', 'img[src="x"]', 'script:has-text("changed")']) {
+    await expect(page.locator(made)).toHaveCount(0);
+  }
+  expect(await page.title()).not.toBe('changed');
+  const address = sources.drawer.getByRole('link', { name: /brampton\.example\/events/ });
+  await expect(address).toHaveAttribute('target', '_blank');
+  await expect(address).toHaveAttribute('rel', 'noopener noreferrer');
 });

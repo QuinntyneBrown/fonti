@@ -1,9 +1,10 @@
 // Acceptance Test
-// Traces to: L2-015, L2-034, L2-029, L2-031, L2-036
+// Traces to: L2-015, L2-033, L2-034, L2-029, L2-031, L2-036
 // Description: fonti run reads an approved, tested source and writes its events to a file in the
 // output folder, which appears under its final name only when the job succeeds.
 
 using System.Text.Json;
+using Fonti.Application.Fetching;
 using Fonti.Domain.Runs;
 using Fonti.Domain.Sources;
 
@@ -104,6 +105,21 @@ public sealed class RunJobTests : IDisposable
         Assert.Contains("not well-formed", result.Error);
         Assert.Empty(Directory.GetFiles(Output, "*", SearchOption.AllDirectories));
         Assert.Equal(RunResult.Failed, Runs().Last().Result);
+    }
+
+    [Fact]
+    public void A_job_whose_every_try_fails_is_recorded_as_failed_with_the_last_status()
+    {
+        Ready(Items(2));
+        home.Sites.Fails(Feed, new FetchException(FetchFailure.Refused, "library.example answered 503.", 503));
+
+        var result = CliRunner.Run(home, "run", "src_0001");
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("library.example answered 503.", result.Error);
+        var run = Runs().Last();
+        Assert.Equal((RunKind.Job, RunResult.Failed, "library.example answered 503."), (run.Kind, run.Result, run.Error));
+        Assert.Empty(Directory.GetFiles(Output, "*", SearchOption.AllDirectories));
     }
 
     [Fact]
