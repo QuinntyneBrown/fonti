@@ -1,0 +1,38 @@
+@startuml
+title UML sequence behaviour — A change fails and is tried again
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "RecordTagsEditor" as editor
+  participant "FindByTag" as find
+  participant "TagsPage" as page
+  participant "RecordTagsApi" as rapi
+  participant "TaggedApi" as tapi
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "TagEndpoints" as ep
+  participant "RecordTags" as tags
+  participant "CatalogTagStore" as store
+end box
+actor -> editor : Chooses Online in the list
+editor -> rapi : add("job", "run_0001", "Online")
+rapi -> ep : POST /api/tagged/job/run_0001 { name: "Online" }
+ep --> rapi : No answer: fonti serve has stopped
+rapi --> editor : TagChangeFailed, offline
+editor -> editor : Keeps the change. The tags and the numbers stay as last confirmed
+editor -> actor : "Couldn’t add “Online”." Fonti isn’t answering. Try again
+actor -> editor : Starts fonti serve, then chooses Try again
+editor -> rapi : add("job", "run_0001", "Online"), the same change
+rapi -> ep : POST /api/tagged/job/run_0001 { name: "Online" }
+ep -> tags : AddAsync
+tags -> store : AssignAsync: a tag the run holds already changes nothing, so a change that was kept unseen is not kept twice
+ep --> rapi : 200 [Prenatal, Toronto, Online]
+rapi --> editor : The confirmed tags
+editor -> find : changed(tags)
+find -> page : The tags changed
+find -> tapi : find(search)
+@enduml

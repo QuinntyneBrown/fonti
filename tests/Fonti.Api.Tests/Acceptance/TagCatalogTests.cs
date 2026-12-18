@@ -1,5 +1,5 @@
 // Acceptance Test
-// Traces to: L2-077, L2-052, L2-063, L2-065, L2-066, L2-067, L2-069, L2-070, L2-071, L2-074
+// Traces to: L2-077, L2-080, L2-052, L2-063, L2-065, L2-066, L2-067, L2-069, L2-070, L2-071, L2-074
 // Description: sources tagged before shared tags are still found, filtered, grouped, kept in
 // saved views and undone by their tags; every way of tagging a source uses one tag; and a tag on
 // a job run or a campaign marks that record alone.
@@ -103,6 +103,15 @@ public sealed class TagCatalogTests : IAsyncLifetime
         Assert.Equal(("tag_0002", 3, 0, 0), Use(tags[1]));
         Assert.Equal(["tag_0002"], Ids(await GetAsync("/api/tagged/source/src_0003")));
         Assert.Equal([Peel, Library, York], Names(await GetAsync("/api/sources?tag=toronto")));
+
+        // Edit tags in Find by tag sends the record's own route (L2-080). Sent twice, it makes one tag, and the source shows it.
+        await SendAsync(HttpMethod.Post, "/api/tagged/source/src_0003", new { name = "Evening" });
+        var (twice, _) = await SendAsync(HttpMethod.Post, "/api/tagged/source/src_0003", new { name = " evening " });
+
+        Assert.Equal(HttpStatusCode.OK, twice);
+        var evening = Assert.Single((await GetAsync("/api/tags")).EnumerateArray(), t => string.Equals(t.GetProperty("name").GetString(), "evening", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(("tag_0003", 1, 0, 0), Use(evening));
+        Assert.Equal(["toronto", "Evening"], Strings((await GetAsync("/api/sources/src_0003")).GetProperty("line").GetProperty("tags")));
     }
 
     [Fact]

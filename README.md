@@ -177,7 +177,7 @@ It works once. Stop Fonti with Ctrl+C.
 | Sources | Filter, search and open sources. Approve, reject, retire, schedule, record fixtures, and generate or test adapters |
 | Jobs | Follow runs live. Run now, run all due, cancel, read the log, preview events and download the JSON |
 | Campaigns | Start, stop and resume campaigns. See which categories and municipalities have coverage and which have gaps |
-| Tags | Find sources, jobs and campaigns by the tags they must have and the tags to leave out. Create and edit the tags |
+| Tags | Find sources, jobs and campaigns by the tags they must have and the tags to leave out, and change a record’s tags beside it. Create and edit the tags |
 | Profiles | Read a profile's scope and categories, and turn automatic approval on or off |
 | Settings | Contact, request limits, language model and budgets |
 

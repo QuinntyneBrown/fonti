@@ -149,10 +149,10 @@ export class FakeApi {
     this.handlers.set(`${method} ${path}`, (route) => route.fulfill({ status, json: body }));
   }
 
-  /** Answers `method path` with what `body` makes of the request's query, as a search does. A `Refused` is answered as Fonti refuses. */
-  answer(method: string, path: string, body: (query: URLSearchParams) => unknown): void {
+  /** Answers `method path` with what `body` makes of the request's query and of what it sent, as a search or a change does. A `Refused` is answered as Fonti refuses. */
+  answer(method: string, path: string, body: (query: URLSearchParams, sent: unknown) => unknown): void {
     this.handlers.set(`${method} ${path}`, (route) => {
-      const made = body(new URL(route.request().url()).searchParams);
+      const made = body(new URL(route.request().url()).searchParams, route.request().postDataJSON());
       return made instanceof Refused ? route.fulfill({ status: made.status, json: { title: made.title } }) : route.fulfill({ json: made });
     });
   }

@@ -1,0 +1,77 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Edit a record's tags in Find by tag
+
+package "@fonti/api" {
+  class RecordTagsApi {
+    +add(kind, id, name): Promise<TaggedTagDto[]>
+    +remove(kind, id, tagId): Promise<TaggedTagDto[]>
+  }
+  class TagChangeFailed {
+    +reason: string | null
+    +offline: boolean
+  }
+  class TaggedTagDto {
+    +id: string
+    +name: string
+    +colour: TagColour
+  }
+}
+
+package "@fonti/tags" {
+  class RecordTagsEditor {
+    +record: TaggedRecordDto
+    +tags: TagDto[]
+    +open: boolean
+    +leaving: boolean
+    +opened()
+    +changed(tags: TaggedTagDto[])
+    +closed()
+    +focusTrigger()
+    -text
+    -highlighted
+    -saving: Change | null
+    -failed: Change | null
+  }
+  class Change {
+    +add: string | null
+    +remove: TaggedTagDto | null
+  }
+  class Offer {
+    +tags: TagDto[]
+    +create: string | null
+    +problem: string | null
+  }
+  class "tag-offer" as offer <<functions>> {
+    +offer(tags, held, text): Offer
+  }
+  class FindByTag {
+    -editing: string | null
+    -held: HeldRow | null
+    -left: string | null
+    +tagsChanged()
+  }
+  class HeldRow {
+    +record: TaggedRecordDto
+    +index: number
+  }
+}
+
+RecordTagsEditor --> RecordTagsApi : sends a change
+RecordTagsApi ..> TagChangeFailed : throws
+RecordTagsApi ..> TaggedTagDto : returns
+RecordTagsEditor --> offer : asks
+offer ..> Offer : returns
+RecordTagsEditor *-- Change
+FindByTag o-- RecordTagsEditor : one for each row
+FindByTag *-- HeldRow
+@enduml

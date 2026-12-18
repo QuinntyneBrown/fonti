@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { LiveUpdates, SearchFailed, TAGGED_KINDS, type TagDto, TaggedApi, type TaggedKind, type TaggedPageDto, type TaggedSearch } from '@fonti/api';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild, viewChildren } from '@angular/core';
+import { LiveUpdates, SearchFailed, TAGGED_KINDS, type TagDto, TaggedApi, type TaggedKind, type TaggedPageDto, type TaggedRecordDto, type TaggedSearch, type TaggedTagDto } from '@fonti/api';
 import { ButtonDirective, ButtonLinkDirective, EmptyState, Icon, type IconName, Pagination, Skeleton, TagPill, count, plural } from '@fonti/components';
 import { FinderState } from './finder-state';
 import { RecordList } from './record-list';
+import { RecordTagsEditor } from './record-tags-editor';
 import { type TagFilter, keep, need, queryLine, summary, tagNames } from './tag-filter';
 import { TagPicker, used } from './tag-picker';
 
@@ -16,14 +18,20 @@ const KINDS: readonly { kind: TaggedKind; label: string; icon: IconName; of: (pa
   { kind: 'campaign', label: 'Campaigns', icon: 'campaigns', of: (page) => page.campaigns },
 ];
 
+/** What tells one record from every other: its kind and its ID. */
+const key = (record: Pick<TaggedRecordDto, 'kind' | 'id'>) => `${record.kind} ${record.id}`;
+
 /**
  * The first tab of the Tags screen (L2-079): finds sources, job runs and campaigns by the tags
  * they must have and the tags to leave out. What is searched for is in `FinderState`; this shows
  * it, asks Fonti again whenever it, a tag or the catalog changes, and tells the result's states apart.
+ *
+ * Each row has Edit tags (L2-080). The row whose editor is open is held: it stays in the list even
+ * when a newer result no longer has it, and leaves when the editor closes.
  */
 @Component({
   selector: 'fn-find-by-tag',
-  imports: [ButtonDirective, ButtonLinkDirective, EmptyState, Icon, Pagination, RecordList, Skeleton, TagPicker, TagPill],
+  imports: [ButtonDirective, ButtonLinkDirective, EmptyState, Icon, NgTemplateOutlet, Pagination, RecordList, RecordTagsEditor, Skeleton, TagPicker, TagPill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './find-by-tag.html',
   styles: `
@@ -42,6 +50,8 @@ export class FindByTag {
 
   /** Every tag, or null while they load. A tag that is no longer among them leaves the search. */
   readonly tags = input.required<readonly TagDto[] | null>();
+  /** A record's tags were changed here, so every tag's use may have changed. */
+  readonly tagsChanged = output<void>();
 
   /** The last answer, or null before the first. It stays while a newer one is on its way. */
   protected readonly answer = signal<TaggedPageDto | null>(null);
@@ -51,6 +61,13 @@ export class FindByTag {
   protected readonly failure = signal<'offline' | 'error' | null>(null);
   protected readonly busy = signal(false);
   private readonly textBox = viewChild<ElementRef<HTMLInputElement>>('textBox');
+  private readonly editors = viewChildren(RecordTagsEditor);
+  /** The record whose editor is open. */
+  protected readonly editing = signal<string | null>(null);
+  /** That record as it was last confirmed, and its place in the list. */
+  private readonly held = signal<{ record: TaggedRecordDto; index: number } | null>(null);
+  /** The title of the record that left the result when its editor closed. */
+  protected readonly left = signal<string | null>(null);
   private request = 0;
   /** What the last request asked, and the tags as they were then. */
   private asked = '';
@@ -96,7 +113,21 @@ export class FindByTag {
     return `Showing ${count(first)}–${count(first + answer.rows.length - 1)} of ${count(answer.matching)}`;
   });
 
+  /** The rows of the result, with the held row kept in its place when the result no longer has it. */
+  protected readonly rows = computed(() => {
+    const [answer, held] = [this.answer(), this.held()];
+    if (!answer) return [];
+    if (!held || answer.rows.some((row) => key(row) === key(held.record))) return answer.rows;
+    return [...answer.rows.slice(0, held.index), held.record, ...answer.rows.slice(held.index)];
+  });
+  /** The held record no longer matches the search. */
+  protected readonly leaving = computed(() => {
+    const [answer, held] = [this.answer(), this.held()];
+    return !!answer && !!held && !answer.rows.some((row) => key(row) === key(held.record));
+  });
+
   protected readonly placeholders = [1, 2, 3, 4, 5];
+  protected readonly key = key;
   protected readonly plural = plural;
   protected readonly used = used;
 
@@ -106,6 +137,11 @@ export class FindByTag {
       if (!tags) return;
       const known = new Set(tags.map((tag) => tag.id));
       untracked(() => this.state.filter.update((filter) => keep(filter, (id) => known.has(id))));
+    });
+    effect(() => {
+      // What is said of the last search is not said of the next.
+      this.state.search();
+      untracked(() => this.left.set(null));
     });
     effect(() => {
       const search = this.state.search();
@@ -141,6 +177,50 @@ export class FindByTag {
   protected clearText(): void {
     this.state.setText('');
     this.textBox()?.nativeElement.focus();
+  }
+
+  /** Opens the record's editor, which closes any other, or closes it. */
+  protected edit(record: TaggedRecordDto, open: boolean): void {
+    if (!open) {
+      if (this.editing() === key(record)) this.editing.set(null);
+      return;
+    }
+    this.release();
+    this.held.set({ record, index: this.rows().findIndex((row) => key(row) === key(record)) });
+    this.editing.set(key(record));
+  }
+
+  /** Fonti kept a change to the record's tags: the row shows them, and the search and the tags are read again. */
+  protected retagged(record: TaggedRecordDto, tags: TaggedTagDto[]): void {
+    const same = (row: TaggedRecordDto) => key(row) === key(record);
+    this.answer.update((answer) => answer && { ...answer, rows: answer.rows.map((row) => (same(row) ? { ...row, tags } : row)) });
+    this.held.update((held) => (held && same(held.record) ? { ...held, record: { ...held.record, tags } } : held));
+    this.tagsChanged.emit();
+    void this.load(this.state.search());
+  }
+
+  /** The record's editor is shut and has nothing left to save. */
+  protected closed(record: TaggedRecordDto): void {
+    if (this.editing() === key(record)) this.editing.set(null);
+    const held = this.held();
+    if (held && key(held.record) === key(record)) this.release();
+  }
+
+  /** Lets the held row go. If the result no longer has it, it leaves the list, and a line says so. */
+  private release(): void {
+    const held = this.held();
+    if (!held) return;
+    const [rows, gone] = [this.rows(), this.leaving()];
+    this.held.set(null);
+    if (!gone) return;
+    this.left.set(held.record.title);
+    // The focus was on the row that left: it goes to the next row, or the one before, or the search.
+    const editor = (record?: TaggedRecordDto) => record && this.editors().find((each) => key(each.record()) === key(record));
+    if (!editor(held.record)?.hasFocus()) return;
+    const at = rows.findIndex((row) => key(row) === key(held.record));
+    const next = editor(rows[at + 1]) ?? editor(rows[at - 1]);
+    if (next) next.focusTrigger();
+    else this.textBox()?.nativeElement.focus();
   }
 
   protected tryAgain(): void {

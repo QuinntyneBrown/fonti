@@ -3,7 +3,7 @@
 </fn-page-header>
 <fn-tabs label="Tags" [active]="tab()" (activeChange)="show($event)">
   <fn-tab label="Find by tag">
-    <fn-find-by-tag [tags]="tags()" />
+    <fn-find-by-tag [tags]="tags()" (tagsChanged)="refresh()" />
   </fn-tab>
   <fn-tab label="Manage tags">
     <fn-manage-tags [tags]="tags()" [failed]="failed()" (create)="openDialog(null)" (edit)="openDialog($event)" (retry)="tryAgain()" />

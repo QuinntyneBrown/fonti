@@ -1,0 +1,40 @@
+@startuml
+title UML sequence behaviour — A record leaves the result
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "RecordTagsEditor" as editor
+  participant "FindByTag" as find
+  participant "TagsPage" as page
+  participant "RecordTagsApi" as rapi
+  participant "TaggedApi" as tapi
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "TagEndpoints" as ep
+  participant "RecordTags" as tags
+  participant "CatalogTagStore" as store
+end box
+note over find : The search needs Prenatal and Toronto. The editor of a source that has both is open.
+actor -> editor : Chooses "Remove Toronto from …"
+editor -> rapi : remove("source", "src_0001", "tag_0002")
+rapi -> ep : DELETE /api/tagged/source/src_0001/tag_0002
+ep -> tags : RemoveAsync
+tags -> store : UnassignAsync: the tag stays in the catalog
+ep --> rapi : 200 [Prenatal, Free]
+rapi --> editor : The confirmed tags
+editor -> find : changed(tags)
+find -> page : The tags changed
+find -> tapi : find(search)
+tapi --> find : 4 records, without the source
+find -> find : The numbers and the summary say 4. The held row stays where it was
+find -> editor : leaving = true
+editor -> actor : "No longer matches this search. It leaves the list when you close this."
+actor -> editor : Presses Escape
+editor -> find : closed
+find -> find : The row goes; a line says which record left and that the search is unchanged
+find -> find : The focus was in the editor: it moves to Edit tags of the next row
+@enduml

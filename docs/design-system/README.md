@@ -61,6 +61,7 @@ The mocks link these files directly, so a token change shows in every mock.
 | [Tag list](components/tag-list.html) | Every tag with its meaning, how many sources, jobs and campaigns hold it, who made it and when, and its actions. | pages/tags-manage/default, pages/tags-manage/searched, pages/tags-manage/no-results |
 | [Tag finder](components/tag-finder.html) | Chooses the tags a record must have and the tags to leave out, and whether it needs all of them or any. | pages/tags/default, pages/tags/filtered, pages/tags/any |
 | [Record list](components/record-list.html) | Sources, job runs and campaigns in one list, each with its kind, status, title, context and tags. | pages/tags/default, pages/tags/filtered, pages/tags/searched |
+| [Tag editor](components/tag-editor.html) | Changes the tags of one source, job run or campaign from its row, without leaving the list. | pages/tags/editing, pages/tags/editing-create, pages/tags/editing-invalid |
 
 ## Components from the base system
 
@@ -147,7 +148,7 @@ These pages come from the base design system, unchanged apart from navigation. T
 
 ## Changelog
 
-- 17 December 2026: adopted the base design system; kept the 45 components Fonti's mocks use; added 19 Fonti components.
+- 17 December 2026: adopted the base design system; kept the 45 components Fonti's mocks use; added 20 Fonti components.
 - 18 December 2026: added the source manager (L2-063 to L2-076): 5 components (source marks, filter chips, bulk action bar, views and collections panel, group header) and the source-manager pattern.
 - 18 December 2026: added tags (L2-077, L2-078): the 3 components tag pill, colour swatches, tag list, and the twelve `--color-tag-*` tokens with their primitives, from the Tags design. Tags joined the sidebar and the More tab.
 - 18 December 2026: added Find by tag (L2-079): the 2 components tag finder, record list, the outline on a tag pill that a search asked for, and the link on a Manage tags pill that finds its records.
