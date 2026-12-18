@@ -75,6 +75,12 @@ export const SCREENS: Screen[] = [
     fill: (api) => api.json('GET', '/api/campaigns/cmp_0003', campaignDetails(CAMPAIGN_RUNNING)),
   },
   { name: 'find by tag', path: `/tags?has=${tagId('Prenatal')},${tagId('Toronto')}&not=${tagId('Online')}&match=any`, ready: 'Tagged with', fill: (api) => fillTagged(api) },
+  {
+    name: 'find by tag, a query that cannot be read',
+    path: `/tags?has=${tagId('Prenatal')}&query=${encodeURIComponent('tags has all ("Prenatal", "Toronot") and not')}`,
+    ready: 'Query',
+    fill: (api) => fillTagged(api),
+  },
   { name: 'manage tags', path: '/tags?tab=manage', ready: 'Tags', fill: (api) => api.json('GET', '/api/tags', TAGS) },
   { name: 'profiles', path: '/profiles', ready: 'Profiles', fill: (api) => api.json('GET', '/api/profiles', profiles(BROKEN_LINE, GTA_LINE)) },
   {

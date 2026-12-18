@@ -30,7 +30,7 @@ export class TagsPage {
     this.preview = page.getByRole('dialog').locator('.tag-preview .tag-pill');
     this.picker = page.getByRole('combobox', { name: 'Add a tag to the search' });
     this.offered = page.getByRole('grid', { name: 'Matching tags' }).getByRole('row');
-    this.query = page.locator('.tag-query');
+    this.query = page.locator('.tag-query p');
     this.text = page.getByRole('searchbox', { name: 'Search titles and tags' });
     this.summary = page.locator('.rec-summary');
     this.records = page.getByRole('list', { name: 'Records' });

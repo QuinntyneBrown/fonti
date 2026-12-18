@@ -82,11 +82,12 @@ export const DEFAULT_SETTINGS: SettingsDto = {
   address: '127.0.0.1:4590',
 };
 
-/** What Fonti answers when it refuses a request: a status and why, in `title`. */
+/** What Fonti answers when it refuses a request: a status and why, in `title`, with anything more it says, such as a `position`. */
 export class Refused {
   constructor(
     readonly title: string,
     readonly status = 400,
+    readonly more: Record<string, unknown> = {},
   ) {}
 }
 
@@ -153,7 +154,7 @@ export class FakeApi {
   answer(method: string, path: string, body: (query: URLSearchParams, sent: unknown) => unknown): void {
     this.handlers.set(`${method} ${path}`, (route) => {
       const made = body(new URL(route.request().url()).searchParams, route.request().postDataJSON());
-      return made instanceof Refused ? route.fulfill({ status: made.status, json: { title: made.title } }) : route.fulfill({ json: made });
+      return made instanceof Refused ? route.fulfill({ status: made.status, json: { title: made.title, ...made.more } }) : route.fulfill({ json: made });
     });
   }
 

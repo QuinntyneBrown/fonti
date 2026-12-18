@@ -66,11 +66,24 @@ export interface TaggedSearch {
   /** The kinds whose rows are wanted. */
   kinds: readonly TaggedKind[];
   page: number;
+  /** The search as a typed query (L2-081), which Fonti reads in place of `has`, `not` and `any`; null to search by those. */
+  query: string | null;
 }
 
-/** Why a search has no result: Fonti did not answer, or it answered with an error. */
+/** Why Fonti could not read a typed query (L2-081). */
+export interface QueryRefusal {
+  /** What is wrong, in Fonti's words. */
+  message: string;
+  /** The number of the character where it is wrong, counted from 1. */
+  position: number;
+}
+
+/** Why a search has no result: Fonti did not answer, it could not read the query, or it answered with another error. */
 export class SearchFailed extends Error {
-  constructor(readonly offline: boolean) {
+  constructor(
+    readonly offline: boolean,
+    readonly refused: QueryRefusal | null = null,
+  ) {
     super(offline ? 'Fonti didn’t answer.' : 'The search failed.');
   }
 }
@@ -85,16 +98,22 @@ export class TaggedApi {
   /** @throws SearchFailed */
   async find(search: TaggedSearch): Promise<TaggedPageDto> {
     const params: Record<string, string> = {};
-    if (search.has.length) params['has'] = search.has.join(',');
-    if (search.not.length) params['not'] = search.not.join(',');
-    if (search.any) params['match'] = 'any';
+    if (search.query !== null) params['query'] = search.query;
+    else {
+      if (search.has.length) params['has'] = search.has.join(',');
+      if (search.not.length) params['not'] = search.not.join(',');
+      if (search.any) params['match'] = 'any';
+    }
     if (search.text) params['search'] = search.text;
     if (search.kinds.length && search.kinds.length < TAGGED_KINDS.length) params['kinds'] = search.kinds.join(',');
     if (search.page > 1) params['page'] = String(search.page);
     try {
       return await firstValueFrom(this.http.get<TaggedPageDto>(`${this.base}/tagged`, { params, context: this.context }));
     } catch (problem) {
-      throw new SearchFailed(problem instanceof HttpErrorResponse && problem.status === 0);
+      if (!(problem instanceof HttpErrorResponse)) throw new SearchFailed(false);
+      const why = problem.error as { title?: unknown; position?: unknown } | null;
+      const refused = problem.status === 400 && typeof why?.title === 'string' && typeof why.position === 'number' ? { message: why.title, position: why.position } : null;
+      throw new SearchFailed(problem.status === 0, refused);
     }
   }
 }

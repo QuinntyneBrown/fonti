@@ -41,14 +41,22 @@ export function keep(filter: TagFilter, known: (id: string) => boolean): TagFilt
   return filter.has.every(known) && filter.not.every(known) ? filter : { ...filter, has: filter.has.filter(known), not: filter.not.filter(known) };
 }
 
-/** The search read as a query, such as `tags has all ("Prenatal", "Toronto") and not tags has "Online"`. */
-export function queryLine(filter: TagFilter, name: (id: string) => string): string {
+/**
+ * The search as a query that Fonti reads (L2-081), such as `tags has all ("Prenatal", "Toronto") and not tags has "Online"`.
+ * It is empty when no tag is chosen, which finds everything.
+ */
+export function expression(filter: TagFilter, name: (id: string) => string): string {
   const quoted = (id: string) => `"${name(id)}"`;
   const parts: string[] = [];
   if (filter.has.length === 1) parts.push(`tags has ${quoted(filter.has[0])}`);
   else if (filter.has.length) parts.push(`tags has ${filter.any ? 'any' : 'all'} (${filter.has.map(quoted).join(', ')})`);
   parts.push(...filter.not.map((id) => `not tags has ${quoted(id)}`));
-  return parts.join(' and ') || 'No tags chosen — showing everything';
+  return parts.join(' and ');
+}
+
+/** The search read as a query, for the line under the picker. */
+export function queryLine(filter: TagFilter, name: (id: string) => string): string {
+  return expression(filter, name) || 'No tags chosen — showing everything';
 }
 
 /** Such as "‘Prenatal’, ‘Toronto’ and ‘Free’". */
@@ -66,7 +74,17 @@ export function summary(records: number, filter: TagFilter, text: string, kinds:
   else if (filter.has.length === 1) line += ` tagged with ‘${name(filter.has[0])}’`;
   else line += ` tagged with ${filter.any ? 'any' : 'all'} of ${tagNames(filter.has, filter.any ? 'or' : 'and', name)}`;
   if (filter.not.length) line += `, leaving out ${tagNames(filter.not, 'and', name)}`;
-  if (text) line += `, matching “${text}”`;
+  return line + narrowed(text, kinds);
+}
+
+/** The result of a typed query in words (L2-081), such as "3 records match the query · sources and jobs only". */
+export function querySummary(records: number, text: string, kinds: readonly TaggedKind[]): string {
+  return `${count(records)} ${records === 1 ? 'record matches' : 'records match'} the query${narrowed(text, kinds)}`;
+}
+
+/** What the text and the record types leave of a result, in words. */
+function narrowed(text: string, kinds: readonly TaggedKind[]): string {
+  let line = text ? `, matching “${text}”` : '';
   if (kinds.length < TAGGED_KINDS.length) line += ` · ${kinds.map((kind) => KIND_WORDS[kind]).join(' and ')} only`;
   return line;
 }

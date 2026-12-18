@@ -1,0 +1,26 @@
+@let wrong = refused();
+<section class="tag-finder" aria-labelledby="tag-query-title">
+  <div class="tag-finder__head">
+    <h2 id="tag-query-title"><label for="tag-query-text">Query</label></h2>
+    <button type="button" class="tag-query__btn" (click)="back.emit()">
+      <fn-icon name="chevron-left" />Back to tags
+    </button>
+  </div>
+  <textarea
+    #box
+    id="tag-query-text"
+    class="textarea tag-query__text"
+    rows="3"
+    spellcheck="false"
+    autocomplete="off"
+    autocapitalize="off"
+    [value]="text()"
+    (input)="typed($event)"
+    [attr.aria-invalid]="wrong ? 'true' : null"
+    [attr.aria-describedby]="wrong ? 'tag-query-error tag-query-hint' : 'tag-query-hint'"
+  ></textarea>
+  @if (wrong) {
+    <p class="tag-query__error" id="tag-query-error" role="alert"><fn-icon name="alert" /><b>{{ wrong.message }}</b>&ngsp;<span>at character {{ wrong.position }}</span></p>
+  }
+  <p class="tag-query__hint" id="tag-query-hint">{{ hint }}</p>
+</section>
