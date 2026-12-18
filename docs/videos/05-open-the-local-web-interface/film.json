@@ -1,0 +1,146 @@
+{
+  "title": "Open the local web interface",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0.0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 05",
+      "headline": "Open the local web interface",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "Fonti has a web interface too. It runs on your computer, and only your browser can sign in."
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "type": "clip",
+      "clip": "start",
+      "theme": "night",
+      "bars": 7,
+      "kicker": "On your computer",
+      "headline": "fonti *serve*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "One command starts it. Here it runs in the background, so this terminal stays free."
+        },
+        {
+          "beat": 17.5,
+          "text": "It listens on this computer only, and prints a link that signs you in, once."
+        }
+      ]
+    },
+    {
+      "id": "signin",
+      "type": "clip",
+      "clip": "signin",
+      "theme": "paper",
+      "bars": 5,
+      "kicker": "In the browser",
+      "headline": "One link, *one sign-in*",
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "Open the link, and you're in, on the dashboard."
+        },
+        {
+          "beat": 10.5,
+          "text": "Open it again, and it's refused. Each link signs in one browser, once."
+        }
+      ]
+    },
+    {
+      "id": "guards",
+      "type": "clip",
+      "clip": "guards",
+      "theme": "night",
+      "bars": 11,
+      "kicker": "Locked to this computer",
+      "headline": "Nothing gets in *by accident*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Start a second copy, and it says the port is in use."
+        },
+        {
+          "beat": 9,
+          "text": "Ask it to listen on every network, and it refuses. Fonti only listens on this computer."
+        },
+        {
+          "beat": 20,
+          "text": "Without the session that link made, every request is turned away."
+        },
+        {
+          "beat": 31,
+          "text": "A request under any other site's name is refused too, so a web page elsewhere can't reach Fonti through a name of its own."
+        }
+      ]
+    },
+    {
+      "id": "browser",
+      "type": "blocks",
+      "theme": "paper",
+      "bars": 5,
+      "kicker": "In every response",
+      "headline": "Safe by *default*",
+      "groups": [
+        {
+          "title": "fonti serve",
+          "columns": 2,
+          "width": 520,
+          "left": -540,
+          "size": 29,
+          "names": [
+            "HttpOnly cookie",
+            "SameSite=Strict",
+            "CSRF token on changes",
+            "Scripts from this origin"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "The session lives in a cookie no script can read. Every change needs a token, and pages run scripts only from Fonti itself."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "clip",
+      "clip": "tests",
+      "theme": "spring",
+      "bars": 7,
+      "kicker": "The proof",
+      "headline": "Thirty one tests *hold it in place*",
+      "lines": [
+        {
+          "beat": 11,
+          "text": "Thirty one acceptance tests cover starting Fonti and keeping it safe. All thirty one pass."
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 05 · Complete",
+      "headline": "Your browser, *your computer*",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "One command, one link, and nobody else gets in."
+        }
+      ]
+    }
+  ]
+}
