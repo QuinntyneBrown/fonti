@@ -318,13 +318,15 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 var(--space-1); border
 .tag-count { color: var(--color-fg-muted); font: var(--text-caption); white-space: nowrap; }
 .tag-count b { color: var(--color-fg-default); font-family: var(--font-family-mono); font-weight: var(--font-weight-regular); font-variant-numeric: tabular-nums; }
 .tag-count[data-zero] b { color: var(--color-fg-muted); }
-.tag-row__by { grid-column: 1 / 4; min-width: 0; color: var(--color-fg-muted); font: var(--text-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tag-row__acts { display: flex; justify-content: flex-end; gap: var(--space-1); }
+/* Below 768px who made it and the actions share the third line: the actions keep their place and the text is cut. */
+.tag-row__by { grid-column: 1 / -1; grid-row: 3; justify-self: start; max-width: calc(100% - 3 * var(--control-height-md) - var(--space-6)); min-width: 0; color: var(--color-fg-muted); font: var(--text-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-row__acts { grid-column: 1 / -1; grid-row: 3; justify-self: end; display: flex; justify-content: flex-end; gap: var(--space-1); }
 .tag-row__acts .btn[data-danger]:hover, .tag-row__acts .btn[data-danger]:focus-visible, .tag-row__acts .btn[data-danger][data-state="hover"] { background: var(--color-danger-bg); color: var(--color-danger-fg); }
 /* Merge and delete a tag (L2-082): the tag, an arrow and the tag that stays; what will change; the saved views that filter by it. */
 .tag-merge, .tag-doomed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; margin-bottom: var(--space-4); }
 .tag-merge { padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-bg-subtle); }
-.tag-merge > .icon { flex: none; width: var(--icon-size-sm); height: var(--icon-size-sm); color: var(--color-fg-muted); }
+.tag-merge__into { display: inline-flex; flex: none; }
+.tag-merge .icon { flex: none; width: var(--icon-size-sm); height: var(--icon-size-sm); color: var(--color-fg-muted); }
 .tag-merge__none { color: var(--color-fg-muted); font: var(--text-caption); font-style: italic; }
 .tag-effect { margin: var(--space-3) 0 0; color: var(--color-fg-muted); font: var(--text-body-sm); overflow-wrap: anywhere; }
 .tag-effect b { color: var(--color-fg-default); font-weight: var(--font-weight-semibold); }
@@ -336,10 +338,11 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 var(--space-1); border
 .tag-none { margin: 0; padding: var(--space-10) var(--space-4); color: var(--color-fg-muted); font: var(--text-body-sm); text-align: center; overflow-wrap: anywhere; }
 @media (min-width: 48rem) {
   .tag-tools .search { flex: 0 1 18rem; }
-  .tag-heads, .tag-row { grid-template-columns: minmax(0, 2.6fr) 4.5rem 4.5rem 5.5rem minmax(0, 1.5fr) 8.5rem; }
+  .tag-heads, .tag-row { grid-template-columns: minmax(0, 2.6fr) 4.5rem 4.5rem 5.5rem minmax(0, 1.5fr) 9.5rem; }
   .tag-heads { display: grid; gap: var(--space-4); padding-bottom: var(--space-2); border-bottom: var(--border-width-hairline) solid var(--color-border-default); color: var(--color-fg-muted); font: var(--text-caption); font-weight: var(--font-weight-medium); }
   .tag-heads > :nth-child(n + 2):nth-child(-n + 4), .tag-count { text-align: right; }
-  .tag-row__tag, .tag-row__by { grid-column: auto; }
+  .tag-row__tag, .tag-row__by, .tag-row__acts { grid-column: auto; grid-row: auto; }
+  .tag-row__by { justify-self: stretch; max-width: none; }
   .tag-count > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* Find by tag (L2-079): the finder panel, the tag picker and its list, the kind toggles and the record list. */

@@ -64,7 +64,7 @@ Each route needs the session, and the two that change the catalog need the reque
 ### Frontend — `src/frontend/projects`
 
 - **`@fonti/api`, `tag-removal.ts`** — `TagRemovalApi` with `use(id)`, `merge(id, into)` and `remove(id)`, and the DTOs `TagUseDto`, `ViewReferenceDto` and `TagDeletedDto`. A refused or failed change throws `TagRefused`, as creating and editing a tag do.
-- **`@fonti/components`** — the icon set gains `merge`, `trash` and `arrow-right`. The styles of the tag change summary are in `fonti.css`.
+- **`@fonti/components`** — the icon set gains `merge`, `trash` and `arrow-right`. `fn-dialog` gains `locked`: while it is set, Escape and Close leave the dialog open, which both dialogs use while a change is being saved. The styles of the tag change summary are in `fonti.css`.
 - **`@fonti/tags`**
   - **`ManageTags`** — each row gains **Merge into another tag** and **Delete** after Rename or edit, and emits `merge` and `remove` with the tag. `focusRow(index)` puts the focus on the Find records link of the row now at that place, or the last row, and answers whether there was one.
   - **`MergeTagDialog`** — reads the tag's use when it opens. It lists every other tag by name in **Merge into**, starts on the tag whose name is the same but for a final "s", and writes the sentence from the tag's total use and the records it shares with the chosen destination. Merge is disabled while the use is read, when it could not be read, and when there is no other tag. It sends one request while busy and keeps the dialog open with the reason when it fails.
