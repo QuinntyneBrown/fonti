@@ -25,11 +25,8 @@ internal static class CampaignCommand
             }
 
             var json = result.GetValue(CommandTree.Json);
-            if (!json)
-            {
-                context.Write(false, campaign, $"Started {campaign.Id} for {campaign.ProfileId}: {campaign.Plan.Count} steps, for {Duration(campaign.Duration)}. "
+            context.WriteMessage(json, $"Started {campaign.Id} for {campaign.ProfileId}: {campaign.Plan.Count} steps, for {Duration(campaign.Duration)}. "
                     + $"It runs in this terminal. Stop it with Ctrl+C, or from another terminal with: fonti campaign stop {campaign.Id}");
-            }
 
             return await RunAsync(context, campaign.Id, json, cancellationToken);
         });
@@ -61,10 +58,7 @@ internal static class CampaignCommand
             }
 
             var json = result.GetValue(CommandTree.Json);
-            if (!json)
-            {
-                context.Write(false, campaign, $"Resumed {campaign.Id} at step {campaign.StepsDone + 1} of {campaign.Plan.Count}, with {Duration(campaign.TimeLeft)} left.");
-            }
+            context.WriteMessage(json, $"Resumed {campaign.Id} at step {campaign.StepsDone + 1} of {campaign.Plan.Count}, with {Duration(campaign.TimeLeft)} left.");
 
             return await RunAsync(context, campaign.Id, json, cancellationToken);
         });
@@ -105,9 +99,9 @@ internal static class CampaignCommand
         await using var scope = context.Scope();
         var campaign = await scope.ServiceProvider.GetRequiredService<RunCampaignHandler>().RunAsync(
             id,
-            json ? null : (at, step, outcome) => context.Write(false, at, Step(at, step, outcome)),
+            (at, step, outcome) => context.WriteMessage(json, Step(at, step, outcome)),
             cancellationToken,
-            json ? null : waiting => context.Write(false, waiting, $"{Campaign.WaitingForBudget}: {Budget(waiting)}. It carries on at {Time(waiting.WaitingUntil!.Value)}."));
+            waiting => context.WriteMessage(json, $"{Campaign.WaitingForBudget}: {Budget(waiting)}. It carries on at {Time(waiting.WaitingUntil!.Value)}."));
         var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
         context.Write(json, View(campaign, now), campaign.State == CampaignState.Stopped
             ? $"{campaign.Id} stopped at a checkpoint after {campaign.StepsDone} of {campaign.Plan.Count} steps. Resume it with: fonti campaign resume {campaign.Id}"

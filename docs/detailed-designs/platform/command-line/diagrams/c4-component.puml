@@ -5,7 +5,7 @@ title Components — Command-line interface and catalog set-up
 
 Container_Boundary(b, "Fonti.Cli") {
   Component(prog, "Program", "System.CommandLine", "Commands and options")
-  Component(fmt, "OutputFormatter", "Fonti.Cli", "Text or --json")
+  Component(fmt, "CliContext", "Fonti.Cli", "Text, or one JSON document with messages on standard error")
   Component(sugg, "Suggestions", "Fonti.Cli", "Closest valid command")
   Component(folder, "DataFolder", "Fonti.Infrastructure", "FONTI_HOME or ~/.fonti")
   Component(mig, "CatalogMigrator", "Fonti.Infrastructure", "EF Core migrations")

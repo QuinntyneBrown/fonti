@@ -52,6 +52,18 @@ public sealed partial class ServeTests : IDisposable
         Assert.Contains("Open this link to sign in: http://127.0.0.1:4600/sign-in?token=", output.Output);
     }
 
+    [Fact]
+    public async Task With_json_it_prints_the_address_and_link_as_one_JSON_document()
+    {
+        var (output, _) = await ServeAsync(() => Task.CompletedTask, "--json", "--no-open");
+
+        Assert.Equal(0, output.ExitCode);
+        var served = JsonDocument.Parse(output.Output).RootElement;
+        Assert.Equal("http://127.0.0.1:4590", served.GetProperty("address").GetString());
+        Assert.Matches("^http://127\\.0\\.0\\.1:4590/sign-in\\?token=[A-Za-z0-9_-]{43}$", served.GetProperty("signIn").GetString());
+        Assert.Contains("Stopped.", output.Error);
+    }
+
     [Theory]
     [InlineData("localhost", "http://127.0.0.1:4590")]
     [InlineData("::1", "http://[::1]:4590")]

@@ -21,19 +21,14 @@ class CommandTree <<static>> {
 class Suggestions <<static>> {
   +Closest(typed: string, candidates: IEnumerable<string>): string?
 }
-class CommandResult {
-  +int ExitCode
-  +object? Value
-  +List<string> Messages
-}
 enum ExitCode <<ExitCodes>> {
   Success = 0
   Failure = 1
   InvalidInput = 2
   PartialBatch = 3
 }
-class OutputFormatter {
-  +Write(result: CommandResult, json: bool): void
+class TextTable <<static>> {
+  +Format(headings: string[], rows): string
 }
 class DataFolder {
   +string Root
@@ -60,6 +55,8 @@ class SqliteCatalogDatabase
 class CliContext {
   +PrepareAsync(): Task
   +Write(json: bool, value: object, text: string): void
+  +WriteMessage(json: bool, message: string): void
+  +WriteError(message: string): void
 }
 interface ISettingsStore {
   +LoadAsync(): Task<FontiSettings>
@@ -85,8 +82,7 @@ class SetSettingHandler {
 FontiCli ..> CommandTree : builds
 FontiCli ..> Suggestions : unknown command or option
 FontiCli ..> ExitCode
-CommandResult --> ExitCode
-OutputFormatter ..> CommandResult
+CliContext ..> TextTable : text results
 FontiCli ..> CliContext : prepares
 CliContext ..> DataFolder : creates
 CliContext ..> CatalogMigrator : runs first

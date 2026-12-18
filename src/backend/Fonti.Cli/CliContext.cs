@@ -76,6 +76,12 @@ internal sealed class CliContext(
     /// <summary>Prints a problem on standard error, with secrets masked.</summary>
     public void WriteError(string message) => error.WriteLine(Clean(message));
 
+    /// <summary>
+    /// Prints a message about the command's progress: with the result, or on standard error with --json,
+    /// so that standard output holds only the JSON document (L2-037).
+    /// </summary>
+    public void WriteMessage(bool json, string message) => (json ? error : output).WriteLine(Clean(message));
+
     /// <summary>Prints the result as text or, with --json, as one JSON document (L2-037).</summary>
     public void Write(bool json, object value, string text) =>
         output.WriteLine(Clean(json ? JsonSerializer.Serialize(value, JsonFormat) : text));
