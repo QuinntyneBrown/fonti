@@ -224,9 +224,6 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Cursor")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
@@ -239,12 +236,6 @@ namespace Fonti.Infrastructure.Catalog.Migrations
 
                     b.Property<int>("FailuresInARow")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("Fingerprints")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT")
-                        .HasDefaultValueSql("'{}'");
 
                     b.Property<long?>("LastRunAt")
                         .HasColumnType("INTEGER");
@@ -304,12 +295,6 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Versions")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT")
-                        .HasDefaultValueSql("'{}'");
-
                     b.Property<string>("WaitsBecause")
                         .HasColumnType("TEXT");
 
@@ -340,6 +325,27 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.HasKey("Slug");
 
                     b.ToTable("Topics");
+                });
+
+            modelBuilder.Entity("Fonti.Infrastructure.Catalog.SourceMemoryRow", b =>
+                {
+                    b.Property<int>("SourceNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Cursor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Fingerprints")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Versions")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("SourceNumber");
+
+                    b.ToTable("SourceMemories", (string)null);
                 });
 
             modelBuilder.Entity("Fonti.Infrastructure.Http.RobotsFile", b =>
@@ -407,6 +413,15 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         });
 
                     b.Navigation("Sample");
+                });
+
+            modelBuilder.Entity("Fonti.Infrastructure.Catalog.SourceMemoryRow", b =>
+                {
+                    b.HasOne("Fonti.Domain.Sources.Source", null)
+                        .WithOne()
+                        .HasForeignKey("Fonti.Infrastructure.Catalog.SourceMemoryRow", "SourceNumber")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SourceTopics", b =>

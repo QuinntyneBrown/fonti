@@ -103,13 +103,13 @@ public sealed class IncrementalRunTests : IDisposable
         ReadyPaging();
 
         Assert.Equal(0, CliRunner.Run(home, "run", "src_0001").ExitCode);
-        Assert.Equal("e2", Catalogued().Cursor);
+        Assert.Equal("e2", RememberedCursor());
         home.Clock.Advance(TimeSpan.FromHours(1));
         var second = CliRunner.Run(home, "run", "src_0001");
 
         Assert.Equal(Page + "?after=e2", home.Sites.Visits.Last());
         Assert.Contains("Wrote 1 event", second.Output);
-        Assert.Equal("e3", Catalogued().Cursor);
+        Assert.Equal("e3", RememberedCursor());
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class IncrementalRunTests : IDisposable
 
         Assert.Equal(1, failed.ExitCode);
         Assert.Equal(RunResult.Failed, Runs().Last().Result);
-        Assert.Equal("e2", Catalogued().Cursor);
+        Assert.Equal("e2", RememberedCursor());
     }
 
     [Fact]
@@ -213,10 +213,10 @@ public sealed class IncrementalRunTests : IDisposable
     private static List<string?> Titles(string path) =>
         [.. JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("events").EnumerateArray().Select(e => e.GetProperty("title").GetString())];
 
-    private Source Catalogued()
+    private string? RememberedCursor()
     {
         using var catalog = home.Catalog.CreateDbContext();
-        return catalog.Sources.Single();
+        return catalog.SourceMemories.Single().Cursor;
     }
 
     private List<Run> Runs()

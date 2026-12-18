@@ -33,7 +33,7 @@ Three cross-cutting concerns apply to every feature. Secrets never land in Fonti
   | A search on the Sources screen, from typing to the result shown | 300 ms | 204–222 ms |
   | `GET /api/sources` and `GET /api/jobs` | — | 140–280 ms |
 
-  `fonti import` reads a file one event at a time, in two passes: one checks it and one writes it. `LargeImportTests` imports 100,000 events and checks that memory stays under 500 MB; reading the whole file at once had peaked at 2.6 GB. One cost still grows with the catalog: the lists load every source with its fingerprints, and one source of 100,000 items adds 40–80 ms to each list (#94).
+  `fonti import` reads a file one event at a time, in two passes: one checks it and one writes it. `LargeImportTests` imports 100,000 events and checks that memory stays under 500 MB; reading the whole file at once had peaked at 2.6 GB. A source's job memory lives in its own table, which only a job reads, so the lists cost the same however much a source remembers. With ten sources each remembering 100,000 events (75 MB in all), `GET /api/sources` took 218 ms instead of 630 ms, a search 178 ms instead of 470 ms, and `fonti sources` 0.71 s instead of 1.08 s.
 
 ## Requirements
 

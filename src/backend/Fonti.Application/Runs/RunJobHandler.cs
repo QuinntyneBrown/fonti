@@ -48,12 +48,13 @@ public sealed class RunJobHandler(
         IReadOnlyList<OggioEvent> sample = [];
         var nothingNew = false;
         var health = new JobRun(clock.GetUtcNow(), Succeeded: false);
+        var memory = await sources.MemoryAsync(source.Id, cancellationToken);
         var run = await recorder.RecordAsync(new RunSubject(RunKind.Job, source.Id, null), async (_, stop) =>
         {
             var truncated = false;
             var read = 0;
-            var cursor = new AdapterProgress(job.Full ? null : source.Cursor);
-            var client = new ConditionalClient(new SourceClient(http, source.MaxBytes), job.Full ? new Dictionary<string, PageVersion>() : source.Versions);
+            var cursor = new AdapterProgress(job.Full ? null : memory.Cursor);
+            var client = new ConditionalClient(new SourceClient(http, source.MaxBytes), job.Full ? new Dictionary<string, PageVersion>() : memory.Versions);
             async IAsyncEnumerable<SourceItem> Limited([EnumeratorCancellation] CancellationToken stopping)
             {
                 await foreach (var item in Watched(adapters.ReadAsync(source, cursor, client, stopping), () => health = health with { Challenged = true }).WithCancellation(stopping))
@@ -82,7 +83,7 @@ public sealed class RunJobHandler(
                     selected++;
                     var fingerprint = found.Fingerprint();
                     fingerprints.TryAdd(found.ExternalId, fingerprint);
-                    if (!job.Full && source.Fingerprints.GetValueOrDefault(found.ExternalId) == fingerprint)
+                    if (!job.Full && memory.Fingerprints.GetValueOrDefault(found.ExternalId) == fingerprint)
                     {
                         continue;
                     }
@@ -117,7 +118,7 @@ public sealed class RunJobHandler(
                         path = await file.CommitAsync(stop);
                     }
 
-                    await sources.ChangeAsync(source.Id, s => Remember(s, cursor, client, fingerprints, truncated), stop);
+                    await sources.RememberAsync(source.Id, Next(memory, cursor, client, fingerprints, truncated), stop);
                 }
 
                 return new RunOutcome(fresh, path, truncated, leftOut, tally.Notes);
@@ -171,24 +172,24 @@ public sealed class RunJobHandler(
     /// What this run leaves for the next. A run that read only part of the source keeps the cursor and
     /// page versions it had, so that the next run asks again for what this one did not read (L2-019).
     /// </summary>
-    private static void Remember(Source source, AdapterProgress cursor, ConditionalClient client, Dictionary<string, string> fingerprints, bool truncated)
+    private static SourceMemory Next(SourceMemory memory, AdapterProgress cursor, ConditionalClient client, Dictionary<string, string> fingerprints, bool truncated)
     {
         var complete = !truncated && !client.NotModified;
         if (!complete)
         {
-            foreach (var (id, fingerprint) in source.Fingerprints)
+            foreach (var (id, fingerprint) in memory.Fingerprints)
             {
                 fingerprints.TryAdd(id, fingerprint);
             }
         }
 
-        var versions = truncated ? source.Versions : client.Versions;
+        var versions = truncated ? memory.Versions : client.Versions;
         if (client.NotModified && !truncated)
         {
-            versions = source.Versions.Concat(client.Versions).GroupBy(v => v.Key).ToDictionary(g => g.Key, g => g.Last().Value);
+            versions = memory.Versions.Concat(client.Versions).GroupBy(v => v.Key).ToDictionary(g => g.Key, g => g.Last().Value);
         }
 
-        source.Remember(truncated ? source.Cursor : cursor.Next, versions, fingerprints);
+        return new SourceMemory(truncated ? memory.Cursor : cursor.Next, versions, fingerprints);
     }
 
     /// <summary>The profile of the first of the source's topics that has one. A topic made from a profile has its ID.</summary>

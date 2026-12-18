@@ -38,11 +38,14 @@ class RunJob {
   +bool DryRun
   +bool Full
 }
-class Source {
+class SourceMemory <<record>> {
   +string? Cursor
   +Versions: map<address, PageVersion>
   +Fingerprints: map<externalId, string>
-  +Remember(cursor, versions, fingerprints)
+}
+interface ISourceStore {
+  +MemoryAsync(sourceId): SourceMemory
+  +RememberAsync(sourceId, memory)
 }
 class PageVersion <<record>> {
   +string? ETag
@@ -86,7 +89,8 @@ IEventFiles ..> IEventFile
 RunRecorder ..> Run
 RunJobHandler ..> ConditionalClient : asks through
 RunJobHandler ..> AdapterProgress
-RunJobHandler ..> Source : remembers on success
-Source --> PageVersion
+RunJobHandler ..> ISourceStore : reads memory, remembers on success
+ISourceStore ..> SourceMemory
+SourceMemory --> PageVersion
 ConditionalClient ..> PageVersion
 @enduml
