@@ -1,0 +1,103 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Manage tags
+
+package "Fonti.Domain" {
+  class Tag {
+    +{static} Longest = 60
+    +{static} LongestDescription = 200
+    +string Id
+    +string Name
+    +string LookupName
+    +TagColour Colour
+    +string? Description
+    +{static} NameOf(name): string?
+    +{static} LookupOf(name): string
+    +{static} Taken(name): string
+    +Rename(name)
+    +Recolour(colour)
+    +Describe(text): string?
+  }
+  enum TagColour {
+    Spring
+    Sky
+    Amber
+    Plum
+    Clay
+    Slate
+  }
+  class SavedView {
+    +string Query
+    +RenameTag(from, to): bool
+  }
+}
+
+package "Fonti.Application.Tags" {
+  interface ITagStore {
+    +ListAsync(): IReadOnlyList<TagUse>
+    +AddAsync(name, colour, description): TagChange
+    +ChangeAsync(number, name, colour, description): TagChange?
+  }
+  class TagChange <<record>> {
+    +Tag? Saved
+    +string? TakenBy
+  }
+  class TagDraft <<record>> {
+    +string? Name
+    +string? Colour
+    +string? Description
+  }
+  class TagCatalog {
+    +CreateAsync(draft): TagView
+    +EditAsync(id, draft): TagView
+  }
+  class TagView <<record>> {
+    +string Id
+    +string Name
+    +string Colour
+    +string? Description
+    +string CreatedBy
+    +DateTimeOffset? CreatedAt
+    +int Sources
+    +int Jobs
+    +int Campaigns
+  }
+}
+
+package "Fonti.Infrastructure.Catalog" {
+  class CatalogTagStore
+}
+
+package "@fonti/api" {
+  class TagsApi {
+    +list(): TagDto[]
+    +create(draft): TagDto
+    +edit(id, draft): TagDto
+  }
+  class "name rule" as rule <<functions>> {
+    +tagName(text): string
+    +tagLookup(name): string
+    +tagNameProblem(text, tags, exceptId): string?
+  }
+}
+
+Tag --> TagColour
+TagCatalog --> ITagStore
+TagCatalog ..> TagDraft
+TagCatalog ..> TagView
+TagCatalog ..> Tag : NameOf
+ITagStore ..> TagChange
+TagChange --> Tag
+CatalogTagStore ..|> ITagStore
+CatalogTagStore ..> SavedView : RenameTag on a rename
+TagsApi ..> TagView : reads as TagDto
+@enduml

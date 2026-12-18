@@ -1,0 +1,41 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Manage tags
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+
+Container_Boundary(fe, "Fonti web interface (Angular)") {
+  Component(page, "TagsPage", "@fonti/tags", "Heading, count, New tag and the two tabs")
+  Component(manage, "ManageTags", "@fonti/tags", "Find a tag, Sort, unused count and the rows")
+  Component(dialog, "TagDialog", "@fonti/tags", "Name, colour, meaning and preview")
+  Component(api, "TagsApi and the name rule", "@fonti/api", "list, create, edit; tagName, tagNameProblem")
+  Component(ui, "fn-tag-pill, fn-tag-swatches", "@fonti/components", "The pill and the colour choice")
+}
+
+Container_Boundary(be, "Fonti.Api process") {
+  Component(tagep, "TagEndpoints", "Minimal API", "GET and POST /api/tags, PUT /api/tags/{id}")
+  Component(cat, "TagCatalog", "Application", "Checks name, colour and meaning; creates and edits")
+  Component(rt, "RecordTags", "Application", "Lists tags with their use")
+  Component(tstore, "CatalogTagStore", "ITagStore", "Adds and changes a tag; rewrites saved views on a rename")
+  Component(tag, "Tag and SavedView", "Domain", "The name rule, Rename, Recolour, Describe, RenameTag")
+}
+
+ContainerDb(db, "Catalog", "SQLite fonti.db", "Tags, TagAssignments, SavedViews")
+
+Rel(owner, page, "Opens /tags")
+Rel(page, manage, "Gives the tags")
+Rel(page, dialog, "Opens for New tag or a row")
+Rel(manage, ui, "Shows")
+Rel(dialog, ui, "Shows")
+Rel(dialog, api, "Checks the name, then saves")
+Rel(page, api, "Reads the tags")
+Rel(api, tagep, "JSON", "HTTP on loopback")
+Rel(tagep, rt, "ListAsync")
+Rel(tagep, cat, "CreateAsync, EditAsync")
+Rel(cat, tag, "Tag.NameOf")
+Rel(cat, tstore, "AddAsync, ChangeAsync")
+Rel(rt, tstore, "ListAsync")
+Rel(tstore, tag, "Rename, RenameTag")
+Rel(tstore, db, "Reads and writes", "EF Core")
+@enduml

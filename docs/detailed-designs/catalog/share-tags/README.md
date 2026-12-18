@@ -5,7 +5,7 @@
 A tag began as a name kept on one source (L2-063). Nothing held the tag itself, so a tag could not carry a colour or a description, could not outlive its last source, and could not mark a job run or a campaign. This feature makes a tag a record of the catalog, shared by every record it is put on, and upgrades a catalog made before it without losing a tag or its order. It sits in the Catalog subsystem beside [Manage thousands of sources](../manage-sources/README.md), whose search, filters, groups, saved views, bulk actions and Undo read and write source tags as before.
 
 - **tag** — record with an ID that never changes, a display name, a lookup name, a colour, an optional description, a creator and a creation time
-- **lookup name** — the display name trimmed, with single spaces, in lower case; two tags never share one
+- **lookup name** — the display name in lower case; two tags never share one
 - **record** — a source, a job run or a campaign: the three kinds of thing a tag can be put on
 - **assignment** — one tag on one record, named by the record's kind and ID, with its place in that record's order
 - **legacy tags** — the JSON list of names in the `Tags` column of `Sources`, which held a source's tags before this feature
@@ -53,7 +53,7 @@ Each route needs the session, and each change the request token, as every route 
 - The assignments are the one place a source's tags are kept. `fonti source --tag`, the drawer, bulk actions and drag and drop all change a `Source` through `ISourceStore`, which writes them.
 - The upgrade is code, not SQL in the migration, so that tests cover it with `FakeCatalog`. The migration itself is run by hand against a catalog made by the version before (see `docs/verification.md`).
 - The legacy column is kept and emptied rather than dropped: SQLite drops a column by rebuilding the table, and the upgrade needs the column after the migration has run.
-- A name keeps the rule of L2-063 here. The display name and the lookup name are apart so that a later feature can keep mixed case without another migration.
+- A name kept the lower-case, 40-character rule of L2-063 here. The display name and the lookup name are apart so that a name could later keep its capitals without another migration, which [Manage tags](../manage-tags/README.md) then did.
 
 ## Requirements
 

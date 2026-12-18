@@ -15,6 +15,7 @@ Finding sources and deciding which may run.
 | [Import a list of sources](catalog/import-sources/README.md) | `L2-006`, `L2-007`, `L2-062` |
 | [Manage thousands of sources](catalog/manage-sources/README.md) | `L2-063`, `L2-064`, `L2-065`, `L2-066`, `L2-067`, `L2-068`, `L2-069`, `L2-070`, `L2-071`, `L2-072`, `L2-073`, `L2-074`, `L2-075`, `L2-076` |
 | [Share tags across the catalog](catalog/share-tags/README.md) | `L2-005`, `L2-052`, `L2-063`, `L2-077` |
+| [Manage tags](catalog/manage-tags/README.md) | `L2-052`, `L2-058`, `L2-059`, `L2-063`, `L2-069`, `L2-077`, `L2-078` |
 
 ## Profiles
 
