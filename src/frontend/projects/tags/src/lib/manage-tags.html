@@ -1,0 +1,100 @@
+@let all = tags();
+@if (failed()) {
+  <fn-empty-state heading="Couldn’t load the tags." icon="alert" error>
+    <p class="text-muted">Your tags are safe in the catalog. Try again in a moment.</p>
+    <button fnButton (click)="retry.emit()"><fn-icon name="refresh" />Try again</button>
+  </fn-empty-state>
+} @else if (all && !all.length) {
+  <fn-empty-state heading="No tags yet" icon="tag">
+    <p class="text-muted">
+      A tag marks sources, jobs and campaigns that belong together, such as Prenatal or Toronto. Make one here, or type
+      a new one where you tag a source.
+    </p>
+    <button fnButton variant="primary" (click)="create.emit()"><fn-icon name="plus" />New tag</button>
+  </fn-empty-state>
+} @else {
+  <div class="tag-tools">
+    <div class="search" role="search">
+      <fn-icon name="search" />
+      <input #box class="input" type="search" aria-label="Find a tag" placeholder="Find a tag" [value]="query()" (input)="typed($event)" />
+      @if (query()) {
+        <button type="button" aria-label="Clear" (click)="clear()"><fn-icon name="x" /></button>
+      }
+    </div>
+    <label>
+      <span>Sort</span>
+      <select class="select" [value]="order()" (change)="sorted($event)">
+        <option value="used">Most used</option>
+        <option value="az">A–Z</option>
+        <option value="new">Newest</option>
+      </select>
+    </label>
+    <p class="tag-unused" aria-live="polite">
+      @if (all) {
+        {{ count(unused()) }} unused
+      } @else {
+        &nbsp;
+      }
+    </p>
+  </div>
+  @if (!all) {
+    <div class="tag-table">
+      <p class="sr-only" role="status">Loading…</p>
+      <div aria-hidden="true">
+        @for (row of placeholders; track row) {
+          <div class="adm-placeholder">
+            <fn-skeleton shape="row" />
+            <div>
+              <fn-skeleton />
+              <fn-skeleton />
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="tag-table" role="table" aria-label="Tags">
+      <div role="row" class="tag-heads">
+        <span role="columnheader">Tag</span>
+        <span role="columnheader">Sources</span>
+        <span role="columnheader">Jobs</span>
+        <span role="columnheader">Campaigns</span>
+        <span role="columnheader">Made by</span>
+        <span role="columnheader"><span class="sr-only">Actions</span></span>
+      </div>
+      @for (tag of shown(); track tag.id) {
+        <div role="row" class="tag-row">
+          <div role="cell" class="tag-row__tag">
+            <fn-tag-pill [name]="tag.name" [colour]="tag.colour" />
+            @if (tag.description) {
+              <p>{{ tag.description }}</p>
+            } @else {
+              <p data-none>No description</p>
+            }
+          </div>
+          @for (use of uses; track use.label) {
+            <span role="cell" class="tag-count" [attr.data-zero]="use.of(tag) ? null : ''">
+              <span>{{ use.label }}&#32;</span><b>{{ count(use.of(tag)) }}</b>
+            </span>
+          }
+          <span role="cell" class="tag-row__by">{{ by(tag) }}</span>
+          <span role="cell" class="tag-row__acts">
+            <button
+              fnButton
+              variant="ghost"
+              iconOnly
+              title="Rename or edit"
+              [attr.aria-label]="'Rename or edit ' + tag.name"
+              (click)="edit.emit(tag)"
+            >
+              <fn-icon name="pencil" />
+            </button>
+          </span>
+        </div>
+      }
+    </div>
+    @if (!shown().length) {
+      <p class="tag-none" role="status">No tag name or description contains “{{ query().trim() }}”.</p>
+    }
+  }
+}

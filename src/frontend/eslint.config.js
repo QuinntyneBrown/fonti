@@ -4,7 +4,7 @@ const { defineConfig } = require('eslint/config');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 
-const featureLibraries = ['dashboard', 'sources', 'jobs', 'campaigns', 'profiles', 'settings'];
+const featureLibraries = ['dashboard', 'sources', 'jobs', 'campaigns', 'tags', 'profiles', 'settings'];
 const onlyApiCallsTheApi = {
   name: '@angular/common/http',
   message: 'Only @fonti/api calls the API.',

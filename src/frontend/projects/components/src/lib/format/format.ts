@@ -17,6 +17,12 @@ export function dayAndTime(at: string): string {
   return `${weekday.format(date)} ${monthDay.format(date)}, ${time.format(date)}`;
 }
 
+/** Such as "May 2", or "May 2, 2025" for a day of another year. */
+export function shortDate(at: string, now = new Date()): string {
+  const date = new Date(at);
+  return date.getFullYear() === now.getFullYear() ? monthDay.format(date) : `${monthDay.format(date)}, ${date.getFullYear()}`;
+}
+
 /** The days something ran, such as "Dec 15–17", "Dec 30–Jan 2" or "Dec 15". */
 export function dayRange(from: string, to: string): string {
   const [a, b] = [new Date(from), new Date(to)];

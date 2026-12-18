@@ -13,6 +13,7 @@ export const routes: Routes = [
     path: 'campaigns',
     loadChildren: () => import('@fonti/campaigns').then((m) => m.CAMPAIGNS_ROUTES),
   },
+  { path: 'tags', loadChildren: () => import('@fonti/tags').then((m) => m.TAGS_ROUTES) },
   {
     path: 'profiles',
     loadChildren: () => import('@fonti/profiles').then((m) => m.PROFILES_ROUTES),

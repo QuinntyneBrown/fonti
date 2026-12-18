@@ -67,7 +67,7 @@ public static class SourceManagementEndpoints
             NoContentAsync(() => organiser.DeleteViewAsync(id, cancellationToken)));
     }
 
-    private static async Task<IResult> CreatedAsync<T>(Func<Task<T>> create, Func<T, string> at)
+    internal static async Task<IResult> CreatedAsync<T>(Func<Task<T>> create, Func<T, string> at)
     {
         var answer = await SourceEndpoints.AnswerAsync(create);
         return answer is Microsoft.AspNetCore.Http.HttpResults.Ok<T> { Value: { } created } ? Results.Created(at(created), created) : answer;

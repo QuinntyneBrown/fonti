@@ -99,7 +99,7 @@ public sealed record SourceCriteria
 
             var values = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(v => v.StartsWith('!') ? new FilterValue(v[1..], true) : new FilterValue(v, false))
-                .Select(v => key == "tag" ? v with { Value = Source.TagNamed(v.Value) ?? v.Value.ToLowerInvariant() } : v)
+                .Select(v => key == "tag" ? v with { Value = Fonti.Domain.Tags.Tag.LookupOf(v.Value) } : v)
                 .ToList();
             if (Allowed.TryGetValue(key, out var allowed))
             {

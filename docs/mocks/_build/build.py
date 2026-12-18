@@ -54,6 +54,7 @@ P = {
     'tag': '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>',
     'star': '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
     'star-filled': '<path fill="currentColor" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+    'pencil': '<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/><path d="m15 5 4 4"/>',
     'flag': '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 8 2a6 6 0 0 0 3.2-.9 1 1 0 0 1 .8.8v11a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"/>',
 }
 
@@ -141,9 +142,9 @@ def appearance(name):
 
 
 NAV = [('dashboard', 'Dashboard', 'dashboard'), ('sources', 'Sources', 'sources'), ('jobs', 'Jobs', 'jobs'),
-       ('campaigns', 'Campaigns', 'campaigns'), ('profiles', 'Profiles', 'profiles'), ('settings', 'Settings', 'settings')]
+       ('campaigns', 'Campaigns', 'campaigns'), ('tags', 'Tags', 'tag'), ('profiles', 'Profiles', 'profiles'), ('settings', 'Settings', 'settings')]
 SECTION_OF = {'dashboard': 'dashboard', 'sources': 'sources', 'jobs': 'jobs', 'run': 'jobs', 'campaigns': 'campaigns',
-              'campaign': 'campaigns', 'profiles': 'profiles', 'troubleshoot': 'sources', 'compare': 'sources', 'profile': 'profiles', 'settings': 'settings',
+              'campaign': 'campaigns', 'tags': 'tags', 'tags-manage': 'tags', 'profiles': 'profiles', 'troubleshoot': 'sources', 'compare': 'sources', 'profile': 'profiles', 'settings': 'settings',
               'not-found': None, 'server-error': None}
 
 
@@ -163,7 +164,7 @@ def bottom_nav(active):
     for sid, lab, ic in NAV[:4]:
         cur = ' aria-current="page"' if sid == active else ''
         items.append(f'<li><a href="{pg(sid)}"{cur}>{I(ic)}{lab}</a></li>')
-    more_cur = active in ('profiles', 'settings')
+    more_cur = active in ('tags', 'profiles', 'settings')
     menu = ''.join(f'<a href="{pg(sid)}"{" aria-current=\"page\"" if sid == active else ""}>{I(ic)}{lab}</a>' for sid, lab, ic in NAV[4:])
     items.append(f'<li><details class="adm-navmore"><summary{" aria-current=\"page\"" if more_cur else ""}>{I("more")}More</summary>'
                  f'<div class="adm-menu">{menu}<div class="adm-option">{appearance("appearance-more")}</div></div></details></li>')
@@ -1261,6 +1262,149 @@ def server_error_page(state):
 
 
 # ── Pages registry ─────────────────────────────────────────────────────────
+# ── Tags (L2-077, L2-078) ──────────────────────────────────────────────────
+TAG_COLOURS = ['Spring', 'Sky', 'Amber', 'Plum', 'Clay', 'Slate']
+# name, colour, meaning, made on (None for a tag from before Fonti kept the time)
+TAGS = [
+    ('Prenatal', 'plum', 'Classes and care before birth.', 'May 2'), ('Toronto', 'sky', 'Within the City of Toronto.', 'May 2'),
+    ('EarlyON', 'spring', 'Ontario EarlyON child and family centres.', 'May 4'), ('Newborn', 'amber', 'For babies up to 3 months.', 'May 6'),
+    ('Postpartum', 'clay', 'Support for parents after birth.', 'May 6'), ('Free', 'spring', 'No fee to attend.', 'May 9'),
+    ('Drop-in', 'slate', 'No registration needed.', 'May 9'), ('Drop-ins', 'slate', '', 'Jun 1'), ('Online', 'sky', 'Held by video call.', 'May 12'),
+    ('Library', 'amber', 'Run by a public library.', 'May 14'), ('Peel', 'clay', 'Mississauga, Brampton and Caledon.', 'May 15'),
+    ('Breastfeeding', 'plum', '', 'May 20'), ('For fathers', 'slate', 'Groups aimed at dads.', 'Jun 10'), ('Twins', 'amber', '', 'Jun 12'),
+]
+# What holds each tag in the design's example: 7 sources, 4 job runs and 3 campaigns.
+TAGGED = [
+    ('s', 'Prenatal Toronto Free'), ('s', 'Prenatal Toronto Online'), ('s', 'EarlyON Toronto Drop-in Free Newborn'), ('s', 'Prenatal Peel Free'),
+    ('s', 'Library Peel Drop-ins Newborn'), ('s', 'Breastfeeding Online Postpartum'), ('s', 'Library Toronto Drop-in Free'),
+    ('j', 'Prenatal Toronto'), ('j', 'Prenatal Toronto Online'), ('j', 'EarlyON Toronto'), ('j', 'Prenatal Peel'),
+    ('c', 'Prenatal Toronto Free'), ('c', 'Postpartum Breastfeeding Newborn Online'), ('c', 'Peel Drop-ins Drop-in'),
+]
+TAG_REQS = ['L2-078', 'L2-077', 'L2-058', 'L2-059']
+TAG_ORDER = {t[0]: i for i, t in enumerate(TAGS)}
+
+
+def tag_use(name):
+    return tuple(sum(1 for k, held in TAGGED if k == kind and name in held.split(' ')) for kind in 'sjc')
+
+
+def pill(name, colour, sm=False):
+    return f'<span class="tag-pill{" tag-pill--sm" if sm else ""}" data-colour="{colour}">{name}</span>'
+
+
+def tag_row(name, colour, meaning, made, use=None):
+    use = tag_use(name) if use is None else use
+    mean = f'<p>{meaning}</p>' if meaning else '<p data-none>No description</p>'
+    counts = ''.join(f'<span role="cell" class="tag-count"{" data-zero" if n == 0 else ""}><span>{lab} </span><b>{n}</b></span>'
+                     for lab, n in zip(('Sources', 'Jobs', 'Campaigns'), use))
+    by = f'You · {made}' if made else 'You'
+    return (f'<div role="row" class="tag-row"><div role="cell" class="tag-row__tag">{pill(name, colour)}{mean}</div>{counts}'
+            f'<span role="cell" class="tag-row__by">{by}</span><span role="cell" class="tag-row__acts">'
+            f'<button type="button" class="btn btn--ghost btn--icon" aria-label="Rename or edit {name}" title="Rename or edit" data-mock-href="{dl("edit-tag")}">{I("pencil")}</button></span></div>')
+
+
+def tags_heading(n=len(TAGS), tab='find'):
+    sub = f'<span class="tag-lock">{I("lock")}Only you · {n} tag{"" if n == 1 else "s"} across sources, jobs and campaigns</span>' if n is not None else '<span class="tag-lock">' + I("lock") + 'Only you</span>'
+    tabs = ''.join(f'<button type="button" class="tab" role="tab" id="tab-{k}" aria-controls="panel-{k}" aria-selected="{"true" if k == tab else "false"}"'
+                   f'{"" if k == tab else " tabindex=\"-1\""} data-mock-href="{pg(scr)}">{lab}</button>'
+                   for k, lab, scr in (('find', 'Find by tag', 'tags'), ('manage', 'Manage tags', 'tags-manage')))
+    return (heading('Tags', sub, btn('New tag', dl('new-tag'), 'btn--primary', 'plus')) +
+            f'<div class="tabs tag-tabs" role="tablist" aria-label="Tags">{tabs}</div>')
+
+
+def tag_panel(tab, inner):
+    return f'<div id="panel-{tab}" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="0">{inner}</div>'
+
+
+def tags_page(state):
+    """Find by tag opens first. Until the finder is built (L2-077), it says so and points to what works today."""
+    body = ('<div class="empty tag-soon"><span class="empty__icon">' + I('search') + '</span><h2 class="empty__title">Find by tag isn’t here yet</h2>'
+            '<p class="text-muted">Finding sources, jobs and campaigns by their tags comes next. For now, filter Sources by a tag, or keep your tags in order in Manage tags.</p>'
+            f'<div class="src-actions">{btn("Manage tags", pg("tags-manage"), "btn--primary")}{btn("Go to sources", pg("sources"))}</div></div>')
+    return tags_heading() + tag_panel('find', body)
+
+
+def tag_tools(query='', sort='Most used', unused=2):
+    clear = f'<button type="button" aria-label="Clear" data-mock-href="{pg("tags-manage")}">{I("x")}</button>' if query else ''
+    opts = ''.join(f'<option{" selected" if o == sort else ""}>{o}</option>' for o in ('Most used', 'A–Z', 'Newest'))
+    return (f'<div class="tag-tools"><div class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Find a tag" placeholder="Find a tag" value="{query}">{clear}</div>'
+            f'<label><span>Sort</span><select class="select">{opts}</select></label><p class="tag-unused" aria-live="polite">{unused} unused</p></div>')
+
+
+TAG_HEADS = ('<div role="row" class="tag-heads"><span role="columnheader">Tag</span><span role="columnheader">Sources</span><span role="columnheader">Jobs</span>'
+             '<span role="columnheader">Campaigns</span><span role="columnheader">Made by</span><span role="columnheader"><span class="sr-only">Actions</span></span></div>')
+
+
+def tag_table(rows):
+    return f'<div class="tag-table" role="table" aria-label="Tags">{TAG_HEADS}{rows}</div>'
+
+
+def most_used(tags):
+    return sorted(tags, key=lambda t: (-sum(tag_use(t[0])), t[0].lower()))
+
+
+def tags_manage_page(state):
+    if state == 'loading':
+        return tags_heading(None, 'manage') + tag_panel('manage', tag_tools(unused=0).replace('0 unused', '&nbsp;') + '<div class="tag-table">' + skeleton_rows(6) + '</div>')
+    if state == 'error':
+        return tags_heading(None, 'manage') + tag_panel('manage', empty('alert', 'Couldn’t load the tags.', 'Your tags are safe in the catalog. Try again in a moment.', btn('Try again', pg('tags-manage'), '', 'retry'), True))
+    if state == 'empty':
+        return tags_heading(0, 'manage') + tag_panel('manage', empty('tag', 'No tags yet', 'A tag marks sources, jobs and campaigns that belong together, such as Prenatal or Toronto. Make one here, or type a new one where you tag a source.', btn('New tag', dl('new-tag'), 'btn--primary', 'plus')))
+    if state == 'no-results':
+        return tags_heading(tab='manage') + tag_panel('manage', tag_tools('swimming') + tag_table('') + '<p class="tag-none" role="status">No tag name or description contains “swimming”.</p>')
+    if state == 'searched':
+        rows = [t for t in most_used(TAGS) if 'birth' in (t[0] + ' ' + t[2]).lower()]
+        return tags_heading(tab='manage') + tag_panel('manage', tag_tools('birth') + tag_table(''.join(tag_row(*t) for t in rows)))
+    if state == 'edge':
+        rows = (tag_row('Prenatal classes at hospitals and birth centres in Peel 2027', 'plum', 'A name of 60 characters, the longest a tag can have. It is cut with an ellipsis in a narrow row, never wrapped, and the row keeps its numbers and its action in place.', 'Dec 17', (12, 1048, 3)) +
+                tag_row('weekend', 'slate', '', None, (4, 0, 0)) + tag_row('peel', 'slate', '', None, (11, 0, 0)) + tag_row('Twins', 'amber', '', 'Jun 12', (0, 0, 0)))
+        note = '<p class="mock-note">Tags kept before Fonti had shared tags are in lower case, are Slate, and have no date: they show “You” alone (L2-077). Rename one to give it capitals.</p>'
+        return tags_heading(4, 'manage') + tag_panel('manage', tag_tools(sort='A–Z', unused=1) + tag_table(rows) + note)
+    return tags_heading(tab='manage') + tag_panel('manage', tag_tools() + tag_table(''.join(tag_row(*t) for t in most_used(TAGS))))
+
+
+def tag_dialog(kind, state):
+    """New tag and Rename or edit share one dialog (L2-078)."""
+    edit = kind == 'edit'
+    dismiss = pg('tags-manage')
+    name, colour, meaning = ('Prenatal', 'plum', 'Classes and care before birth.') if edit else ('Weekend', 'spring', '')
+    if state == 'default' and not edit:
+        name = ''
+    if state == 'unused':
+        name, colour, meaning = 'Twins', 'amber', ''
+    err = ''
+    if state == 'invalid':
+        name, err = ('Prenatal classes at hospitals and birth centres in Peel for 2027', 'Keep it to 60 characters or fewer.') if edit else ('earlyon', '“EarlyON” already exists.')
+    ro = ' disabled' if state == 'busy' else ''
+    inv = ' aria-invalid="true" aria-describedby="tag-name-help tag-name-err"' if err else ' aria-describedby="tag-name-help"'
+    errp = f'<p class="field__error" id="tag-name-err" role="alert">{Is("alert")}{err}</p>' if err else ''
+    over = ' data-over' if len(name) > 60 else ''
+    swatches = ''.join(f'<label class="tag-swatch" data-colour="{c.lower()}" title="{c}"><input type="radio" name="tag-colour" value="{c.lower()}" aria-label="{c}"{" checked" if c.lower() == colour else ""}{ro}>{I("check")}</label>'
+                       for c in TAG_COLOURS)
+    used = sum(tag_use(name)) if state != 'invalid' else sum(tag_use('Prenatal'))
+    desc = None
+    if edit:
+        desc = f'Changes show on {used} records.' if used else 'Nothing is tagged with it yet.'
+    body = (f'<form id="tag-form" class="stack"><div class="field"><label class="field__label" for="tag-name">Name</label>'
+            f'<input class="input" id="tag-name" name="tag-name" autocomplete="off" value="{name}"{inv}{ro}>'
+            f'<div class="tag-name-foot"><p class="field__help" id="tag-name-help">Up to 60 characters. Matching ignores capitals.</p><p class="field__counter"{over} aria-hidden="true">{len(name)}/60</p></div>{errp}</div>'
+            f'<fieldset class="tag-swatches"><legend>Colour <span>· {colour.capitalize()}</span></legend>{swatches}</fieldset>'
+            f'<div class="field"><label class="field__label" for="tag-meaning">What it means <span class="optional">· optional</span></label>'
+            f'<textarea class="textarea" id="tag-meaning" rows="2" aria-describedby="tag-meaning-help"{ro}>{meaning}</textarea><p class="field__help" id="tag-meaning-help">Up to 200 characters.</p></div>'
+            f'<div class="tag-preview"><span>Preview</span>{pill(name or "Tag name", colour)}</div></form>')
+    label = 'Save' if edit else 'Create tag'
+    done = nt('tag-toast', 'saved' if edit else 'success')
+    foot = btn('Cancel', dismiss) + (f'<button type="submit" form="tag-form" class="btn btn--primary" disabled>{label}</button>' if err or (not name)
+                                     else btn(label, done, 'btn--primary'))
+    al = ''
+    if state == 'busy':
+        foot = btn('Cancel', None, '', None, ' disabled') + busy_btn('Saving…')
+    if state == 'failed':
+        al = fail_alert('<b>Couldn’t save the tag.</b> Fonti didn’t answer. Nothing changed; try again.')
+    title = f'Edit ‘{"Twins" if state == "unused" else "Prenatal"}’' if edit else 'New tag'
+    return dialog(title, body, foot, dismiss, desc, size=' dialog__panel--sm', alert=al)
+
+
 PAGES = {
     'dashboard': ('Dashboard', '/', ['L2-053', 'L2-045', 'L2-057', 'L2-058', 'L2-059'], dashboard_page,
                   ['default', 'loading', 'empty', 'error', 'partial'], {}),
@@ -1278,6 +1422,10 @@ PAGES = {
     'campaign': ('Campaign', '/campaigns/cmp_0003', ['L2-044', 'L2-045', 'L2-046', 'L2-047', 'L2-056'], campaign_page,
                  ['default', 'loading', 'error', 'starting', 'waiting', 'stopped', 'complete'],
                  {'empty': 'A campaign has a plan from its first second; just started is the starting state.'}),
+    'tags': ('Tags', '/tags', TAG_REQS, tags_page, ['default'],
+             {'loading': 'Find by tag reads nothing yet: it is a note until the finder is built. Manage tags has the loading state.',
+              'empty': 'No collection on this tab yet. Manage tags has the empty state.', 'error': 'Nothing is read on this tab yet. Manage tags has the error state.'}),
+    'tags-manage': ('Manage tags', '/tags?tab=manage', TAG_REQS, tags_manage_page, ['default', 'loading', 'empty', 'error', 'no-results', 'searched', 'edge'], {}),
     'profiles': ('Profiles', '/profiles', ['L2-038'], profiles_page, ['default', 'loading', 'empty', 'error'], {}),
     'profile': ('Profile', f'/profiles/{PROFILE_ID}', ['L2-038', 'L2-039', 'L2-040', 'L2-041', 'L2-042', 'L2-043', 'L2-048'], profile_page,
                 ['default', 'loading', 'error', 'invalid', 'submitting', 'success'], {'empty': 'A profile file always has its fields; a broken one is the invalid state.'}),
@@ -1578,6 +1726,8 @@ DIALOGS = {
                     dict(CONFIRM_NA, invalid='Reject stays disabled until a reason is written (the default state).')),
     'bulk-visibility': ('Set the visibility of every match', 'sources', 'all-matching', ['L2-070', 'L2-074'], bulk_visibility_dialog, ['default'],
                         dict(CONFIRM_NA, invalid='A confirmation with no inputs.')),
+    'new-tag': ('New tag', 'tags-manage', 'default', ['L2-078', 'L2-063'], lambda st: tag_dialog('new', st), ['default', 'invalid', 'busy', 'failed'], {}),
+    'edit-tag': ('Rename or edit a tag', 'tags-manage', 'default', ['L2-078', 'L2-063'], lambda st: tag_dialog('edit', st), ['default', 'invalid', 'busy', 'failed', 'unused'], {}),
     'stop-campaign': ('Stop campaign', 'campaign', 'default', ['L2-044'], stop_dialog, ['default', 'busy', 'failed'], {'invalid': 'A confirmation with no inputs.'}),
 }
 
@@ -1623,6 +1773,11 @@ NOTES = {
         'warning': lambda: region(toast('warning', 'Campaign 3 used today’s 20,000 requests. It waits until midnight.', ('Open', pg('campaign', 'waiting')), 'clock')),
         'danger': lambda: region(toast('danger', 'Campaign 3 stopped: the language model didn’t answer. Its state is saved; resume when it’s back.', ('Resume', nt('campaign-toast', 'info')), 'alert', True)),
     }, {}),
+    'tag-toast': ('Tag feedback', 'tags-manage', 'default', ['L2-078'], {
+        'success': lambda: region(toast('success', 'Created “Weekend”.')),
+        'saved': lambda: region(toast('success', 'Saved “Prenatal”.')),
+    }, {'info': 'Creating and saving a tag either work or fail; nothing is queued.', 'warning': 'A name that breaks a rule is said beside the field, in the dialog.',
+        'danger': 'A save that fails keeps its dialog open and says so there (dialogs/new-tag/failed).'}),
     'connection-banner': ('Connection', 'dashboard', 'default', ['L2-057', 'L2-051'], {
         'info': lambda: banner('info', 'Fonti is stopping', 'Running jobs finish their current request and the campaign pauses at its next checkpoint.'),
         'success': lambda: banner('success', 'Reconnected', 'Everything on this page is up to date.'),

@@ -32,7 +32,7 @@ internal static class SourceCommand
         favourite.AcceptOnlyFromAmong("on", "off");
         var rating = new Option<string>("--rating") { Description = "Rate it from 1 to 5 stars, or none to clear the rating" };
         rating.AcceptOnlyFromAmong("1", "2", "3", "4", "5", "none");
-        var tag = new Option<string[]>("--tag") { Description = "Add a tag: 1 to 40 letters, digits, spaces or hyphens. Repeat it for more" };
+        var tag = new Option<string[]>("--tag") { Description = "Add a tag: 1 to 60 letters, digits, spaces or hyphens. Repeat it for more" };
         var untag = new Option<string[]>("--untag") { Description = "Remove a tag. Repeat it for more" };
         var note = new Option<string>("--note") { Description = "Your note on it, up to 2,000 characters. An empty note removes it" };
         var visibility = new Option<string>("--visibility") { Description = "Whether what it holds may be shared: public, private or unknown" };

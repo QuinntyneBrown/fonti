@@ -78,7 +78,7 @@ public sealed partial class Source
             return TagRule;
         }
 
-        if (tags.Exists(t => SharedTag.LookupOf(t) == kept))
+        if (tags.Exists(t => SharedTag.LookupOf(t) == SharedTag.LookupOf(kept)))
         {
             return null;
         }
@@ -97,7 +97,7 @@ public sealed partial class Source
     {
         if (TagNamed(tag) is { } kept)
         {
-            tags = [.. tags.Where(t => SharedTag.LookupOf(t) != kept)];
+            tags = [.. tags.Where(t => SharedTag.LookupOf(t) != SharedTag.LookupOf(kept))];
         }
 
         return null;

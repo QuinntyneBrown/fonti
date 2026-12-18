@@ -1,0 +1,55 @@
+<fn-dialog [open]="open()" (openChange)="$event ? open.set(true) : cancel()" [heading]="heading()" [description]="effectOn()" size="sm">
+  @if (failure(); as reason) {
+    <fn-alert tone="danger">
+      <p><b>Couldn’t save the tag.</b> {{ reason }}</p>
+    </fn-alert>
+  }
+  <div class="stack">
+    <div class="field">
+      <label class="field__label" for="tag-name">Name</label>
+      <input
+        class="input"
+        id="tag-name"
+        name="tag-name"
+        #nameBox
+        autocomplete="off"
+        aria-describedby="tag-name-help tag-name-error"
+        [attr.aria-invalid]="error() ? true : null"
+        [value]="name()"
+        (input)="typed($event)"
+        (keydown.enter)="save()"
+      />
+      <div class="tag-name-foot">
+        <p class="field__help" id="tag-name-help">Up to {{ max }} characters. Matching ignores capitals.</p>
+        <p class="field__counter" aria-hidden="true" [attr.data-over]="kept().length > max ? '' : null">{{ kept().length }}/{{ max }}</p>
+      </div>
+      <span id="tag-name-error">
+        @if (error(); as message) {
+          <p class="field__error" role="alert"><fn-icon name="alert" />{{ message }}</p>
+        }
+      </span>
+    </div>
+    <fn-tag-swatches [(colour)]="colour" [disabled]="busy()" />
+    <div class="field">
+      <label class="field__label" for="tag-meaning">What it means <span class="optional">· optional</span></label>
+      <textarea
+        class="textarea"
+        id="tag-meaning"
+        rows="2"
+        aria-describedby="tag-meaning-help"
+        [attr.maxlength]="longest"
+        [value]="meaning()"
+        (input)="described($event)"
+      ></textarea>
+      <p class="field__help" id="tag-meaning-help">Up to {{ longest }} characters.</p>
+    </div>
+    <div class="tag-preview">
+      <span>Preview</span>
+      <fn-tag-pill [name]="kept() || 'Tag name'" [colour]="colour()" />
+    </div>
+  </div>
+  <button footer fnButton [disabled]="busy()" (click)="cancel()">Cancel</button>
+  <button footer fnButton variant="primary" [busy]="busy()" [disabled]="!!problem()" (click)="save()">
+    {{ busy() ? 'Saving…' : tag() ? 'Save' : 'Create tag' }}
+  </button>
+</fn-dialog>

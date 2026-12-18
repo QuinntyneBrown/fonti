@@ -20,6 +20,7 @@ import {
   SourceTab,
   SourceType,
   ViewDto,
+  TAG_NAME_RULE,
 } from '@fonti/api';
 import {
   AttentionItem,
@@ -229,6 +230,7 @@ export class SourcesPage {
   protected readonly addingFilter = signal(false);
   protected readonly newField = signal(FILTER_FIELDS[0].key);
   protected readonly newValue = signal('');
+  protected readonly tagRule = TAG_NAME_RULE;
   protected readonly naming = signal<{ kind: 'view' | 'collection' | 'rename-view' | 'rename-collection' | 'tag'; id?: string } | null>(null);
   protected readonly name = signal('');
   protected readonly nameError = signal('');

@@ -54,6 +54,65 @@ public sealed class CatalogTagStore(IDbContextFactory<CatalogContext> catalogs, 
         return null;
     }
 
+    public async Task<TagChange> AddAsync(string name, TagColour colour, string? description, CancellationToken cancellationToken)
+    {
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        if (await TakenByAsync(catalog, name, null, cancellationToken) is { } other)
+        {
+            return new TagChange(null, other);
+        }
+
+        var tag = new Tag(name, clock.GetUtcNow(), colour);
+        if (tag.Describe(description) is { } refusal)
+        {
+            return new TagChange(null, Refusal: refusal);
+        }
+
+        catalog.Tags.Add(tag);
+        await catalog.SaveChangesAsync(cancellationToken);
+        return new TagChange(tag);
+    }
+
+    public async Task<TagChange?> ChangeAsync(int number, string name, TagColour colour, string? description, CancellationToken cancellationToken)
+    {
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        if (await catalog.Tags.SingleOrDefaultAsync(t => t.Number == number, cancellationToken) is not { } tag)
+        {
+            return null;
+        }
+
+        if (await TakenByAsync(catalog, name, number, cancellationToken) is { } other)
+        {
+            return new TagChange(null, other);
+        }
+
+        var before = tag.LookupName;
+        tag.Rename(name);
+        tag.Recolour(colour);
+        if (tag.Describe(description) is { } refusal)
+        {
+            return new TagChange(null, Refusal: refusal);
+        }
+
+        if (tag.LookupName != before)
+        {
+            foreach (var view in await catalog.SavedViews.ToListAsync(cancellationToken))
+            {
+                view.RenameTag(before, tag.Name);
+            }
+        }
+
+        await catalog.SaveChangesAsync(cancellationToken);
+        return new TagChange(tag);
+    }
+
+    /// <summary>The name of the tag, other than that one, that the name would find.</summary>
+    private static async Task<string?> TakenByAsync(CatalogContext catalog, string name, int? except, CancellationToken cancellationToken)
+    {
+        var lookup = Tag.LookupOf(name);
+        return (await catalog.Tags.AsNoTracking().FirstOrDefaultAsync(t => t.LookupName == lookup && t.Number != except, cancellationToken))?.Name;
+    }
+
     public async Task UnassignAsync(RecordKind kind, string recordId, int tagNumber, CancellationToken cancellationToken)
     {
         await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);

@@ -2,7 +2,13 @@
   <div>
     <h1 class="page-head__title">{{ heading() }}</h1>
     @if (subtitle()) {
-      <p class="page-head__subtitle text-muted">{{ subtitle() }}</p>
+      <p class="page-head__subtitle text-muted">
+        @if (locked()) {
+          <span class="tag-lock"><fn-icon name="lock" />{{ subtitle() }}</span>
+        } @else {
+          {{ subtitle() }}
+        }
+      </p>
     }
   </div>
   <div class="page-head__actions src-actions"><ng-content /></div>

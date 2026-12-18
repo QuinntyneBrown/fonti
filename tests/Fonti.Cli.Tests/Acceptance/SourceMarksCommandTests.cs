@@ -1,5 +1,5 @@
 // Acceptance Test
-// Traces to: L2-063, L2-074
+// Traces to: L2-063, L2-074, L2-078
 // Description: fonti source sets the owner's marks on a source: favourite, rating, tags, note and
 // visibility, and refuses a mark that breaks a rule without changing any of them.
 
@@ -24,11 +24,11 @@ public sealed class SourceMarksCommandTests : IDisposable
             "--note", "Ask about the winter schedule", "--visibility", "private");
 
         Assert.Equal(0, set.ExitCode);
-        Assert.Equal("src_0001  Favourite · 4 stars · #peel, #drop-in · Private · Has a note", set.Output.Trim());
+        Assert.Equal("src_0001  Favourite · 4 stars · #Peel, #drop-in · Private · Has a note", set.Output.Trim());
         var json = JsonDocument.Parse(CliRunner.Run(home, "source", "src_0001", "--json").Output).RootElement;
         Assert.True(json.GetProperty("favourite").GetBoolean());
         Assert.Equal(4, json.GetProperty("rating").GetInt32());
-        Assert.Equal(["peel", "drop-in"], json.GetProperty("tags").EnumerateArray().Select(t => t.GetString()));
+        Assert.Equal(["Peel", "drop-in"], json.GetProperty("tags").EnumerateArray().Select(t => t.GetString()));
         Assert.Equal("Ask about the winter schedule", json.GetProperty("note").GetString());
         Assert.Equal("private", json.GetProperty("visibility").GetString());
         Assert.Contains("Your note        Ask about the winter schedule", CliRunner.Run(home, "source", "src_0001").Output);
@@ -58,7 +58,7 @@ public sealed class SourceMarksCommandTests : IDisposable
         var refused = CliRunner.Run(home, "source", "src_0001", "--favourite", "on", "--tag", "no/slashes");
 
         Assert.Equal(2, refused.ExitCode);
-        Assert.Contains("Use 1 to 40 letters, digits, spaces or hyphens.", refused.Error);
+        Assert.Contains("Use 1 to 60 letters, digits, spaces or hyphens.", refused.Error);
         var json = JsonDocument.Parse(CliRunner.Run(home, "source", "src_0001", "--json").Output).RootElement;
         Assert.False(json.GetProperty("favourite").GetBoolean());
     }

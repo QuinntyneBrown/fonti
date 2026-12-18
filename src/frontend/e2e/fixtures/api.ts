@@ -103,6 +103,7 @@ export class FakeApi {
     this.json('GET', '/api/collections', []);
     this.json('GET', '/api/jobs', NO_JOBS);
     this.json('GET', '/api/campaigns', NO_CAMPAIGNS);
+    this.json('GET', '/api/tags', []);
     this.json('GET', '/api/profiles', NO_PROFILES);
     this.json('GET', '/api/settings', DEFAULT_SETTINGS);
   }

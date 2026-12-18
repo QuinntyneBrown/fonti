@@ -168,7 +168,7 @@ public sealed class TagCatalogTests : IAsyncLifetime
         var (tooMany, limit) = await SendAsync(HttpMethod.Post, "/api/tagged/campaign/cmp_0001", new { name = "one more" });
         var (held, _) = await SendAsync(HttpMethod.Post, "/api/tagged/campaign/cmp_0001", new { name = "Tag 20" });
 
-        Assert.Equal((HttpStatusCode.BadRequest, "Use 1 to 40 letters, digits, spaces or hyphens."), (badName, rule.GetProperty("title").GetString()));
+        Assert.Equal((HttpStatusCode.BadRequest, "Use 1 to 60 letters, digits, spaces or hyphens."), (badName, rule.GetProperty("title").GetString()));
         Assert.Equal((HttpStatusCode.NotFound, "No job with that ID."), (noRun, missing.GetProperty("title").GetString()));
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (noCampaign, noKind));
         Assert.Equal((HttpStatusCode.BadRequest, "A record can have at most 20 tags."), (tooMany, limit.GetProperty("title").GetString()));

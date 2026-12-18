@@ -24,6 +24,7 @@ Mocks and components link the same files in [design-system](design-system/README
 | Dashboard and connection banner | `dashboard` library, `run-list`, `stat-row`, `source-attention`, `.banner-slot` in the shell | Built from the HTML mocks, as the design has no screens; the run list reuses the source list's row styles |
 | Source Manager: overview, views and collections, chips, marks, bulk actions | `.sm-*`, `.src-marks`, `.src-fav`, `.src-score`, `.src-vis`, `.src-flag`, `.src-tag`, `.src-matched`, `.src-recent`, `.src-row--focused` and `.src-list--dense` in `assets/fonti.css`; the `sources` library and `source-list`; mocks `pages/sources/*`, `dialogs/add-filter`, `save-view`, `new-collection`, `export-sources`, `shortcuts`, `bulk-reject`, `bulk-visibility` | Matches the Sources screen of the design in what it shows, with the differences listed under [Source Manager](#source-manager) |
 | Source Manager: Troubleshoot and Compare & Duplicates | Mocks `pages/troubleshoot/*` and `pages/compare/*`, from existing classes | Built as the `/sources/troubleshoot` and `/sources/compare` screens from the design and L2-072 and L2-075, with the differences listed below |
+| Tags: the heading, the two tabs, Manage tags and the tag dialog | `.tag-pill`, `.tag-swatches`, `.tag-table`, `.tag-tools` and the `--color-tag-*` tokens in `assets/fonti.css` and `tokens/tokens.css`; the `tags` library, `tag-pill` and `tag-swatches`; mocks `pages/tags`, `pages/tags-manage/*`, `dialogs/new-tag/*`, `dialogs/edit-tag/*` and `notifications/tag-toast/*` | Matches the Tags screen of the design for Manage tags and the New tag and Edit dialogs, with the differences listed under [Tags](#tags). Find by tag, merge and delete are not built yet |
 
 ## Colour
 
@@ -113,3 +114,38 @@ The design [Source Manager](https://www.magicpatterns.com/os/x5xh1yNnzwQoHNnx86m
 | Filters are “any within a filter, all across filters”. There is no Match any / Match all toggle | `L2-066` |
 | The review drop targets Approve, Reject and Retire, with Make public and Make private, appear in a “Drop to change” panel only while dragging, not in the rail | `L2-071`; they are not places to go, so they show only while they can take a drop |
 | The overview counts sit on the Sources screen above the list, not on a separate Overview screen | `L2-073` puts the overview on the Sources screen |
+
+## Tags
+
+The design [Fonti Source Manager → Tags](https://www.magicpatterns.com/os/x5xh1yNnzwQoHNnx86mf3S?file=vnbg3LibxYMgP9DcACSiSy) is one screen with the tabs Find by tag and Manage tags and the dialogs New tag, Edit, Merge and Delete (L2-077, L2-078).
+
+### What matches
+
+| Design | Implementation |
+|---|---|
+| The heading “Tags”, a lock, how many tags there are, and New tag, kept on both tabs | `pages/tags` and `pages/tags-manage`; the count is read from the catalog and changes when a tag is created |
+| Two tabs, Find by tag first, with an accent line under the current one | `.tabs` with `.tag-tabs`; `/tags` and `/tags?tab=manage` |
+| Six tag colours, text on a soft fill, in both themes | `--color-tag-spring-fg` and `-bg` to `--color-tag-slate-fg` and `-bg`, with the design's values |
+| The pill | `.tag-pill` with `data-colour` |
+| Manage tags: Find a tag with Clear, Sort by Most used, A–Z or Newest, how many are unused | `.tag-tools` |
+| A row with the pill, the meaning or “No description” in italics, three numbers, who made it and when, and its actions; stacked with labelled numbers on a phone | `.tag-table`, `.tag-row` and `.tag-count`, stacked below 768 px |
+| “No tag name or description contains “…”.” | `pages/tags-manage/no-results` |
+| One dialog for New tag and Edit: Name with help and a count out of 60, six round swatches with a tick on the chosen one, “What it means · optional”, a preview, Cancel and Create tag or Save | `dialogs/new-tag` and `dialogs/edit-tag` |
+| “Changes show on 7 records.” or “Nothing is tagged with it yet.” when editing | The dialog's description |
+| “Give the tag a name.”, “Keep it to 60 characters or fewer.” and “‘…’ already exists.” beside the field, with the button disabled | `dialogs/new-tag/invalid` and `dialogs/edit-tag/invalid` |
+| A toast, “Created “…”.” or “Saved “…”.”, and the focus back where it was | `notifications/tag-toast` |
+
+### Intentional differences in Tags
+
+| Difference | Why |
+|---|---|
+| The lock says “Only you”. The design says “Admin only” | Fonti has one local owner and no roles (L2-052) |
+| Every tag was made by “You”. The design names people and an agent | The same local owner model; a tag from before Fonti kept the time shows “You” with no date. Dates read “May 2”, as elsewhere in Fonti, where the design has “2 May” |
+| The app keeps its own side rail, with Tags between Campaigns and Profiles, and under More on a phone | `L2-058` |
+| Find by tag says it isn’t built yet and points to Sources and Manage tags | The finder is a later slice (#114); the tab is there so that the heading, the count and New tag are already shared |
+| A row has one action, Rename or edit. The design also has find, merge and delete | Those are later slices (#114, #117) |
+| The chosen colour is also named in words beside “Colour” | The swatches have no visible names in the design; the name is there for people who can’t tell the colours apart (`L2-059`) |
+| The meaning has help, “Up to 200 characters.” The design has no limit | The catalog needs one |
+| A fourth message, “Use letters, digits, spaces or hyphens.” The design accepts any character | A tag is also written in a search, a filter and a saved view, where other characters mean something (`L2-063`) |
+| Loading, “No tags yet”, “Couldn’t load the tags.”, a busy Save and “Couldn’t save the tag.” The design has none of these states | `L2-078` needs them. They use the placeholders, empty states, busy buttons and dialog alerts of Fonti's other screens |
+| The dialog is Fonti's own: a sheet from the bottom on a phone, with a Close button, and the pill-shaped buttons of the design system | The same dialog as everywhere else in Fonti |

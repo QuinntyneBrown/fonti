@@ -1,0 +1,40 @@
+@startuml
+title UML sequence behaviour — Create a tag
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "TagsPage" as page
+  participant "TagDialog" as dialog
+  participant "TagsApi" as api
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "TagEndpoints" as ep
+  participant "TagCatalog" as cat
+  participant "CatalogTagStore" as store
+end box
+database "Catalog\nfonti.db" as db
+actor -> page : New tag
+page -> dialog : Open with the tags already read; focus in Name (L2-078)
+actor -> dialog : Types " earlyon "
+dialog -> dialog : tagNameProblem: "“EarlyON” already exists."; Create tag is disabled
+actor -> dialog : Types "Weekend", chooses Sky, Create tag
+dialog -> api : create({ name: "Weekend", colour: "sky", description: null }), once while busy
+api -> ep : POST /api/tags with the session and request token (L2-052)
+ep -> cat : CreateAsync(draft)
+cat -> cat : Tag.NameOf, the colour and the meaning's length; a broken rule answers 400 (L2-063)
+cat -> store : AddAsync("Weekend", Sky, null)
+store -> db : Is there a tag whose lookup name is "weekend"?
+store -> db : Add the tag, made by the owner now. One save
+store --> cat : TagChange(Saved)
+cat --> ep : TagView with zeros
+ep --> api : 201 { id: "tag_0015", name: "Weekend", colour: "sky", sources: 0, jobs: 0, campaigns: 0 }
+api --> dialog : The tag
+dialog --> page : Saved
+page -> page : Close the dialog, toast "Created “Weekend”.", focus back on New tag
+page -> api : list()
+api --> page : 15 tags; the count and the rows change
+@enduml

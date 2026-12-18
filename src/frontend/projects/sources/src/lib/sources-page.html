@@ -499,7 +499,7 @@
       <fn-text-field
         [label]="n.kind === 'tag' ? 'Tag' : 'Name'"
         controlId="naming-name"
-        [help]="n.kind === 'tag' ? 'Use 1 to 40 letters, digits, spaces or hyphens.' : 'Use 1 to 60 characters.'"
+        [help]="n.kind === 'tag' ? tagRule : 'Use 1 to 60 characters.'"
         [error]="nameError()"
         [value]="name()"
         (valueChange)="name.set($event)"

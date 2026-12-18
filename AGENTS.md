@@ -58,6 +58,7 @@ fonti/
 │           ├── sources/       library: list, source drawer, approve, reject, adapters
 │           ├── jobs/          library: runs and run detail
 │           ├── campaigns/     library: campaigns and coverage
+│           ├── tags/          library: the Tags screen: find by tag, manage tags
 │           ├── profiles/      library: profiles
 │           └── settings/      library: settings and sign-in
 └── tests/

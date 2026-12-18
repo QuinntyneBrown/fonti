@@ -272,6 +272,37 @@
         }
       }
     },
+    "tags": {
+      "projectType": "library",
+      "root": "projects/tags",
+      "sourceRoot": "projects/tags",
+      "prefix": "fn",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": {
+            "tsConfig": "projects/tags/tsconfig.lib.json"
+          },
+          "configurations": {
+            "production": {},
+            "development": {
+              "compilationMode": "full",
+              "declarationMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/tags/**/*.ts",
+              "projects/tags/**/*.html"
+            ]
+          }
+        }
+      }
+    },
     "profiles": {
       "projectType": "library",
       "root": "projects/profiles",

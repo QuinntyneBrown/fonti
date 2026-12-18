@@ -1,0 +1,38 @@
+@startuml
+title UML sequence behaviour — Rename a tag
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "TagDialog" as dialog
+  participant "TagsApi" as api
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "TagEndpoints" as ep
+  participant "TagCatalog" as cat
+  participant "CatalogTagStore" as store
+  participant "Tag" as tag
+  participant "SavedView" as view
+end box
+database "Catalog\nfonti.db" as db
+actor -> dialog : Rename or edit prenatal: name "Before birth", Plum, Save
+dialog -> api : edit("tag_0001", draft)
+api -> ep : PUT /api/tags/tag_0001 with the session and request token (L2-052)
+ep -> cat : EditAsync("tag_0001", draft)
+cat -> cat : Tag.NameOf, the colour and the meaning's length (L2-063)
+cat -> store : ChangeAsync(1, "Before birth", Plum, meaning)
+store -> db : The tag, or null: 404 "No tag with that ID."
+store -> db : Another tag whose lookup name is "before birth"? Then TakenBy: 400 "“…” already exists."
+store -> tag : Rename, Recolour, Describe
+store -> db : Every saved view
+store -> view : RenameTag("prenatal", "Before birth") rewrites tag=prenatal (L2-069)
+store -> db : One save: the tag and the views. No assignment is touched (L2-077)
+store --> cat : TagChange(Saved)
+cat -> store : ListAsync for the tag's use
+cat --> ep : TagView
+ep --> api : 200 { id: "tag_0001", name: "Before birth", colour: "plum", sources: 2, … }
+api --> dialog : The tag; the dialog closes with "Saved “Before birth”."
+@enduml
