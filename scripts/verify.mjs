@@ -11,7 +11,7 @@ const frontend = join(root, 'src/frontend');
 const windows = process.platform === 'win32';
 
 const args = process.argv.slice(2);
-// --shard=1/5 runs the first of five parts of the browser tests. CI uses it to run the parts on that many machines at once.
+// --shard=1/6 runs the first of six parts of the browser tests. CI uses it to run the parts on that many machines at once.
 const shard = args.find((arg) => /^--shard=\d+\/\d+$/.test(arg));
 const unknown = args.filter((arg) => !['backend', 'frontend', '--changed', shard].includes(arg));
 if (unknown.length > 0) {
