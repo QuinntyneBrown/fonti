@@ -171,6 +171,18 @@ It works once. Stop Fonti with Ctrl+C.
 
 `fonti serve` hosts the interface that `npm run build` in `src/frontend` makes. The build is copied beside the `fonti` command when the backend builds. Without it, only the API answers.
 
+From a checkout, two scripts build Fonti, run it in the background and stop it:
+
+```sh
+node scripts/start.mjs   # builds what changed, starts Fonti and prints the sign-in link
+node scripts/stop.mjs    # stops it as Ctrl+C does: jobs stop and campaigns pause at a checkpoint
+```
+
+- `start` takes `--port <n>`, `--no-open`, `--no-build`, and `--restart` for a new sign-in link.
+- If port 4590 is in use by another program, `start` uses the next free port and says which.
+- A failed install, build or start is tried again, up to three times. If Fonti still does not start, what it printed is in `logs/serve-console.log` in the data folder.
+- `stop` waits 40 seconds for Fonti to finish, then ends it. `--force` ends it at once. A campaign carries on from its last checkpoint at the next start.
+
 | Screen | What you can do |
 |---|---|
 | Dashboard | See sources by state, running and queued jobs, campaign progress, events written today, the last 10 runs and what needs you |
@@ -324,7 +336,7 @@ fonti/
 │   │                      Fonti.Domain, Fonti.Infrastructure, Fonti.Agent, Fonti.Adapters
 │   └── frontend/          Angular workspace: the fonti app and one library per area
 ├── tests/                 Fonti.*.Tests, one per backend project, and Fonti.Cli.Memory.Tests
-├── scripts/               verify.mjs and ship.mjs
+├── scripts/               verify.mjs, ship.mjs, start.mjs and stop.mjs
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md and GEMINI.md import it)
 └── README.md
 ```
