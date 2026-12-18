@@ -29,7 +29,7 @@ ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources, Runs, Campaigns, Tags, T
 Rel(owner, page, "Opens /tags")
 Rel(page, find, "Gives the tags")
 Rel(page, manage, "Gives the tags")
-Rel(manage, state, "Opens one tag")
+Rel(manage, state, "Opens one tag, by the address")
 Rel(find, state, "Reads and changes")
 Rel(find, picker, "Gives and takes a TagFilter")
 Rel(find, list, "Gives the rows")

@@ -30,13 +30,13 @@ search -> search : Tag IDs to numbers; a tag on both sides or not a tag is refus
 search -> search : TagCondition.Chosen([1, 2], [9], any: false)
 search -> finder : CountAsync(query)
 finder -> db : For each kind: COUNT where the ID is IN the holders of 1, IN the holders of 2 and NOT IN the holders of 9
-finder --> search : 1 source, 1 job, 1 campaign; 14 records in the catalog
+finder --> search : 1 source, 1 job, 1 campaign; the catalog is not empty
 search -> search : The page's part of each kind that is on: skip and take
 search -> finder : ListAsync(query, Source, 0, 1), then Job, then Campaign
 finder -> db : The rows in order, then their tags in one query per kind
 finder --> search : FoundRecord[]
 search --> ep : TaggedPage
-ep --> api : 200 { sources: 1, jobs: 1, campaigns: 1, matching: 3, records: 14, page: 1, pages: 1, rows: […] }
+ep --> api : 200 { sources: 1, jobs: 1, campaigns: 1, matching: 3, empty: false, page: 1, pages: 1, rows: […] }
 api --> find : The page, unless a newer request has started
 find -> actor : "3 records tagged with all of ‘Prenatal’ and ‘Toronto’, leaving out ‘Online’", and three rows
 @enduml

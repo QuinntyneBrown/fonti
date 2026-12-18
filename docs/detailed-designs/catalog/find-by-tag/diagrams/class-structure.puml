@@ -14,7 +14,6 @@ title Class structure — Find by tag
 package "Fonti.Domain" {
   abstract class TagCondition {
     +{static} Chosen(needed, leftOut, any): TagCondition
-    +{abstract} Holds(tags): bool
   }
   class HasTag {
     +int Number
@@ -37,6 +36,7 @@ package "Fonti.Domain" {
 
 package "Fonti.Application" {
   interface IRecordFinder {
+    +TagsAsync(numbers): int[]
     +CountAsync(query): RecordCounts
     +ListAsync(query, kind, skip, take): FoundRecord[]
   }
@@ -49,7 +49,7 @@ package "Fonti.Application" {
     +int Sources
     +int Jobs
     +int Campaigns
-    +int Records
+    +bool Empty
   }
   class FoundRecord {
     +RecordKind Kind
@@ -79,7 +79,7 @@ package "Fonti.Application" {
     +int Jobs
     +int Campaigns
     +int Matching
-    +int Records
+    +bool Empty
     +int Page
     +int Pages
     +TaggedRecordView[] Rows
