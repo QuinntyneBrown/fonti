@@ -1,0 +1,88 @@
+<fn-page-header heading="Compare sources" subtitle="Sources side by side, and sources on the same domain that may be duplicates" />
+<fn-tabs label="Compare or find duplicates" [active]="active()" (activeChange)="show($event)">
+  <fn-tab label="Compare">
+    @if (chosen().length < 2) {
+      <fn-empty-state heading="Choose 2 to 4 sources to compare" icon="sources">
+        <p class="text-muted">Select 2 to 4 sources in the Sources list and choose Compare.</p>
+        <a fnButton variant="primary" href="/sources">Go to sources</a>
+      </fn-empty-state>
+    } @else if (failed()) {
+      <fn-empty-state heading="Couldn’t load these sources." icon="alert" error>
+        <p class="text-muted">Fonti is running, but the catalog didn’t answer.</p>
+        <button fnButton (click)="load()"><fn-icon name="refresh" />Try again</button>
+      </fn-empty-state>
+    } @else if (!sources()) {
+      <p class="sr-only" role="status">Loading the sources…</p>
+      <fn-skeleton shape="row" />
+      <fn-skeleton shape="row" />
+      <fn-skeleton shape="row" />
+    } @else {
+      @if (missing().length) {
+        <p class="cmp-missing text-muted">
+          No source with the ID {{ missing().join(', ') }}. It may have been removed.
+        </p>
+      }
+      @if (columns().length < 2) {
+        <fn-empty-state heading="Choose 2 to 4 sources to compare" icon="sources">
+          <p class="text-muted">Select 2 to 4 sources in the Sources list and choose Compare.</p>
+          <a fnButton variant="primary" href="/sources">Go to sources</a>
+        </fn-empty-state>
+      } @else {
+        <div class="cmp-wrap" role="region" aria-label="Sources side by side, scrolls sideways" tabindex="0">
+          <table class="cmp">
+            <caption class="sr-only">Sources side by side</caption>
+            <thead>
+              <tr>
+                <td></td>
+                @for (s of columns(); track s.line.id) {
+                  <th scope="col">
+                    <div class="cmp-head">
+                      <div>
+                        <a [href]="'/sources/' + s.line.id">{{ s.line.name }}</a>
+                        <span class="cmp-domain mono">{{ s.line.domain }}</span>
+                        @if (s.line.visibility === 'private') {
+                          <span class="cmp-private"><fn-icon name="lock" size="sm" />Private</span>
+                        }
+                      </div>
+                      <button
+                        fnButton
+                        iconOnly
+                        variant="ghost"
+                        size="sm"
+                        [attr.aria-label]="'Remove ' + s.line.name + ' from the comparison'"
+                        (click)="remove(s.line.id)"
+                      >
+                        <fn-icon name="x" />
+                      </button>
+                    </div>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.label) {
+                <tr [class.cmp-part]="row.part">
+                  <th scope="row">{{ row.label }}</th>
+                  @for (value of row.values; track $index) {
+                    <td>
+                      {{ value }}
+                      @if (row.best[$index]) {
+                        <span class="cmp-best"><fn-icon name="check" size="sm" />Best</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="cmp-note text-muted">“Best” marks the highest value in a row. The score is the one you set, if you set one.</p>
+      }
+    }
+  </fn-tab>
+  <fn-tab label="Possible duplicates">
+    @if (active() === 1) {
+      <fn-duplicate-sets />
+    }
+  </fn-tab>
+</fn-tabs>

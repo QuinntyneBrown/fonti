@@ -1,6 +1,7 @@
-import type { SourceLineDto, SourceTab, SourceType, TermsVerdict } from '@fonti/api';
-import type { IconName, SourceRow } from '@fonti/components';
-import { ago, every, until } from '@fonti/components';
+import type { SourceLineDto, SourceRunDto, SourceTab, SourceType, TermsVerdict } from '@fonti/api';
+import { ActionRefused } from '@fonti/api';
+import type { IconName, RecentRun, SourceRow } from '@fonti/components';
+import { ago, dayTime, duration, every, until } from '@fonti/components';
 
 /** Rows to a page, as GET /api/sources sends them (L2-060). */
 export const PAGE_SIZE = 50;
@@ -144,4 +145,46 @@ export function row(line: SourceLineDto, now = new Date()): SourceRow {
     reason: reason(line),
     action: line.state === 'proposed' ? 'Review' : 'Open',
   };
+}
+
+/** What a run did, such as "12 written · 31 left out", "Nothing new" or its error. */
+export function runWords(run: SourceRunDto): string {
+  switch (run.result) {
+    case 'succeeded':
+      return run.leftOut ? `${run.count} written · ${run.leftOut} left out` : `${run.count} written`;
+    case 'nothingNew':
+      return 'Nothing new';
+    case 'failed':
+      return run.error ?? 'Failed';
+    case 'running':
+      return 'Running';
+    case 'queued':
+      return 'Queued';
+    case 'cancelled':
+      return 'Cancelled';
+  }
+}
+
+/** A run as a source's recent runs list it. */
+export function recentRun(run: SourceRunDto): RecentRun {
+  return {
+    id: run.id,
+    when: dayTime(run.startedAt),
+    href: `/jobs/${run.id}`,
+    detail: runWords(run),
+    took: run.endedAt ? duration(new Date(run.endedAt).getTime() - new Date(run.startedAt).getTime()) : undefined,
+    result: run.result === 'failed' ? 'bad' : run.result === 'succeeded' || run.result === 'nothingNew' ? 'good' : 'check',
+  };
+}
+
+/** What Fonti said when it refused an action, or that it didn't answer. */
+export function refusal(problem: unknown): string {
+  return problem instanceof ActionRefused && problem.reason ? problem.reason : 'Fonti didn’t answer. Try again.';
+}
+
+/** "Failing for 9 days" once a source has needed attention for 7 days or more (L2-072). */
+export function failingFor(line: SourceLineDto, now = new Date()): string | null {
+  if (!line.attention || !line.attentionSince) return null;
+  const days = Math.floor((now.getTime() - new Date(line.attentionSince).getTime()) / 86_400_000);
+  return days >= 7 ? `Failing for ${days} days` : null;
 }

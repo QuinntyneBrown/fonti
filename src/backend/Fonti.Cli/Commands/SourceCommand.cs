@@ -11,7 +11,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Fonti.Cli.Commands;
 
-/// <summary>fonti source: shows everything recorded about one source (L2-008), and sets the largest response to read (L2-029).</summary>
+/// <summary>
+/// fonti source: shows everything recorded about one source (L2-008), sets the largest response to read (L2-029),
+/// and sets the owner's marks: favourite, rating, tags, note and visibility (L2-063).
+/// </summary>
 internal static class SourceCommand
 {
     public static Command Build(CliContext context, Argument<string> id)
@@ -25,10 +28,34 @@ internal static class SourceCommand
             Description = "Set a field of the source's mapping, written as name=value, such as items=data.events. An empty value removes the field",
         };
         var clear = new Option<bool>("--clear") { Description = "Say the source no longer needs attention, so that batches run it again" };
-        var command = new Command("source", "Show one source, change its mapping, or change how much is read from it") { id, maxSize, map, clear };
+        var favourite = new Option<string>("--favourite") { Description = "Mark it a favourite, or not: on or off" };
+        favourite.AcceptOnlyFromAmong("on", "off");
+        var rating = new Option<string>("--rating") { Description = "Rate it from 1 to 5 stars, or none to clear the rating" };
+        rating.AcceptOnlyFromAmong("1", "2", "3", "4", "5", "none");
+        var tag = new Option<string[]>("--tag") { Description = "Add a tag: 1 to 40 letters, digits, spaces or hyphens. Repeat it for more" };
+        var untag = new Option<string[]>("--untag") { Description = "Remove a tag. Repeat it for more" };
+        var note = new Option<string>("--note") { Description = "Your note on it, up to 2,000 characters. An empty note removes it" };
+        var visibility = new Option<string>("--visibility") { Description = "Whether what it holds may be shared: public, private or unknown" };
+        visibility.AcceptOnlyFromAmong("public", "private", "unknown");
+        var command = new Command("source", "Show one source, change its mapping, its marks, or how much is read from it")
+        {
+            id, maxSize, map, clear, favourite, rating, tag, untag, note, visibility,
+        };
         command.SetAction(async (result, cancellationToken) =>
         {
             await using var scope = context.Scope();
+            var marks = new MarkChanges(
+                result.GetValue(favourite), result.GetValue(rating), result.GetValue(tag) ?? [], result.GetValue(untag) ?? [],
+                result.GetValue(note), result.GetValue(visibility));
+            if (marks.Any)
+            {
+                var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+                var marked = await scope.ServiceProvider.GetRequiredService<ISourceStore>()
+                    .ChangeAsync(result.GetRequiredValue(id), s => marks.Apply(s, now), cancellationToken) ?? throw new SourceNotFoundException();
+                context.Write(result.GetValue(CommandTree.Json), MarksView(marked), $"{marked.Id}  {MarksText(marked)}");
+                return ExitCodes.Success;
+            }
+
             if (result.GetValue(clear))
             {
                 var needed = false;
@@ -111,8 +138,33 @@ internal static class SourceCommand
         sampledAt = source.SampledAt,
         sample = source.Sample,
         sampleNote = source.SampleNote,
+        favourite = source.Favourite,
+        rating = source.Rating,
+        tags = source.Tags,
+        note = source.Note,
+        visibility = source.Visibility.KebabName(),
         runs = runs.Select(RunsCommand.View),
     };
+
+    private static object MarksView(Source source) => new
+    {
+        id = source.Id,
+        favourite = source.Favourite,
+        rating = source.Rating,
+        tags = source.Tags,
+        note = source.Note,
+        visibility = source.Visibility.KebabName(),
+    };
+
+    /// <summary>Such as "Favourite · 4 stars · #library, #peel · Private · Has a note".</summary>
+    private static string MarksText(Source source) => string.Join(" · ", new[]
+    {
+        source.Favourite ? "Favourite" : "Not a favourite",
+        source.Rating is { } stars ? (stars == 1 ? "1 star" : $"{stars} stars") : "Not rated",
+        source.Tags.Count > 0 ? string.Join(", ", source.Tags.Select(t => "#" + t)) : "No tags",
+        source.Visibility switch { Visibility.Public => "Public", Visibility.Private => "Private", _ => "Visibility not decided" },
+        string.IsNullOrEmpty(source.Note) ? "No note" : "Has a note",
+    }.Select(TextTable.OneLine));
 
     private static string Text(Source source, IReadOnlyList<Run> runs)
     {
@@ -147,6 +199,8 @@ internal static class SourceCommand
             ("Rate limit", source.RateLimit),
             ("Found on", source.Origin?.AbsoluteUri),
             ("Sampled", TimeOrNull(source.SampledAt)),
+            ("Your marks", MarksText(source)),
+            ("Your note", source.Note),
         ];
         var lines = new List<string> { $"{source.Id}  {TextTable.OneLine(source.Name)}", string.Empty };
         lines.AddRange(details.Where(d => !string.IsNullOrEmpty(d.Value)).Select(d => $"{d.Label,-17}{TextTable.OneLine(d.Value!)}"));
@@ -165,4 +219,44 @@ internal static class SourceCommand
     private static string Time(DateTimeOffset time) => time.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 
     private static string Mapping(Source source) => string.Join(", ", source.Mapping.Select(f => $"{f.Key}={f.Value}"));
+
+    /// <summary>The marks the owner asked to change, checked before any is changed.</summary>
+    private sealed record MarkChanges(string? Favourite, string? Rating, string[] Tags, string[] Untags, string? Note, string? Visibility)
+    {
+        public bool Any => Favourite is not null || Rating is not null || Tags.Length > 0 || Untags.Length > 0 || Note is not null || Visibility is not null;
+
+        public void Apply(Source source, DateTimeOffset now)
+        {
+            if (Favourite is not null)
+            {
+                source.MarkFavourite(Favourite == "on");
+            }
+
+            Refuse(Rating is null ? null : source.Rate(Rating == "none" ? null : int.Parse(Rating, CultureInfo.InvariantCulture)));
+            foreach (var tag in Tags)
+            {
+                Refuse(source.Tag(tag));
+            }
+
+            foreach (var tag in Untags)
+            {
+                Refuse(source.Untag(tag));
+            }
+
+            Refuse(Note is null ? null : source.WriteNote(Note, now));
+            if (Visibility is not null)
+            {
+                source.SetVisibility(Enum.Parse<Visibility>(Visibility, ignoreCase: true));
+            }
+        }
+
+        /// <summary>A refusal stops the command before the catalog is saved, so nothing changes.</summary>
+        private static void Refuse(string? refusal)
+        {
+            if (refusal is not null)
+            {
+                throw new InvalidInputException(refusal);
+            }
+        }
+    }
 }

@@ -468,6 +468,24 @@
       "bg": "--color-bg-bar",
       "min": 4.5,
       "note": "bottom navigation tab labels"
+    },
+    {
+      "fg": "--color-warning-icon",
+      "bg": "--color-bg-surface",
+      "min": 3,
+      "note": "favourite star on a source row"
+    },
+    {
+      "fg": "--color-fg-accent",
+      "bg": "--color-accent-subtle-hover",
+      "min": 4.5,
+      "note": "filter chip text over a hovered chip button"
+    },
+    {
+      "fg": "--color-fg-default",
+      "bg": "--color-warning-bg",
+      "min": 4.5,
+      "note": "search words marked in a source row"
     }
   ]
 }

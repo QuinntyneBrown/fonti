@@ -1,0 +1,166 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+/* The table scrolls inside its own box, so the page never scrolls sideways (L2-058). */
+.cmp-wrap {
+  margin-top: var(--space-4);
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default);
+}
+
+.cmp-wrap:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+}
+
+.cmp {
+  inline-size: 100%;
+  min-inline-size: 36rem;
+  border-collapse: collapse;
+  font: var(--text-body-compact);
+}
+
+.cmp th,
+.cmp td {
+  padding: var(--space-3);
+  border-bottom: var(--border-width-hairline) solid var(--color-border-default);
+  text-align: start;
+  vertical-align: top;
+}
+
+.cmp tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.cmp thead th {
+  min-inline-size: 10rem;
+  font-weight: var(--font-weight-regular);
+}
+
+.cmp tbody th {
+  inline-size: 11rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.cmp-part th {
+  padding-inline-start: var(--space-6);
+  color: var(--color-fg-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.cmp-part td {
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.cmp-head > div {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.cmp-head a {
+  font: var(--text-label);
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.cmp-domain,
+.cmp-private {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-0-5);
+  color: var(--color-fg-muted);
+  font: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+
+.cmp-private {
+  color: var(--color-fg-default);
+  font-weight: var(--font-weight-medium);
+}
+
+.cmp-best {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-full);
+  background: var(--color-success-bg);
+  color: var(--color-success-fg);
+  font: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cmp-note,
+.cmp-missing,
+.cmp-intro {
+  margin-top: var(--space-4);
+  font: var(--text-body-compact);
+}
+
+.cmp-failures {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+}
+
+.cmp-set {
+  margin-top: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default);
+}
+
+.cmp-set h2 {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-width-hairline) solid var(--color-border-default);
+  font: var(--text-label);
+  font-family: var(--font-family-mono);
+  overflow-wrap: anywhere;
+}
+
+.cmp-set ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmp-set li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+
+.cmp-set li + li {
+  border-top: var(--border-width-hairline) solid var(--color-border-default);
+}
+
+.cmp-set__source {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  min-inline-size: 0;
+  font: var(--text-body-compact);
+}
+
+.cmp-set__source a {
+  color: inherit;
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+fn-alert {
+  display: block;
+  margin-top: var(--space-4);
+}

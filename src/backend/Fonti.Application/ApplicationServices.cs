@@ -25,6 +25,11 @@ public static class ApplicationServices
         services.TryAddScoped<RunBatchHandler>();
         services.TryAddScoped<Dashboard.DashboardHandler>();
         services.TryAddScoped<Sources.SourceViews>();
+        services.TryAddScoped<SourceCatalog>();
+        services.TryAddSingleton<RunFactsCache>();
+        services.TryAddSingleton<Sources.SourceSnapshot>();
+        services.TryAddScoped<SourceBulk>();
+        services.TryAddScoped<SourceOrganiser>();
         services.TryAddScoped<Dashboard.ChangeMarks>();
         services.TryAddSingleton<IJobRunner, ScopedJobRunner>();
         services.TryAddSingleton<JobQueue>();

@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — Manage thousands of sources
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+System_Boundary(fonti, "Fonti") {
+  Container(spa, "Fonti web interface", "Angular 22", "Sources screen, source drawer, Troubleshoot and Compare screens")
+  ContainerDb(local, "Browser storage", "localStorage", "Columns, density, recent searches, last visit")
+  Container(api, "Fonti.Api", "ASP.NET Core minimal API", "Source lists, groups, overview, bulk actions, undo, collections, views, export")
+  ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources with the owner's marks, runs, Collections, SavedViews")
+}
+
+Rel(owner, spa, "Uses")
+Rel(spa, local, "Keeps display choices on this computer")
+Rel(spa, api, "JSON", "HTTP over loopback")
+Rel(api, db, "Reads every source and the last 30 days of runs; saves changes in one unit of work")
+@enduml

@@ -53,6 +53,53 @@ public sealed class CatalogRunStore(IDbContextFactory<CatalogContext> catalogs) 
         return await catalog.Runs.AsNoTracking().FirstOrDefaultAsync(r => r.Number == number, cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<string, SourceRunFacts>> FactsAsync(DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken)
+    {
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        var recent = await catalog.Runs.AsNoTracking()
+            .Where(r => r.Kind == RunKind.Job && r.SourceId != null && r.StartedAt >= since && r.StartedAt <= until)
+            .Select(r => new { r.SourceId, r.Number, r.Result, r.Count, r.LeftOut, r.StartedAt, r.Error })
+            .ToListAsync(cancellationToken);
+        var written = await catalog.Runs.AsNoTracking()
+            .Where(r => r.Kind == RunKind.Job && r.SourceId != null && r.Result == RunResult.Succeeded && r.StartedAt <= until)
+            .GroupBy(r => r.SourceId!)
+            .Select(g => new { Source = g.Key, Events = g.Sum(r => r.Count) })
+            .ToDictionaryAsync(g => g.Source, g => g.Events, cancellationToken);
+        var facts = new Dictionary<string, SourceRunFacts>();
+        foreach (var runs in recent.GroupBy(r => r.SourceId!))
+        {
+            var finished = runs.Where(r => r.Result is not (RunResult.Running or RunResult.Queued or RunResult.Cancelled)).ToList();
+            var worked = finished.Where(r => r.Result is RunResult.Succeeded or RunResult.NothingNew).ToList();
+            var withEvents = worked.Where(r => r.Count > 0).ToList();
+            var latest = runs.MaxBy(r => r.Number)!;
+            facts[runs.Key] = new SourceRunFacts(
+                new Fonti.Domain.Sources.RunStats(
+                    finished.Count,
+                    worked.Count,
+                    worked.Sum(r => r.Count + r.LeftOut.Values.Sum()),
+                    worked.Sum(r => r.Count),
+                    withEvents.Count,
+                    withEvents.Count == 0 ? null : withEvents.Max(r => r.StartedAt)),
+                written.GetValueOrDefault(runs.Key),
+                latest.Result == RunResult.Failed ? latest.Error : null);
+        }
+
+        foreach (var (source, events) in written.Where(w => !facts.ContainsKey(w.Key)))
+        {
+            facts[source] = new SourceRunFacts(Fonti.Domain.Sources.RunStats.None, events, null);
+        }
+
+        return facts;
+    }
+
+    public async Task<(int Newest, int Ended)> VersionAsync(CancellationToken cancellationToken)
+    {
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        var newest = await catalog.Runs.MaxAsync(r => (int?)r.Number, cancellationToken) ?? 0;
+        var ended = await catalog.Runs.CountAsync(r => r.EndedAt != null, cancellationToken);
+        return (newest, ended);
+    }
+
     /// <summary>Every condition but the results, which counting groups by.</summary>
     private static IQueryable<Run> Where(IQueryable<Run> runs, RunFilter filter)
     {

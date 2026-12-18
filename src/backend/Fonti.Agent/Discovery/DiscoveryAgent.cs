@@ -64,7 +64,7 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
         if (page is null)
         {
             yield return failure!.NeedsSignIn
-                ? Finding.NeedsSignIn(new Source(hit.Title, hit.Url, SourceType.Html) { Access = SourceAccess.SignIn }, clock.GetUtcNow())
+                ? Finding.NeedsSignIn(new Source(hit.Title, hit.Url, SourceType.Html) { Access = SourceAccess.SignIn, FoundAt = clock.GetUtcNow() }, clock.GetUtcNow())
                 : Finding.Rejected(hit.Url, failure.Message);
             yield break;
         }
@@ -129,6 +129,7 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
             Origin = origin,
             Access = better.Access == SourceAccess.ApiKey.KebabName() ? SourceAccess.ApiKey : SourceAccess.SignIn,
             RobotsVerdict = Allowed(url),
+            FoundAt = clock.GetUtcNow(),
         };
         var (page, failure) = await ReadAsync(url, cancellationToken);
         if (page is null)
@@ -168,6 +169,7 @@ public sealed partial class DiscoveryAgent(ILanguageModel model, IPoliteHttpClie
             RobotsVerdict = Allowed(entryUrl),
             Sample = sample,
             SampledAt = sampledAt,
+            FoundAt = sampledAt,
         };
         return needsSignIn ? Finding.NeedsSignIn(source, sampledAt)
             : sample.Count == 0 ? Finding.Rejected(entryUrl, "It has no items")

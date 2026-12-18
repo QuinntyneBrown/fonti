@@ -182,6 +182,59 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.ToTable("Runs");
                 });
 
+            modelBuilder.Entity("Fonti.Domain.Sources.Collection", b =>
+                {
+                    b.Property<int>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("sourceIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("SourceIds")
+                        .HasDefaultValueSql("'[]'");
+
+                    b.HasKey("Number");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Collections");
+                });
+
+            modelBuilder.Entity("Fonti.Domain.Sources.SavedView", b =>
+                {
+                    b.Property<int>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Query")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Number");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("SavedViews");
+                });
+
             modelBuilder.Entity("Fonti.Domain.Sources.Source", b =>
                 {
                     b.Property<int>("Number")
@@ -243,6 +296,12 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<int>("FailuresInARow")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("Favourite")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("FoundAt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("LastRunAt")
                         .HasColumnType("INTEGER");
 
@@ -256,14 +315,26 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("NoteChangedAt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Origin")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("RateLimit")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("Rating")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Reason")
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("RecoveredAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<long?>("RejectedAt")
                         .HasColumnType("INTEGER");
@@ -283,6 +354,15 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<long?>("SampledAt")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ScoreReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ScoreSetTo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("SnoozedUntil")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("State")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -297,9 +377,18 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<string>("TermsUrl")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Troubleshooting")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("'unknown'");
 
                     b.Property<string>("WaitsBecause")
                         .HasColumnType("TEXT");
@@ -310,6 +399,20 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("Mapping")
                         .HasDefaultValueSql("'{}'");
+
+                    b.Property<string>("tags")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Tags")
+                        .HasDefaultValueSql("'[]'");
+
+                    b.Property<string>("troubleshootingLog")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("TroubleshootingLog")
+                        .HasDefaultValueSql("'[]'");
 
                     b.HasKey("Number");
 

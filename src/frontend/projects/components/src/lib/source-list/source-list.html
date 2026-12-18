@@ -1,4 +1,4 @@
-<section class="src-list" [attr.aria-label]="heading()">
+<section class="src-list" [class.src-list--dense]="dense()" [attr.aria-label]="heading()">
   <div class="src-line">
     <h2>{{ heading() }}</h2>
     <ng-content select="[actions]" />
@@ -18,20 +18,38 @@
     </div>
   }
   <div class="src-find">
-    <form class="search" role="search" (submit)="$event.preventDefault()">
-      <fn-icon name="search" />
-      <input
-        #search
-        class="input"
-        type="search"
-        [attr.aria-label]="words().search"
-        [placeholder]="words().placeholder"
-        [value]="query()"
-        (input)="query.set(search.value)"
-      />
-    </form>
+    @if (searchable()) {
+      <form class="search" role="search" (submit)="$event.preventDefault()">
+        <fn-icon name="search" />
+        <input
+          #search
+          class="input"
+          type="search"
+          [attr.aria-label]="words().search"
+          [placeholder]="words().placeholder"
+          [value]="query()"
+          (input)="query.set(search.value)"
+          (change)="searched.emit()"
+          (focus)="searching.set(true)"
+          (blur)="searching.set(false)"
+          (keydown.escape)="search.blur()"
+        />
+        @if (searching() && !query() && suggestions().length) {
+          <ul class="src-recent" aria-label="Recent searches">
+            @for (suggestion of suggestions(); track suggestion) {
+              <li>
+                <button type="button" (mousedown)="$event.preventDefault()" (click)="query.set(suggestion); search.blur()">
+                  {{ suggestion }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </form>
+    }
     <ng-content select="[filters]" />
   </div>
+  @if (table()) {
   <div class="src-table">
     <div class="src-heads">
       @if (selectable()) {
@@ -57,15 +75,22 @@
       <article
         class="src-row"
         [class.src-row--chosen]="selection().includes(row.id) || row.id === opened()"
-        [class.src-row--reasoned]="!!row.reason"
+        [class.src-row--reasoned]="!!row.reason || !!row.marks"
+        [class.src-row--focused]="row.id === focused()"
+        [attr.draggable]="draggable() || null"
+        (dragstart)="draggable() && drag(row, $event)"
+        (dragend)="draggable() && dragged.emit(null)"
+        (dragover)="reorderable() && $event.preventDefault()"
+        (drop)="reorderable() && drop(row, $event)"
       >
         @if (selectable()) {
           <label class="src-pick">
             <input
               type="checkbox"
+              [id]="'row-' + row.id"
               [attr.aria-label]="'Select ' + row.name"
               [checked]="selection().includes(row.id)"
-              (change)="toggle(row.id)"
+              (click)="tick(row.id, $event)"
             />
           </label>
         } @else {
@@ -74,8 +99,8 @@
         <div class="src-name">
           <span class="src-symbol"><fn-icon [name]="row.icon ?? 'globe'" /></span>
           <div>
-            <a [href]="row.href">{{ row.name }}</a>
-            <p class="mono">{{ row.address }}</p>
+            <a [href]="row.href">@for (part of highlight(row.name, query()); track $index) {@if (part.hit) {<mark>{{ part.text }}</mark>} @else {{{ part.text }}}}</a>
+            <p class="mono">@for (part of highlight(row.address, query()); track $index) {@if (part.hit) {<mark>{{ part.text }}</mark>} @else {{{ part.text }}}}</p>
           </div>
         </div>
         <fn-source-status [tone]="row.tone">{{ row.status }}</fn-source-status>
@@ -99,6 +124,39 @@
           </p>
           @if (row.reason) {
             <p class="src-reason">{{ row.reason }}</p>
+          }
+          @if (row.marks; as marks) {
+            <div class="src-marks">
+              <button
+                type="button"
+                class="src-fav"
+                [attr.aria-pressed]="marks.favourite"
+                [attr.aria-label]="(marks.favourite ? 'Remove ' + row.name + ' from favourites' : 'Add ' + row.name + ' to favourites')"
+                (click)="favouriteToggled.emit(row)"
+              >
+                <fn-icon [name]="marks.favourite ? 'star-filled' : 'star'" size="sm" />
+              </button>
+              @if (shows('score')) {
+                <span class="src-score">
+                  <span class="src-score__bar" aria-hidden="true"><span [style.inline-size.%]="marks.scoreValue ?? 0"></span></span>
+                  {{ marks.score }}
+                </span>
+              }
+              @if (shows('visibility')) {
+                <span class="src-vis" [attr.data-vis]="marks.visibility">{{ marks.visibility }}</span>
+              }
+              @for (flag of marks.flags; track flag) {
+                <span class="src-flag">{{ flag }}</span>
+              }
+              @if (shows('tags')) {
+                @for (tag of marks.tags; track tag) {
+                  <span class="src-tag">#{{ tag }}</span>
+                }
+              }
+              @if (marks.matched) {
+                <span class="src-matched">{{ marks.matched }}</span>
+              }
+            </div>
           }
         </div>
         @if (row.actionHref) {
@@ -141,8 +199,9 @@
       }
     }
   </div>
+  }
   <ng-content />
-  @if (selectable() && selection().length) {
+  @if (selectable() && selection().length && !draggable()) {
     <div class="src-selection">
       <p>{{ selection().length }} selected</p>
       <ng-content select="[selectionActions]" />

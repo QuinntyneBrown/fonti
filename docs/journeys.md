@@ -1,6 +1,6 @@
 # Fonti User Journeys
 
-**Overall: 96%** by effort · 7 of 25 journeys complete. A complete journey links to its [video](videos/README.md).
+**Overall: 96%** by effort · 7 of 30 journeys complete. A complete journey links to its [video](videos/README.md).
 
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
@@ -29,3 +29,8 @@
 | Follow jobs and runs | List runs, open one, cancel it and download its JSON | 3 | 95% |
 | [Use the command line](videos/07-use-the-command-line/07-use-the-command-line.mp4) | Do everything from fonti with scriptable output and exit codes | 3 | 100% |
 | Review logs and run history | Read run records and daily logs, secrets always masked | 2 | 95% |
+| Make sense of the catalog | Search, filter, sort and group thousands of sources, with an overview of what changed | 5 | 95% |
+| Organise sources | Favourites, ratings, tags, notes, collections, saved views, bulk actions and drag and drop | 6 | 95% |
+| Judge source quality | Score sources, compare them and find duplicates | 3 | 95% |
+| Troubleshoot sources | Flag, log and work through broken sources one at a time | 3 | 95% |
+| Mark sources public or private | Record each source's visibility and keep private ones out of exports | 1 | 95% |

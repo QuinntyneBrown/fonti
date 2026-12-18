@@ -51,6 +51,11 @@ The mocks link these files directly, so a token change shows in every mock.
 | [Sample and quote](components/sample-list.html) | A candidate’s sample items and the sentence of its terms the agent judged, shown as text. | dialogs/source-drawer/proposed |
 | [Settings form](components/settings-form.html) | One column of grouped fields on surfaces, with a save button and a saved note at the end. | pages/settings/default, pages/settings/invalid, pages/settings/success |
 | [Category list and chips](components/profile-lists.html) | A profile’s ordered categories with descriptions, and short values such as municipalities as chips. | pages/profile/default, pages/campaign/default |
+| [Source marks](components/source-marks.html) | The owner’s marks under a source row: favourite, score, visibility in words, flags, tags and where a search matched. | pages/sources/default, pages/sources/searched, pages/sources/dense |
+| [Filter chips](components/filter-chips.html) | Each filter in use as a chip that removes it or turns it into “is not”, with Add filter, Clear all and how many sources match. | pages/sources/filtered, pages/sources/widen, dialogs/add-filter/default |
+| [Bulk action bar](components/bulk-action-bar.html) | What can be done to the selected sources, with how many are selected and a way to select every match. | pages/sources/selected, pages/sources/all-matching, pages/sources/partly-failed |
+| [Views and collections panel](components/views-panel.html) | Saved views and the owner’s collections beside the list, with counts, options and the drop targets of a drag. | pages/sources/default, pages/sources/dragging, dialogs/new-collection/default |
+| [Group header](components/group-header.html) | A group of sources, named with how many it holds, their average score and how many need attention, that opens to list them. | pages/sources/grouped |
 
 ## Components from the base system
 
@@ -116,6 +121,7 @@ These pages come from the base design system, unchanged apart from navigation. T
 | [Forms](patterns/forms.html) | One group of related questions at a time in setup, one short sheet for a plan. Validation on submit, answers never lost. Changing an answer clears its error. |
 | [Navigation and page structure](patterns/navigation.html) | Four destinations, a rail on wide screens and tabs on phones. Setup is a straight line with Back. |
 | [Notifications](patterns/notifications.html) | Toasts confirm what just happened. A banner slot is reserved for lasting conditions; no mock uses it yet. |
+| [Source manager](patterns/source-manager.html) | The Sources screen for a large catalog: overview, views and collections, search, chips, groups, marks and actions on many sources at once. |
 
 ## Drift log
 
@@ -124,6 +130,8 @@ These pages come from the base design system, unchanged apart from navigation. T
 | All mocks | Linked a vendored copy of the base files in `docs/mocks/assets/base`. | The mocks now link this design system; the copy is gone. |
 | pages/dashboard/default | Running jobs showed "…" for events written. | Shows "—" until the run ends. |
 | dialogs/source-drawer/* | The source address sat between the header and the body, which pushed the body down. | It sits inside the drawer header. |
+| pages/sources/default | A view’s count wrapped one digit to a line beside its options menu, and the score bands broke “scored” mid-word. | `.sm-count` no longer shrinks; `.sm-bands a` has a minimum width and normal wrapping. |
+| pages/sources/selected at 320px | The bulk bar sat over the bottom bar, and “Sort” broke over two lines. | Below 768px `.sm-bulk` and `.sm-moving` sit above the bottom bar; `.sm-view` labels don’t wrap. |
 
 ## Verification
 
@@ -135,3 +143,4 @@ These pages come from the base design system, unchanged apart from navigation. T
 ## Changelog
 
 - 17 December 2026: adopted the base design system; kept the 45 components Fonti's mocks use; added 14 Fonti components.
+- 18 December 2026: added the source manager (L2-063 to L2-076): 5 components (source marks, filter chips, bulk action bar, views and collections panel, group header) and the source-manager pattern.

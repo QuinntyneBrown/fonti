@@ -18,7 +18,21 @@ public interface IRunStore
 
     /// <param name="id">Such as run_0042.</param>
     Task<Run?> FindAsync(string id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What each source's job runs that started from <paramref name="since"/> until <paramref name="until"/> did,
+    /// with every event its runs ever wrote, by source ID (L2-064). A source with no runs is left out.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, SourceRunFacts>> FactsAsync(DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken);
+
+    /// <summary>Changes whenever a run is added or ends, so that facts read before can be kept until then.</summary>
+    Task<(int Newest, int Ended)> VersionAsync(CancellationToken cancellationToken);
 }
+
+/// <param name="Recent">What its runs in the window did, for the score.</param>
+/// <param name="EventsWritten">Every event its runs ever wrote.</param>
+/// <param name="LastError">The error of its latest run in the window, if that run failed.</param>
+public sealed record SourceRunFacts(Fonti.Domain.Sources.RunStats Recent, int EventsWritten, string? LastError);
 
 public sealed record RunFilter
 {

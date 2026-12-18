@@ -35,5 +35,14 @@ public sealed class FakeCatalog : IDbContextFactory<CatalogContext>
     {
         services.Replace(ServiceDescriptor.Singleton(options));
         services.Replace(ServiceDescriptor.Scoped<ICatalogDatabase>(_ => Database));
+        services.Replace(ServiceDescriptor.Singleton<Fonti.Application.Sources.ICatalogStamp>(new EveryReadChanges()));
+    }
+
+    /// <summary>The in-memory catalog has no data_version, so every read sees a change and nothing is kept stale.</summary>
+    private sealed class EveryReadChanges : Fonti.Application.Sources.ICatalogStamp
+    {
+        private long reads;
+
+        public Task<long> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Interlocked.Increment(ref reads));
     }
 }

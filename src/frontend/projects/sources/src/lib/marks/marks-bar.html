@@ -1,0 +1,63 @@
+@let l = line();
+@let errors = marking.errors();
+<section class="marks" aria-labelledby="marks-heading">
+  <h3 id="marks-heading" class="sr-only">Your marks</h3>
+  <div class="marks__row">
+    <button
+      fnButton
+      variant="ghost"
+      size="sm"
+      [attr.aria-pressed]="l.favourite"
+      [busy]="marking.busy() === 'favourite'"
+      (click)="favourite()"
+    >
+      <span class="marks__star" aria-hidden="true">{{ l.favourite ? '★' : '☆' }}</span>Favourite
+    </button>
+    @if (l.troubleshooting) {
+      <fn-badge tone="warning">Needs troubleshooting</fn-badge>
+    }
+    @if (l.visibility === 'private') {
+      <fn-badge tone="info">Private</fn-badge>
+    }
+  </div>
+  <fieldset class="marks__rating" [disabled]="marking.busy() === 'rating'">
+    <legend class="field__label">Your rating</legend>
+    <div class="marks__stars">
+      @for (option of ratings; track option.value) {
+        <label class="choice">
+          <input
+            type="radio"
+            name="rating"
+            [value]="option.value"
+            [checked]="rating() === option.value"
+            [attr.aria-describedby]="errors.rating ? 'rating-error' : null"
+            (change)="rate(option.value)"
+          />
+          <span class="choice__text">{{ option.label }}</span>
+        </label>
+      }
+    </div>
+    @if (errors.rating) {
+      <p class="field__error" id="rating-error" role="alert">{{ errors.rating }}</p>
+    }
+  </fieldset>
+  <div class="marks__visibility">
+    <fn-select
+      controlId="source-visibility"
+      label="Visibility"
+      [options]="visibilities"
+      [value]="l.visibility"
+      [disabled]="marking.busy() === 'visibility'"
+      [error]="errors.visibility ?? ''"
+      (valueChange)="show($event)"
+    />
+    @if (l.visibility === 'private') {
+      <p class="text-muted marks__said">Private: left out of exports unless you include it.</p>
+    } @else if (l.visibility === 'unknown') {
+      <p class="text-muted marks__said">Not decided: say whether what it holds may be shared.</p>
+    }
+  </div>
+  @if (errors.favourite) {
+    <p class="field__error" role="alert">{{ errors.favourite }}</p>
+  }
+</section>

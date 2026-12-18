@@ -1,5 +1,5 @@
 // Acceptance Test
-// Traces to: L2-057
+// Traces to: L2-057, L2-063
 // Description: /api/stream tells an open page within one second when a job, source or campaign
 // changes, whichever process changed it, and says "stopping" when fonti serve stops.
 
@@ -49,6 +49,23 @@ public sealed class LiveStreamTests : IAsyncLifetime
         Add(new Source("Library", new Uri("https://library.example/events.rss"), SourceType.Rss));
         host.Clock.Advance(LiveEndpoints.Every);
 
+        Assert.Equal(["event: source", "data: {}"], await NextAsync());
+    }
+
+    [Fact]
+    public async Task A_mark_the_owner_sets_elsewhere_is_sent()
+    {
+        Add(new Source("Library", new Uri("https://library.example/events.rss"), SourceType.Rss));
+        host.Clock.Advance(LiveEndpoints.Every);
+        Assert.Equal(["event: source", "data: {}"], await NextAsync());
+
+        using (var catalog = host.Catalog.CreateDbContext())
+        {
+            catalog.Sources.Single().MarkFavourite(true);
+            catalog.SaveChanges();
+        }
+
+        host.Clock.Advance(LiveEndpoints.Every);
         Assert.Equal(["event: source", "data: {}"], await NextAsync());
     }
 

@@ -1,0 +1,36 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Manage thousands of sources
+
+Container_Boundary(fe, "src/frontend — Angular workspace") {
+  Component(feat, "sources library", "Angular library", "Sources screen, drawer, Troubleshoot, Compare and Duplicates")
+  Component(apilib, "api library", "Angular library", "SourcesApi: bulk, undo, groups, overview, collections, views, export")
+}
+
+Container_Boundary(be, "Fonti.Api process") {
+  Component(ep, "SourceEndpoints", "Minimal API", "Lists, groups, overview, troubleshoot, duplicates, export")
+  Component(mep, "SourceManagementEndpoints", "Minimal API", "Bulk, undo, score, fixed, keep, collections, views")
+  Component(views, "SourceViews", "Application", "Filters, searches, sorts, groups and pages the catalog in memory")
+  Component(bulk, "SourceBulk", "Application", "One action on many sources, and its undo")
+  Component(org, "SourceOrganiser", "Application", "Collections, saved and built-in views")
+  Component(cat, "SourceCatalog", "Application", "Every source with its run facts, score and collections")
+  Component(cache, "RunFactsCache", "Application", "Run facts kept until a run is added or ends, or 1 minute")
+  Component(stores, "CatalogSourceStore, CatalogRunStore, CatalogCollectionStore, CatalogViewStore", "EF Core", "Catalog access")
+}
+ContainerDb(db, "Catalog", "SQLite fonti.db")
+
+Rel(feat, apilib, "Uses")
+Rel(apilib, ep, "GET", "HTTP over loopback")
+Rel(apilib, mep, "POST, PUT, DELETE", "HTTP over loopback")
+Rel(ep, views, "Uses")
+Rel(mep, bulk, "Uses")
+Rel(mep, org, "Uses")
+Rel(bulk, views, "Matches a query to sources")
+Rel(org, views, "Counts each view")
+Rel(views, cat, "Reads")
+Rel(cat, cache, "Reads run facts through")
+Rel(cat, stores, "Reads")
+Rel(bulk, stores, "ChangeManyAsync")
+Rel(stores, db, "Reads and writes")
+@enduml

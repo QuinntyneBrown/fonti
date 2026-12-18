@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Writes Fonti's HTML mocks into docs/mocks from one cast and one shell, in Oggio Admin's layout."""
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +50,11 @@ P = {
     'inbox': '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
     'lock': '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     'compass': '<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
+    'folder': '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+    'tag': '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>',
+    'star': '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+    'star-filled': '<path fill="currentColor" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+    'flag': '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 8 2a6 6 0 0 0 3.2-.9 1 1 0 0 1 .8.8v11a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"/>',
 }
 
 
@@ -137,7 +143,7 @@ def appearance(name):
 NAV = [('dashboard', 'Dashboard', 'dashboard'), ('sources', 'Sources', 'sources'), ('jobs', 'Jobs', 'jobs'),
        ('campaigns', 'Campaigns', 'campaigns'), ('profiles', 'Profiles', 'profiles'), ('settings', 'Settings', 'settings')]
 SECTION_OF = {'dashboard': 'dashboard', 'sources': 'sources', 'jobs': 'jobs', 'run': 'jobs', 'campaigns': 'campaigns',
-              'campaign': 'campaigns', 'profiles': 'profiles', 'profile': 'profiles', 'settings': 'settings',
+              'campaign': 'campaigns', 'profiles': 'profiles', 'troubleshoot': 'sources', 'compare': 'sources', 'profile': 'profiles', 'settings': 'settings',
               'not-found': None, 'server-error': None}
 
 
@@ -266,7 +272,7 @@ def src_status(cls, word):
 
 
 # ── Sources list ───────────────────────────────────────────────────────────
-def source_row(s, opened=False):
+def source_row(s, opened=False, marks=None, picked=None, focused=False, fields=('score', 'visibility', 'tags')):
     sid, name, addr, typ, sym, cls, word, how, sched, nxt, last, lastsm, ev, health, level, reason = s
     state = {'good': 'default', 'bad': 'attention', 'quiet': 'proposed'}[cls]
     if word == 'Rejected':
@@ -276,8 +282,12 @@ def source_row(s, opened=False):
     if word == 'Running':
         state = 'default'
     link = dl('source-drawer', state)
-    reasoned = ' src-row--reasoned' if reason else ''
-    chosen = ' src-row--chosen' if opened else ''
+    reasoned = ' src-row--reasoned' if reason or marks else ''
+    chosen = ' src-row--chosen' if opened or picked else ''
+    chosen += ' src-row--focused' if focused else ''
+    pick = '<span></span>' if picked is None else (f'<label class="src-pick"><input type="checkbox" id="row-{sid}" aria-label="Select {name}"'
+                                                    f'{" checked" if picked else ""}></label>')
+    drag = '' if picked is None else ' draggable="true"'
     lv = f' data-level="{level}"' if level else ''
     reason_p = f'<p class="src-reason">{reason}</p>' if reason else ''
     if word in ('Awaiting review',):
@@ -290,14 +300,14 @@ def source_row(s, opened=False):
         go = f'<button type="button" class="src-go" data-mock-href="{nt("job-toast", "info")}">{Is("retry")}Retry<span class="sr-only"> {name}</span></button>'
     else:
         go = f'<button type="button" class="src-go" data-mock-href="{nt("job-toast", "info")}">{Is("play")}Run<span class="sr-only"> {name}</span></button>'
-    return f'''<article class="src-row{reasoned}{chosen}">
-          <span></span>
+    return f'''<article class="src-row{reasoned}{chosen}"{drag}>
+          {pick}
           <div class="src-name"><span class="src-symbol">{I(sym)}</span><div><a href="{link}">{name}</a><p class="mono">{addr}</p></div></div>
           {src_status(cls, word)}
           <div class="src-facts"><p class="src-often">{sched}<small>{nxt}</small></p>
           <p class="src-last"><span class="src-word">Last run </span>{last}<small>{lastsm}</small></p>
           <p class="src-live"><b>{ev}</b><span class="src-word"> upcoming events</span></p>
-          <p class="src-health"{lv}><b>{health}</b><span class="src-word"> healthy</span></p>{reason_p}</div>
+          <p class="src-health"{lv}><b>{health}</b><span class="src-word"> healthy</span></p>{reason_p}{src_marks(name, marks, fields) if marks else ""}</div>
           {go}</article>'''
 
 TYPE_CHOICES = ['RSS feed', 'Atom feed', 'JSON API', 'CSV file', 'Sitemap', 'Web page']
@@ -323,79 +333,468 @@ SRC_TABS = [('All', 'all', 'default'), ('Approved', 'approved', None), ('Needs a
             ('Awaiting review', 'review', 'review'), ('Rejected', 'rejected', None), ('Retired', 'retired', None)]
 
 
-def source_list(rows, tab='All', counts=COUNTS, page_info=None, query='', chosen=('', '', '')):
-    tabs = ''.join(f'<button type="button" aria-pressed="{"true" if lab == tab else "false"}"'
-                   + (f' data-mock-href="{pg("sources", st)}"' if st else '') + f'>{lab} <span>{counts[key]:,}</span></button>'
-                   for lab, key, st in SRC_TABS)
-    heads = ('<div class="src-heads"><span></span><span>Source</span><span>Schedule</span><span>Last run</span>'
-             '<span>Status</span><span>Upcoming</span><span>Health</span><span><span class="sr-only">Action</span></span></div>')
-    foot = page_info or ''
-    menus = filter_menus([('Type', TYPE_CHOICES, chosen[0]), ('Topic', TOPIC_CHOICES, chosen[1]), ('Category', CATEGORY_CHOICES, chosen[2])]).replace('{href}', pg('sources'))
-    return f'''<section class="src-list" aria-labelledby="all-sources"><div class="src-line"><h2 id="all-sources">All sources</h2></div>
-          <div class="src-tabs" role="group" aria-label="Status">{tabs}</div>
-          <div class="src-find"><form class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Search sources by name or address" placeholder="Search by name or address" value="{query}"></form>
-          {menus}</div>
-          <div class="src-table">{heads}{rows}</div>{foot}
-        </section>'''
-
-
 def pager(text, prev=False):
     return (f'<nav class="cluster cluster--between" aria-label="Pages" style="margin-top: var(--space-4);"><p class="text-muted">{text}</p>'
             f'<div class="cluster"><button type="button" class="btn btn--sm"{" disabled" if not prev else ""}>{Is("chevron-left")}Previous</button>'
             f'<button type="button" class="btn btn--sm">Next{Is("chevron-right")}</button></div></nav>')
 
 
-def sources_page(state):
-    acts = (btn('Run all due', dl('run-due'), 'btn--ghost', 'play') +
-            btn('Start a campaign', dl('start-campaign'), 'btn--accent', 'plus'))
-    sub = f'{COUNTS["all"]:,} sources for 1 profile · {COUNTS["approved"]} approved · {COUNTS["review"]} awaiting review · {COUNTS["attention"]} need attention'
-    if state == 'loading':
-        return heading('Sources', '&nbsp;', acts) + '<section class="src-list" aria-label="All sources"><div class="src-line"><h2>All sources</h2></div>' + skeleton_rows(6) + '</section>'
-    if state == 'error':
-        return heading('Sources', '&nbsp;', acts) + empty('alert', 'Couldn’t load the sources.', 'Fonti is running, but the catalog didn’t answer. Try again, and if it keeps failing, check the terminal where you ran fonti serve.', btn('Try again', pg('sources'), '', 'retry'), True)
-    if state == 'empty':
-        zero = {k: 0 for k in COUNTS}
-        return (heading('Sources', 'No sources yet', btn('Start a campaign', dl('start-campaign'), 'btn--accent', 'plus')) +
-                empty('sources', 'No sources yet', 'A campaign searches for feeds, APIs and pages for a profile, and adds each one it finds here.',
-                      btn('Start a campaign', dl('start-campaign'), 'btn--primary', 'plus')))
-    if state == 'no-results':
-        return heading('Sources', sub, acts) + source_list(
-            '<div class="src-none"><p><b>No sources match “prenatal yoga Ajax”.</b></p><p>Try fewer words, or search by address.</p>'
-            f'<button type="button" class="btn btn--link" data-mock-href="{pg("sources")}">Clear search</button></div>', query='prenatal yoga Ajax')
-    if state == 'filtered':
-        rows = ''.join(source_row(SRC[i]) for i in ('src_0001',))
-        counts = dict(all=3, approved=2, attention=1, review=0, rejected=0, retired=0)
-        return heading('Sources', sub, acts) + source_list(rows, counts=counts, page_info=pager('Showing 1 of 1 · RSS feeds with drop-ins and play'),
-                                                          chosen=('RSS feed', '', 'Drop-ins and play'))
-    if state == 'no-match':
-        counts = {k: 0 for k in COUNTS}
-        return heading('Sources', sub, acts) + source_list(
-            '<div class="src-none"><p><b>No sources match these filters.</b></p><p>Choose another type, topic or category, or clear the filters.</p>'
-            f'<button type="button" class="btn btn--link" data-mock-href="{pg("sources")}">Clear filters</button></div>', counts=counts,
-            chosen=('CSV file', '', 'Baby shows and fairs'))
-    if state == 'review':
-        rows = ''.join(source_row(SRC[i]) for i in ('src_0005', 'src_0011', 'src_0013'))
-        return heading('Sources', sub, acts) + source_list(rows, 'Awaiting review', page_info=pager('Showing 3 of 21 awaiting review · newest first'))
-    if state == 'attention':
-        rows = ''.join(source_row(SRC[i]) for i in ('src_0004', 'src_0009'))
-        return heading('Sources', sub, acts) + source_list(rows, 'Needs attention', page_info=pager('Showing 2 of 7 · batch runs skip these until you clear them'))
-    if state == 'long':
-        rows = ''.join(source_row(s) for s in SOURCES[:10])
-        return heading('Sources', sub, acts) + source_list(rows, page_info=pager('Showing 51–100 of 148', prev=True))
-    if state == 'edge':
-        long = ('src_0042', 'Mississauga Public Library Board · Courtneypark, Meadowvale, Malton and Port Credit branches · babies, toddlers and parents programme calendar',
-                'mississaugalibrary.example/branches/courtneypark/programs/babies-and-toddlers/calendar?audience=parents&amp;age=0-36m&amp;view=list',
-                'Web page', 'globe', 'good', 'Healthy', 'Approved by rule', 'Every 6 h', 'Next in 5 h 59 min', '1 min ago', '+1,204 · 3,117 changed', '12,480', '99%', None, None)
-        rows = source_row(long) + source_row(SRC['src_0004']) + source_row(SRC['src_0013'])
-        counts = dict(all=12480, approved=9876, attention=412, review=1999, rejected=187, retired=6)
-        return heading('Sources', '12,480 sources for 3 profiles · 9,876 approved · 1,999 awaiting review · 412 need attention', acts) + source_list(rows, counts=counts, page_info=pager('Showing 1–50 of 12,480'))
-    rows = ''.join(source_row(s) for s in SOURCES[:10])
-    attention = f'''<div class="src-overview"><section class="src-attention" aria-labelledby="attention" style="grid-column: 1 / -1;"><h2 id="attention">Needs you</h2><ul>
+# ── Source manager: marks, overview, views, collections, chips, bulk actions (L2-063 to L2-076) ──
+# id: favourite, score (None = not scored), set by you, visibility, tags, flags, matched in
+MARKS = {
+    'src_0001': (True, 92, False, 'Public', ['storytime', 'peel'], [], None),
+    'src_0006': (False, 88, False, 'Public', ['drop-in'], [], None),
+    'src_0004': (False, 41, False, 'Public', ['peel'], ['Needs troubleshooting'], None),
+    'src_0002': (True, 95, False, 'Public', ['toronto'], [], None),
+    'src_0003': (False, 79, False, 'Visibility not decided', [], [], None),
+    'src_0005': (False, None, False, 'Visibility not decided', [], [], None),
+    'src_0007': (False, 60, True, 'Public', ['sales'], [], None),
+    'src_0009': (False, 33, False, 'Public', [], ['Needs troubleshooting', 'Failing for 9 days'], None),
+    'src_0010': (False, 84, False, 'Public', ['peel'], [], None),
+    'src_0014': (True, 71, False, 'Public', ['toronto', 'breastfeeding'], [], None),
+    'src_0011': (False, None, False, 'Visibility not decided', ['breastfeeding'], [], None),
+    'src_0013': (False, None, False, 'Private', [], [], None),
+    'src_0008': (False, None, False, 'Public', [], [], None),
+    'src_0012': (False, 64, False, 'Public', [], [], None),
+}
+
+
+def src_marks(name, m, fields=('score', 'visibility', 'tags')):
+    """The owner's marks under a row, in words: favourite, score, visibility, flags, tags and where a search matched (L2-063, L2-064, L2-074)."""
+    fav, score, mine, vis, tags, flags, matched = m
+    star = I('star-filled' if fav else 'star', 'icon icon--sm')
+    label = f'Remove {name} from favourites' if fav else f'Add {name} to favourites'
+    out = f'<button type="button" class="src-fav" aria-pressed="{"true" if fav else "false"}" aria-label="{label}">{star}</button>'
+    if 'score' in fields:
+        words = 'Not scored' if score is None else f'Score {score}{", set by you" if mine else ""}'
+        out += f'<span class="src-score"><span class="src-score__bar" aria-hidden="true"><span style="inline-size: {score or 0}%;"></span></span>{words}</span>'
+    if 'visibility' in fields:
+        out += f'<span class="src-vis" data-vis="{vis}">{vis}</span>'
+    out += ''.join(f'<span class="src-flag">{f}</span>' for f in flags)
+    if 'tags' in fields:
+        out += ''.join(f'<span class="src-tag">#{t}</span>' for t in tags)
+    if matched:
+        out += f'<span class="src-matched">{matched}</span>'
+    return f'<div class="src-marks">{out}</div>'
+
+
+def mrow(sid, picked=False, focused=False, matched=None, fields=('score', 'visibility', 'tags'), hit=None):
+    m = MARKS[sid]
+    if matched:
+        m = m[:6] + (matched,)
+    s = SRC[sid]
+    if hit:
+        # The words a search matched, marked in the name and the address (L2-065.3).
+        mark_hit = lambda text: re.sub(f'({re.escape(hit)})', r'<mark>\1</mark>', text, flags=re.I)
+        s = (s[0], mark_hit(s[1]), mark_hit(s[2])) + s[3:]
+    return source_row(s, marks=m, picked=picked, focused=focused, fields=fields)
+
+
+VIEWS = [('Favourites', 12, 'filtered', True), ('Needs troubleshooting', 4, 'attention', True), ('Failing', 9, 'attention', True),
+         ('Awaiting review', 21, 'review', True), ('Private', 12, 'filtered', True), ('Awaiting a visibility decision', 5, 'filtered', True),
+         ('Peel libraries by score', 11, 'filtered', False)]
+COLLECTIONS = [('Ready for Oggio', 41), ('Prenatal classes, best of', 9), ('Fix this weekend', 4)]
+
+
+def options_menu(name):
+    """An fn-menu trigger; the CSS draws it as ⋯ and its name says what it is for."""
+    return f'<div class="sm-options"><button type="button" class="btn" aria-haspopup="menu" aria-expanded="false">Options for {name}</button></div>'
+
+
+def menu_btn(label, href=None):
+    data = f' data-mock-href="{href}"' if href else ''
+    return f'<button type="button" class="btn btn--sm" aria-haspopup="menu" aria-expanded="false"{data}>{label}</button>'
+
+
+def overview():
+    counts = [('148', 'sources', 'default', ''), ('82', 'working', 'filtered', ''), ('9', 'failing', 'attention', ' data-tone="bad"'),
+              ('21', 'awaiting review', 'review', ''), ('31', 'never run', 'filtered', ''), ('97', 'public', 'filtered', ''),
+              ('12', 'private', 'filtered', ''), ('39', 'visibility not decided', 'filtered', '')]
+    lis = ''.join(f'<li{tone}><a href="{pg("sources", st)}"><b>{n}</b> {w}</a></li>' for n, w, st, tone in counts)
+    bands = [(4, 0, 19), (9, 20, 39), (18, 40, 59), (31, 60, 79), (35, 80, 100)]
+    bl = ''.join(f'<li><a href="{pg("sources", "filtered")}"><span class="sm-band" aria-hidden="true"><span style="block-size: {n / 148 * 100:.1f}%;"></span></span>'
+                 f'<b>{n}</b> scored {a}–{b}</a></li>' for n, a, b in bands)
+    changes = [('6 found', 'default'), ('2 stopped working', 'attention'), ('1 recovered', 'filtered'), ('3 scores moved 20 or more', 'default')]
+    cl = ''.join(f'<li><a href="{pg("sources", st)}">{w}</a></li>' for w, st in changes)
+    return (f'<section class="sm-overview" aria-label="Catalog overview"><ul class="sm-counts">{lis}</ul>'
+            f'<div class="sm-bands"><p class="sm-label">Scores</p><ul>{bl}</ul></div>'
+            f'<div class="sm-changes"><p class="sm-label">Since your last visit</p><ul>{cl}</ul></div></section>')
+
+
+def side_panel(current=None, moving=False):
+    vs = ''
+    for name, n, st, built in VIEWS:
+        cur = ' aria-current="page"' if name == current else ''
+        vs += f'<li><a href="{pg("sources", st)}"{cur}>{name}<span class="sm-count">{n}</span></a>{"" if built else options_menu(name)}</li>'
+    target = ' class="sm-target"' if moving else ''
+    cs = ''.join(f'<li{target}><a href="{pg("sources", "filtered")}">{Is("folder")}{name}<span class="sm-count">{n}</span></a>{options_menu(name)}</li>'
+                 for name, n in COLLECTIONS)
+    drops = ''
+    if moving:
+        drops = ('<section class="sm-panel sm-drops" aria-label="Drop to change"><p class="sm-label">Drop to change</p><ul>'
+                 + ''.join(f'<li class="sm-target">{w}</li>' for w in ('Make public', 'Make private', 'Approve', 'Reject', 'Retire')) + '</ul></section>')
+    return (f'<aside class="sm-side"><nav class="sm-panel" aria-label="Views"><h2 class="sm-label">Views</h2><ul>{vs}</ul></nav>'
+            f'<section class="sm-panel" aria-label="Collections"><div class="sm-panel__head"><h2 class="sm-label">Collections</h2>'
+            f'<button type="button" class="btn btn--ghost btn--icon" aria-label="New collection" data-mock-href="{dl("new-collection")}">{I("plus")}</button></div>'
+            f'<ul>{cs}</ul></section>{drops}</aside>')
+
+
+GROUP_CHOICES = ['No grouping', 'Review state', 'Type', 'Health', 'Visibility', 'Topic', 'Domain', 'Tag', 'Collection', 'Rating']
+SORT_CHOICES = ['Order found', 'Found, newest first', 'Name, A–Z', 'Name, Z–A', 'Score, high first', 'Score, low first', 'Rating, high first',
+                'Last run, newest first', 'Last run, oldest first', 'Failures in a row, most first', 'Events written, most first']
+
+
+def chip(text, negatable=True):
+    neg = f'<button type="button" aria-label="Turn {text} into is not">not</button>' if negatable else ''
+    return f'<li class="sm-chip">{text}{neg}<button type="button" aria-label="Remove filter {text}">{Is("x")}</button></li>'
+
+
+def sm_tools(chips=(), matching='148 of 148', group='No grouping', sort='Order found', dense=False, chosen=('', '', ''), notes=''):
+    menus = filter_menus([('Type', TYPE_CHOICES, chosen[0]), ('Topic', TOPIC_CHOICES, chosen[1]), ('Category', CATEGORY_CHOICES, chosen[2])]).replace('{href}', pg('sources'))
+    ul = f'<ul aria-label="Filters in use">{"".join(chip(c) for c in chips)}</ul>' if chips else ''
+    clear = f'<button type="button" class="btn btn--sm btn--ghost" data-mock-href="{pg("sources")}">Clear all</button>' if chips else ''
+    chips_html = (f'<div class="sm-chips">{ul}<button type="button" class="btn btn--sm btn--ghost" data-mock-href="{dl("add-filter")}">{Is("plus")}Add filter</button>'
+                  f'{clear}<p class="sm-matching" aria-live="polite">{matching} sources match</p></div>')
+
+    def opt(choices, chosen_one):
+        return ''.join(f'<option{" selected" if c == chosen_one else ""}>{c}</option>' for c in choices)
+    then = f'<label><span>Then by</span><select class="input">{opt(["Nothing"] + [c for c in GROUP_CHOICES[1:] if c != group], "Nothing")}</select></label>' if group != 'No grouping' else ''
+    view = (f'<div class="sm-view"><label><span>Group</span><select class="input">{opt(GROUP_CHOICES, group)}</select></label>{then}'
+            f'<label><span>Sort</span><select class="input">{opt(SORT_CHOICES, sort)}</select></label>'
+            f'<div class="sm-fields"><button type="button" class="btn btn--sm btn--ghost" aria-expanded="false">Fields · {1 if dense else 3}</button></div>'
+            f'<fieldset class="sm-density"><legend class="sr-only">Density</legend><label><input type="radio" name="density"{"" if dense else " checked"}>Comfortable</label>'
+            f'<label><input type="radio" name="density"{" checked" if dense else ""}>Dense</label></fieldset>'
+            f'<button type="button" class="btn btn--sm btn--ghost" data-mock-href="{dl("shortcuts")}">Shortcuts <kbd>?</kbd></button></div>')
+    return f'<div class="sm-tools">{menus}{chips_html}{view}{notes}</div>'
+
+
+def bulk_bar(n, every=False, matching=148, busy=False):
+    more = '' if every else f' <button type="button" class="btn btn--link" data-mock-href="{pg("sources", "all-matching")}">Select all {matching} matching</button>'
+    dis = ' disabled' if busy else ''
+
+    def b(label, icon, href=None):
+        data = f' data-mock-href="{href}"' if href and not busy else ''
+        return f'<button type="button" class="btn btn--sm"{dis}{data}>{Is(icon)}{label}</button>'
+    compare = '' if every or n > 4 else f'<a class="btn btn--sm" href="{pg("compare")}">Compare</a>'
+    vis = dl('bulk-visibility') if every and not busy else None
+    actions = (b('Approve', 'check', pg('sources', 'partly-failed')) + b('Reject', 'ban', dl('bulk-reject')) + b('Retire', 'archive') + menu_btn('Move to…') +
+               b('Tag', 'tag') + menu_btn('Visibility', vis) + b('Favourite', 'star') + b('Flag', 'flag') + b('Run now', 'play') + compare + menu_btn('More') +
+               f'<button type="button" class="btn btn--sm btn--ghost" data-mock-href="{pg("sources")}">{Is("x")}Clear selection</button>')
+    note = f'<p class="sm-note" role="status">Working on {n} sources…</p>' if busy else ''
+    return (f'<div class="sm-bulk" role="toolbar" aria-label="Act on the selected sources"><p aria-live="polite"><b>{n:,}</b> selected{", every source that matches" if every else ""}{more}</p>'
+            f'<div class="sm-bulk__actions">{actions}</div>{note}</div>')
+
+
+NEEDS_YOU = f'''<div class="sec"><section class="src-attention" aria-labelledby="attention"><h2 id="attention">Needs you</h2><ul>
       <li><span class="src-failed">{Is("alert")}</span><div><a href="{dl("source-drawer", "attention")}">Peel Public Health · prenatal classes</a><p>Returned no items</p><p class="src-count">3 runs in a row</p></div>
         <button type="button" class="src-action" data-mock-href="{nt("job-toast", "info")}">{Is("retry")}Retry<span class="sr-only"> Peel Public Health · prenatal classes</span></button></li>
       <li>{Is("shield")}<div><a href="{pg("sources", "review")}">21 sources awaiting review</a><p>They didn’t pass every automatic approval rule</p></div>
         <a class="src-action src-action--review" href="{pg("sources", "review")}">Review<span class="sr-only"> sources awaiting review</span></a></li></ul></section></div>'''
-    return heading('Sources', sub, acts) + attention + source_list(rows, page_info=pager('Showing 1–50 of 148'))
+
+
+def manager(rows, *, tab='All', counts=COUNTS, tools=None, foot='', heads=True, selectable=True, all_picked=False, some_picked=False,
+            dense=False, moving=False, needs=True, query='', view=None, after='', top=''):
+    """The Sources screen: overview, the views and collections panel, and the list with its tools (L2-063 to L2-076)."""
+    tabs = ''.join(f'<button type="button" aria-pressed="{"true" if lab == tab else "false"}"'
+                   + (f' data-mock-href="{pg("sources", st)}"' if st else '') + f'>{lab} <span>{counts[key]:,}</span></button>'
+                   for lab, key, st in SRC_TABS)
+    mixed = ' aria-checked="mixed"' if some_picked and not all_picked else ''
+    box = (f'<label><input type="checkbox"{" checked" if all_picked else ""}{mixed}>'
+           f'<span class="src-all">Select all</span></label>') if selectable else '<span></span>'
+    head_row = (f'<div class="src-heads">{box}<span>Source</span><span>Schedule</span><span>Last run </span>'
+                '<span>Status</span><span>Upcoming</span><span>Health</span><span class="sr-only">Action</span></div>')
+    table = f'<div class="src-table">{head_row}{rows}</div>' if heads else ''
+    dense_cls = ' src-list--dense' if dense else ''
+    lst = f'''<section class="src-list{dense_cls}" aria-label="All sources"><div class="src-line"><h2>All sources</h2></div>
+          <div class="src-tabs" role="group" aria-label="Status">{tabs}</div>
+          <div class="src-find"><form class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Search sources by name or address" placeholder="Search by name or address" value="{query}"></form>
+          {tools or sm_tools()}</div>
+          {table}{foot}
+        </section>'''
+    mv = ''
+    if moving:
+        mv = ('<p class="sm-moving" role="status">Moving 2 sources. Drop on a collection to add them, or on a visibility or review state to change them. '
+              'A view is a filter, so it doesn’t take sources. Esc cancels, or use Move to… from the keyboard.</p>')
+    main = f'<div class="sm-main">{mv}{top}{NEEDS_YOU if needs else ""}{lst}</div>'
+    return f'{overview()}<div class="sm-layout">{side_panel(view, moving)}{main}</div>{after}'
+
+
+def sources_heading(sub=None):
+    acts = (btn('Troubleshoot', pg('troubleshoot'), '', 'alert') + btn('Save view', dl('save-view'), '', 'plus') +
+            btn('Export', dl('export-sources'), '', 'download') + btn('Start a campaign', pg('campaigns'), 'btn--accent', 'play'))
+    sub = sub or f'{COUNTS["all"]:,} sources · {COUNTS["approved"]} approved · {COUNTS["review"]} awaiting review · {COUNTS["attention"]} need attention'
+    return heading('Sources', sub, acts)
+
+
+PAGE_ROWS = ['src_0001', 'src_0006', 'src_0004', 'src_0002', 'src_0003', 'src_0005', 'src_0007', 'src_0009', 'src_0010', 'src_0014']
+HEADS_PICK = ('<div class="src-heads"><label><input type="checkbox"><span class="src-all">Select all</span></label><span>Source</span><span>Schedule</span>'
+              '<span>Last run </span><span>Status</span><span>Upcoming</span><span>Health</span><span class="sr-only">Action</span></div>')
+
+
+def sources_page(state):
+    h = sources_heading()
+    short_acts = btn('Troubleshoot', pg('troubleshoot'), '', 'alert') + btn('Start a campaign', pg('campaigns'), 'btn--accent', 'play')
+    if state == 'loading':
+        return heading('Sources', '&nbsp;', short_acts) + '<section class="src-list" aria-label="All sources"><div class="src-line"><h2>All sources</h2></div>' + skeleton_rows(4) + '</section>'
+    if state == 'error':
+        return heading('Sources', '&nbsp;', short_acts) + empty(
+            'alert', 'Couldn’t load the sources.', 'Fonti is running, but the catalog didn’t answer. Your search and filters are kept: try again, and if it keeps failing, check the terminal where you ran fonti serve.',
+            btn('Try again', pg('sources'), '', 'retry'), True)
+    if state == 'empty':
+        return (heading('Sources', 'No sources yet', btn('Start a campaign', pg('campaigns'), 'btn--accent', 'play')) +
+                empty('sources', 'No sources yet', 'A campaign searches for feeds, APIs and pages for a profile, and adds each one it finds here.',
+                      btn('Start a campaign', pg('campaigns'), 'btn--primary')))
+    if state == 'no-results':
+        return h + manager('<div class="src-none" role="status"><p><b>No sources match “prenatal yoga Ajax”.</b></p><p>Try fewer words, or search by address.</p>'
+                           f'<button type="button" class="btn btn--link" data-mock-href="{pg("sources")}">Clear search</button></div>',
+                           query='prenatal yoga Ajax', tools=sm_tools(matching='0 of 148'), needs=False)
+    if state == 'searched':
+        notes = f'<p class="sm-note">Recent searches are offered in the search box. <button type="button" class="btn btn--link" data-mock-href="{pg("sources")}">Clear recent searches</button></p>'
+        rows = mrow('src_0014', hit='breastfeeding') + mrow('src_0011', hit='breastfeeding') + mrow('src_0004', matched='Matched in note')
+        return h + manager(rows, query='breastfeeding', tools=sm_tools(matching='3 of 148', notes=notes), needs=False, foot=pager('Showing 1–3 of 3'))
+    if state == 'filtered':
+        rows = mrow('src_0001') + mrow('src_0010') + mrow('src_0004')
+        counts = dict(all=11, approved=11, attention=1, review=0, rejected=0, retired=0)
+        top = (f'<div class="sm-changed" role="status"><p>You changed what “Peel libraries by score” shows.</p>'
+               f'<button type="button" class="btn btn--sm">Save</button><button type="button" class="btn btn--sm btn--ghost" data-mock-href="{dl("save-view")}">Save as new view</button></div>')
+        return h + manager(rows, counts=counts, view='Peel libraries by score', needs=False, top=top,
+                           tools=sm_tools(['Tag is #peel', 'Visibility is Public'], '11 of 148', sort='Score, high first'), foot=pager('Showing 1–3 of 11'))
+    if state == 'collection':
+        rows = mrow('src_0002') + mrow('src_0001') + mrow('src_0014')
+        counts = dict(all=41, approved=41, attention=0, review=0, rejected=0, retired=0)
+        notes = '<p class="sm-note">In your order. Drag a source onto another, or press Alt+↑ or Alt+↓ on a row, to move it.</p>'
+        return h + manager(rows, counts=counts, needs=False, tools=sm_tools(['Collection is Ready for Oggio'], '41 of 148', notes=notes), foot=pager('Showing 1–3 of 41'))
+    if state == 'no-match':
+        counts = {k: 0 for k in COUNTS}
+        return h + manager('<div class="src-none" role="status"><p><b>No sources match these filters.</b></p><p>Choose another type, topic or category, or clear the filters.</p>'
+                           f'<button type="button" class="btn btn--link" data-mock-href="{pg("sources")}">Clear filters</button></div>', counts=counts, needs=False,
+                           tools=sm_tools(matching='0 of 148', chosen=('CSV file', '', 'Baby shows and fairs')))
+    if state == 'widen':
+        counts = {k: 0 for k in COUNTS}
+        remedies = [('Visibility is Private', 12), ('Tag is #peel', 11), ('Health is Failing', 9)]
+        lis = ''.join(f'<li><span>{t} alone matches {n} sources</span><button type="button" class="btn btn--sm">Remove<span class="sr-only"> {t}</span></button></li>' for t, n in remedies)
+        none = ('<div class="src-none sm-none" role="status"><h2>No sources match this view</h2><p>Each filter on its own matches some sources. Remove one to widen the view.</p>'
+                f'<ul aria-label="Ways to widen this view">{lis}</ul><button type="button" class="btn btn--link" data-mock-href="{pg("sources")}">Clear filters</button></div>')
+        return h + manager(none, counts=counts, needs=False, tools=sm_tools([r[0] for r in remedies], '0 of 148'))
+    if state == 'review':
+        rows = ''.join(mrow(i) for i in ('src_0005', 'src_0011', 'src_0013'))
+        return h + manager(rows, tab='Awaiting review', view='Awaiting review', needs=False, foot=pager('Showing 1–3 of 21 · newest first'))
+    if state == 'attention':
+        rows = mrow('src_0004') + mrow('src_0009')
+        return h + manager(rows, tab='Needs attention', view='Failing', needs=False, foot=pager('Showing 1–2 of 7 · batch runs skip these until you clear them'))
+    if state == 'long':
+        return h + manager(''.join(mrow(i) for i in PAGE_ROWS), needs=False, foot=pager('Showing 51–100 of 148', prev=True))
+    if state == 'edge':
+        long = ('src_0042', 'Mississauga Public Library Board · Courtneypark, Meadowvale, Malton and Port Credit branches · babies, toddlers and parents programme calendar',
+                'mississaugalibrary.example/branches/courtneypark/programs/babies-and-toddlers/calendar?audience=parents&amp;age=0-36m&amp;view=list',
+                'Web page', 'globe', 'good', 'Healthy', 'Approved by rule', 'Every 6 h', 'Next in 5 h 59 min', '1 min ago', '+1,204 · 3,117 changed', '12,480', '99%', None, None)
+        m = (True, 100, True, 'Visibility not decided', ['mississauga', 'storytime', 'babies and toddlers under three', 'library'], ['Needs troubleshooting', 'Failing for 213 days'], None)
+        rows = source_row(long, marks=m, picked=False) + mrow('src_0004') + mrow('src_0013')
+        counts = dict(all=12480, approved=9876, attention=412, review=1999, rejected=187, retired=6)
+        return (sources_heading('12,480 sources · 9,876 approved · 1,999 awaiting review · 412 need attention') +
+                manager(rows, counts=counts, needs=False, tools=sm_tools(matching='12,480 of 12,480'), foot=pager('Showing 1–50 of 12,480')))
+    if state == 'selected':
+        rows = ''.join(mrow(i, picked=i in ('src_0005', 'src_0011')) for i in ('src_0005', 'src_0011', 'src_0013'))
+        return h + manager(rows, tab='Awaiting review', view='Awaiting review', some_picked=True, needs=False,
+                           foot=pager('Showing 1–3 of 21 · newest first'), after=bulk_bar(2, matching=21))
+    if state == 'all-matching':
+        rows = ''.join(mrow(i, picked=True) for i in PAGE_ROWS[:5])
+        return h + manager(rows, all_picked=True, needs=False, foot=pager('Showing 1–50 of 148'), after=bulk_bar(148, every=True))
+    if state == 'grouped':
+        inner = (f'<section class="src-list" aria-label="Private"><div class="src-line"><h2>Private</h2></div><div class="src-table">{HEADS_PICK}{mrow("src_0013")}</div></section>')
+        groups = [('Public', '97 sources · average score 71 · 6 need attention', False),
+                  ('Private', '12 sources · average score 64', True),
+                  ('Not decided', '39 sources · not scored · 1 needs attention', False)]
+        lis = ''.join(f'<li><button type="button" class="sm-group" aria-expanded="{"true" if o else "false"}">{Is("chevron-left" if o else "chevron-right")}'
+                      f'<span><b>{n}</b>, {s}</span></button>{inner if o else ""}</li>' for n, s, o in groups)
+        groups_html = ('<div class="sm-groups"><div class="cluster"><button type="button" class="btn btn--sm btn--ghost">Expand all</button>'
+                       f'<button type="button" class="btn btn--sm btn--ghost">Collapse all</button></div><ul class="sm-group-list">{lis}</ul></div>')
+        return h + manager('', heads=False, needs=False, foot=groups_html, tools=sm_tools(group='Visibility'))
+    if state == 'dragging':
+        rows = ''.join(mrow(i, picked=i in ('src_0001', 'src_0010')) for i in ('src_0001', 'src_0010', 'src_0004'))
+        return h + manager(rows, view='Peel libraries by score', some_picked=True, moving=True, needs=False,
+                           tools=sm_tools(['Tag is #peel'], '11 of 148', sort='Score, high first'), foot=pager('Showing 1–3 of 11'), after=bulk_bar(2, matching=11))
+    if state == 'partly-failed':
+        rows = ''.join(mrow(i, picked=i in ('src_0005', 'src_0011')) for i in ('src_0005', 'src_0011', 'src_0013'))
+        fail = ('<div class="sm-failure" role="alert"><p><b>Approved 2 of 3 sources.</b> These could not change, and the others did:</p>'
+                '<ul><li>GTA Baby &amp; Kids Show: Its terms forbid automated access, so it can’t be approved.</li></ul>'
+                '<button type="button" class="btn btn--sm btn--ghost">Dismiss</button></div>')
+        return h + manager(rows, tab='Awaiting review', view='Awaiting review', needs=False, some_picked=True,
+                           foot=pager('Showing 1–3 of 19 · newest first'), after=bulk_bar(2, matching=19) + fail)
+    if state == 'busy':
+        rows = ''.join(mrow(i, picked=True) for i in PAGE_ROWS[:5])
+        return h + manager(rows, all_picked=True, needs=False, foot=pager('Showing 1–50 of 148'), after=bulk_bar(148, every=True, busy=True))
+    if state == 'dense':
+        rows = ''.join(mrow(i, focused=i == 'src_0004', fields=('score',)) for i in PAGE_ROWS)
+        return h + manager(rows, dense=True, tools=sm_tools(dense=True), foot=pager('Showing 1–50 of 148'))
+    return h + manager(''.join(mrow(i) for i in PAGE_ROWS), foot=pager('Showing 1–50 of 148'))
+
+
+# ── Troubleshoot (L2-072) ──────────────────────────────────────────────────
+def troubleshoot_page(state):
+    back = (pg('sources'), 'Sources')
+    if state == 'loading':
+        return heading('Troubleshoot', '&nbsp;', back=back) + '<div class="box">' + skeleton_rows(3) + '</div>'
+    if state == 'error':
+        return heading('Troubleshoot', '&nbsp;', back=back) + empty('alert', 'Couldn’t load the sources to troubleshoot.', 'The catalog didn’t answer. Jobs carry on; try again in a moment.',
+                                                                   btn('Try again', pg('troubleshoot'), '', 'retry'), True)
+    if state == 'empty':
+        return heading('Troubleshoot', 'Nothing flagged · nothing needs attention', back=back) + empty(
+            'check-circle', 'Nothing to troubleshoot', 'No source is flagged for troubleshooting and none needs attention. Flag a source from its row or its drawer to work on it here.',
+            btn('Go to sources', pg('sources'), 'btn--primary'))
+    step = btn('Previous', None, 'btn--sm', 'chevron-left', ' disabled') + btn('Next', pg('troubleshoot'), 'btn--sm', 'chevron-right')
+    runs = ''.join(f'<li><span data-result="bad">{Is("x")}</span><div><a href="{pg("run", "failed")}">{t}</a><p>Returned no items</p></div><span class="src-length">12 s</span></li>'
+                   for t in ('Today, 9:58 a.m.', 'Yesterday, 9:57 a.m.', 'Dec 15, 9:58 a.m.'))
+    runs += f'<li><span data-result="good">{Is("check")}</span><div><a href="{pg("run")}">Dec 14, 10:02 a.m.</a><p>14 written · 3 left out</p></div><span class="src-length">10 s</span></li>'
+    changes = [('Page', '200 · 58 KB', '200 · 61 KB'), ('Selector .class-listing', '14 matches', '0 matches'),
+               ('robots.txt', 'Allows /prenatal-classes', 'The same'), ('Adapter', 'generated/src_0004 1.0.0', 'The same')]
+    changed = ('<div class="box" style="padding: 0; overflow-x: auto;"><table class="ev-table"><caption class="sr-only">What changed since the last good run</caption>'
+               '<thead><tr><th scope="col">What</th><th scope="col">Dec 14, worked</th><th scope="col">Today</th></tr></thead><tbody>'
+               + ''.join(f'<tr><td data-label="What"><b>{a}</b></td><td data-label="Dec 14, worked">{b}</td><td data-label="Today">{c}</td></tr>' for a, b, c in changes)
+               + '</tbody></table></div>')
+    tried = ('<form class="stack"><div class="field"><label class="field__label" for="tried">What you tried</label><textarea class="input textarea" id="tried" rows="2" aria-describedby="tried-help"></textarea>'
+             '<p class="field__help" id="tried-help">Kept in the source’s troubleshooting log, newest first, even after the flag is cleared.</p></div>'
+             '<div><button type="button" class="btn btn--sm">Add to the log</button></div></form>'
+             '<ul class="sample-list"><li>Recorded a new fixture. The classes now load from a script.<small>You · today, 9:40 a.m.</small></li>'
+             '<li>Flagged for troubleshooting.<small>You · yesterday, 4:12 p.m.</small></li></ul>')
+    tools = (btn('Run now', nt('job-toast', 'info'), 'btn--primary', 'play') + btn('Generate adapter', dl('generate-adapter'), '', 'code') +
+             btn('Snooze', None, '', 'clock') + btn('Mark fixed', nt('source-toast', 'success'), '', 'check') + btn('Retire', dl('retire-source'), 'btn--danger-quiet', 'archive'))
+    return heading('Troubleshoot', '4 flagged · 7 need attention · failing longest first', back=back) + f'''
+      <nav class="cluster cluster--between" aria-label="Sources to troubleshoot" style="margin-top: var(--space-4);"><p class="text-muted">1 of 9</p><div class="cluster">{step}</div></nav>
+      <section class="sec" aria-labelledby="ts-name"><div class="cluster cluster--between"><h2 id="ts-name"><a href="{dl("source-drawer", "attention")}">Peel Public Health · prenatal classes</a></h2>{src_status("bad", "Needs attention")}</div>
+        <p class="mono text-muted">peelhealth.example/prenatal-classes</p>
+        <div class="src-marks"><span class="src-flag">Needs troubleshooting</span><span class="src-flag">Failing for 9 days</span><span class="src-vis" data-vis="Public">Public</span></div>
+        <div class="adm-alert" role="alert" style="margin-top: var(--space-4);">{I("alert")}<div><b>Returned no items, 3 runs in a row.</b> The page loads, but the adapter finds no classes on it. Batch runs skip this source until it is fixed.</div></div>
+        <div class="cluster" style="margin-top: var(--space-4);">{tools}</div></section>
+      <div class="page-grid-2"><section class="sec"><h2>What changed since it last worked</h2>{changed}
+        <h2 style="margin-top: var(--space-8);">Last good run</h2><dl class="facts"><div><dt>When</dt><dd><a href="{pg("run")}">Dec 14, 10:02 a.m.</a></dd></div><div><dt>Written</dt><dd>14 events</dd></div><div><dt>Left out</dt><dd>3</dd></div></dl></section>
+      <section class="sec src-past" aria-labelledby="ts-runs"><h2 id="ts-runs">Last 10 runs</h2><ul>{runs}</ul><a class="src-text" href="{pg("jobs")}">All its runs</a></section></div>
+      <section class="sec"><h2>Troubleshooting log</h2>{tried}</section>'''
+
+
+# ── Compare and duplicates (L2-075) ────────────────────────────────────────
+def compare_page(state):
+    back = (pg('sources', 'selected'), 'Sources')
+
+    def tabs(cur):
+        return ('<div class="src-tabs" role="group" aria-label="Compare or find duplicates" style="margin-top: var(--space-4);">'
+                f'<button type="button" aria-pressed="{"true" if cur == "side" else "false"}" data-mock-href="{pg("compare")}">Side by side</button>'
+                f'<button type="button" aria-pressed="{"true" if cur == "dup" else "false"}" data-mock-href="{pg("compare", "duplicates")}">Possible duplicates <span>3</span></button></div>')
+    if state == 'loading':
+        return heading('Compare sources', '&nbsp;', back=back) + '<div class="box">' + skeleton_rows(4) + '</div>'
+    if state == 'error':
+        return heading('Compare sources', '&nbsp;', back=back) + empty('alert', 'Couldn’t load these sources.', 'The catalog didn’t answer. Your choice is kept in the address; try again.',
+                                                                      btn('Try again', pg('compare'), '', 'retry'), True)
+    if state == 'empty':
+        return heading('Compare sources', 'Choose 2 to 4 sources in the list, then Compare', back=back) + tabs('side') + empty(
+            'sources', 'Choose at least 2 sources', 'Select 2 to 4 sources in the list and choose Compare. Only 1 is chosen now: Mississauga Library · events.',
+            btn('Choose sources', pg('sources'), 'btn--primary'))
+    if state == 'duplicates':
+        sets = [('tpl.example', [('src_0002', 'Toronto Public Library · programs', 95, True), ('src_0031', 'Toronto Public Library · baby time', 62, False)]),
+                ('mississaugalibrary.example', [('src_0001', 'Mississauga Library · events', 92, True), ('src_0042', 'Mississauga Library · Courtneypark programmes', 58, False),
+                                                ('src_0057', 'Mississauga Library · events (Atom)', None, False)]),
+                ('peelhealth.example', [('src_0063', 'Peel Public Health · breastfeeding clinics', 77, True), ('src_0004', 'Peel Public Health · prenatal classes', 41, False)])]
+        out = ''
+        for dom, items in sets:
+            lis = ''.join(f'<li><b>{n}</b><span><span class="mono">{i}</span> · {"Not scored" if s is None else f"Score {s}"}{" · best score" if best else ""}</span>'
+                          f'<button type="button" class="btn btn--sm" data-mock-href="{nt("source-toast", "info")}">Keep this one<span class="sr-only">: {n}</span></button></li>' for i, n, s, best in items)
+            out += f'<section class="box" aria-label="{dom}"><h2 class="mono">{dom}</h2><p class="text-muted">{len(items)} sources share this domain.</p><ul class="src-due">{lis}</ul></section>'
+        return (heading('Compare sources', '3 sets of sources share a domain', back=back) + tabs('dup') +
+                '<p class="text-muted" style="margin-block: var(--space-4);">Keep one source of a set, and Fonti rejects the others with the reason “Duplicate of” the one you kept.</p>'
+                f'<div class="stack">{out}</div>')
+    cols = [('Toronto Public Library · programs', 'tpl.example'), ('Mississauga Library · events', 'mississaugalibrary.example'), ('Brampton Library · events', 'bramptonlibrary.example')]
+
+    def best(v):
+        return f'{v} <span class="badge badge--success">Best</span>'
+    rows = [('Score', [best('95'), '92', '84']),
+            ('Reliability · 40%', [best('100'), best('100'), '97']),
+            ('Yield · 25%', ['93', best('100'), '70']),
+            ('Freshness · 20%', [best('100'), best('100'), '81']),
+            ('Completeness · 15%', ['82', '28', best('86')]),
+            ('Health', ['Working', 'Working', 'Working']),
+            ('Events written, 30 days', [best('412'), '286', '74']),
+            ('Last run', ['4 h ago', '2 h ago', '3 h ago']),
+            ('Type', ['JSON API', 'RSS feed', 'Atom feed']),
+            ('Topics', [PROFILE] * 3),
+            ('Visibility', ['Public', 'Public', '<span class="src-vis" data-vis="Private">Private</span>']),
+            ('Favourite', ['Yes', 'Yes', 'No']),
+            ('Tags', ['#toronto', '#storytime #peel', '#peel'])]
+    head = ''.join(f'<th scope="col">{n}<small class="mono">{a}</small></th>' for n, a in cols)
+    body = ''.join(f'<tr><th scope="row">{r}</th>' + ''.join(f'<td data-label="{cols[i][0]}">{v}</td>' for i, v in enumerate(vals)) + '</tr>' for r, vals in rows)
+    return (heading('Compare sources', '3 sources side by side', back=back) + tabs('side') +
+            '<div class="box" style="padding: 0; overflow-x: auto; margin-top: var(--space-4);" tabindex="0" role="group" aria-label="Comparison"><table class="ev-table"><caption class="sr-only">Three sources side by side</caption>'
+            f'<thead><tr><th scope="col">What</th>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+            '<p class="text-muted" style="margin-top: var(--space-3);">“Best” marks the best value of each row. The score is out of 100, over the last 30 days of runs.</p>')
+
+
+# ── Source manager dialogs ─────────────────────────────────────────────────
+def name_dialog(kind, state):
+    view = kind == 'view'
+    dismiss = pg('sources', 'filtered')
+    err = 'There is already a view called Peel libraries by score.' if view else 'There is already a collection called Ready for Oggio.'
+    value = ('Peel libraries by score' if view else 'Ready for Oggio') if state == 'invalid' else ('Peel, best first' if view else 'Open houses')
+    inv = ' aria-invalid="true" aria-describedby="naming-name-help naming-name-err"' if state == 'invalid' else ' aria-describedby="naming-name-help"'
+    errp = f'<p class="field__error" id="naming-name-err">{Is("alert")}{err}</p>' if state == 'invalid' else ''
+    body = (f'<form id="naming" class="stack"><div class="field"><label class="field__label" for="naming-name">Name</label><input class="input" id="naming-name" name="naming-name" required value="{value}"{inv}>'
+            f'<p class="field__help" id="naming-name-help">Use 1 to 60 characters.</p>{errp}</div>'
+            + ('<p class="text-muted mono">/sources?tag=peel&amp;visibility=public&amp;sort=-score</p>' if view else '') + '</form>')
+    label = 'Save view' if view else 'Create collection'
+    foot = btn('Cancel', dismiss) + f'<button type="submit" form="naming" class="btn btn--primary">{label}</button>'
+    return dialog('Save this view' if view else 'New collection', body, foot, dismiss, size=' dialog__panel--sm')
+
+
+def add_filter_dialog(state):
+    dismiss = pg('sources', 'filtered')
+    fields = ['Visibility', 'Health', 'Review state', 'Favourite', 'Troubleshooting', 'Tag', 'Collection', 'Rating', 'Access']
+    field = 'Collection' if state == 'empty' else 'Visibility'
+    values = '<option value="" disabled>Nothing to choose yet</option>' if state == 'empty' else '<option>Public</option><option selected>Private</option><option>Not decided</option>'
+    body = ('<label class="field"><span class="field__label">Field</span><select class="input" aria-label="Field">'
+            + ''.join(f'<option{" selected" if f == field else ""}>{f}</option>' for f in fields) + '</select></label>'
+            f'<label class="field"><span class="field__label">Value</span><select class="input" aria-label="Value">{values}</select></label>'
+            '<p class="text-muted">Add the same field again to match any of its values. A chip can then be turned into “is not”.</p>')
+    add = ('<button type="button" class="btn btn--primary" disabled>Add filter</button>' if state == 'empty'
+           else btn('Add filter', pg('sources', 'filtered'), 'btn--primary'))
+    return dialog('Add a filter', body, btn('Cancel', dismiss) + add, dismiss, size=' dialog__panel--sm')
+
+
+def export_dialog(state):
+    dismiss = pg('sources')
+    checked = ' checked' if state == 'private' else ''
+    body = ('<p>Exports the 148 sources this view shows as a JSON file, with no notes and no secrets.</p>'
+            f'<label class="sm-check"><input type="checkbox"{checked}>Include private sources</label>'
+            '<p class="text-muted">Private sources are for use on this computer only, so they are left out unless you include them.</p>')
+    return dialog('Export sources', body, btn('Cancel', dismiss) + btn('Export', None, 'btn--primary'), dismiss, size=' dialog__panel--sm')
+
+
+def shortcuts_dialog(state):
+    dismiss = pg('sources', 'dense')
+    keys = [('<kbd>/</kbd>', 'Search'), ('<kbd>j</kbd> <kbd>k</kbd>', 'Next and previous source'), ('<kbd>x</kbd>', 'Select the source'),
+            ('<kbd>Enter</kbd>', 'Open the source'), ('<kbd>f</kbd>', 'Mark as favourite'), ('<kbd>t</kbd>', 'Flag for troubleshooting'),
+            ('<kbd>Esc</kbd>', 'Clear the selection, or stop a drag'), ('<kbd>Alt</kbd> + <kbd>↑</kbd> <kbd>↓</kbd>', 'Move a view or collection'), ('<kbd>?</kbd>', 'These shortcuts')]
+    body = '<dl class="sm-keys">' + ''.join(f'<dt>{k}</dt><dd>{d}</dd>' for k, d in keys) + '</dl><p class="text-muted">No shortcut works while you type in a field.</p>'
+    return dialog('Keyboard shortcuts', body, btn('Close', dismiss), dismiss, size=' dialog__panel--sm')
+
+
+def bulk_reject_dialog(state):
+    dismiss = pg('sources', 'selected')
+    reason = 'Both are outside the GTA.' if state == 'ready' else ''
+    body = ('<p>This changes the 2 sources you chose. Rejected sources never run, and stay rejected if a campaign finds them again.</p>'
+            f'<label class="field"><span class="field__label">Why reject them?</span><textarea class="input" rows="2">{reason}</textarea></label>')
+    confirm = (btn('Reject 2 sources', pg('sources', 'review'), 'btn--danger') if reason
+               else '<button type="button" class="btn btn--danger" disabled>Reject 2 sources</button>')
+    return dialog('Reject 2 sources?', body, btn('Cancel', dismiss) + confirm, dismiss, size=' dialog__panel--sm', role='alertdialog')
+
+
+def bulk_visibility_dialog(state):
+    dismiss = pg('sources', 'all-matching')
+    body = '<p>This is every source that matches the view, not only the rows on screen.</p>'
+    foot = btn('Cancel', dismiss) + btn('Set 148 sources to private', pg('sources', 'busy'), 'btn--primary')
+    return dialog('Set 148 sources to private?', body, foot, dismiss, size=' dialog__panel--sm', role='alertdialog')
+
+
+SM_REQS = ['L2-008', 'L2-055', 'L2-009', 'L2-035', 'L2-058', 'L2-063', 'L2-064', 'L2-065', 'L2-066', 'L2-067', 'L2-068', 'L2-069', 'L2-070',
+           'L2-071', 'L2-073', 'L2-074', 'L2-076']
+CONFIRM_NA = {'busy': 'The dialog closes once confirmed; the bulk bar then says “Working on … sources…” (pages/sources/busy).'}
 
 
 # ── Jobs list ──────────────────────────────────────────────────────────────
@@ -865,8 +1264,11 @@ def server_error_page(state):
 PAGES = {
     'dashboard': ('Dashboard', '/', ['L2-053', 'L2-045', 'L2-057', 'L2-058', 'L2-059'], dashboard_page,
                   ['default', 'loading', 'empty', 'error', 'partial'], {}),
-    'sources': ('Sources', '/sources', ['L2-008', 'L2-055', 'L2-009', 'L2-035', 'L2-058'], sources_page,
-                ['default', 'loading', 'empty', 'error', 'no-results', 'filtered', 'no-match', 'review', 'attention', 'long', 'edge'], {}),
+    'sources': ('Sources', '/sources', SM_REQS, sources_page,
+                ['default', 'loading', 'empty', 'error', 'no-results', 'searched', 'filtered', 'collection', 'no-match', 'widen', 'review', 'attention', 'long', 'edge',
+                 'selected', 'all-matching', 'busy', 'partly-failed', 'grouped', 'dragging', 'dense'], {}),
+    'troubleshoot': ('Troubleshoot', '/sources/troubleshoot', ['L2-072', 'L2-035', 'L2-054', 'L2-055'], troubleshoot_page, ['default', 'loading', 'empty', 'error'], {}),
+    'compare': ('Compare sources', '/sources/compare', ['L2-075', 'L2-064', 'L2-074', 'L2-010'], compare_page, ['default', 'loading', 'empty', 'error', 'duplicates'], {}),
     'jobs': ('Jobs', '/jobs', ['L2-054', 'L2-016', 'L2-036', 'L2-058'], jobs_page,
              ['default', 'loading', 'empty', 'error', 'no-results', 'filtered', 'running', 'long'], {}),
     'run': ('Run', '/jobs/run_4821', ['L2-054', 'L2-020', 'L2-036', 'L2-049', 'L2-050', 'L2-034', 'L2-035'], run_page,
@@ -906,12 +1308,12 @@ def page_body(screen, state, inert=False, live=True):
 
 
 # ── Dialogs ────────────────────────────────────────────────────────────────
-def dialog(title, body, footer, dismiss, desc=None, drawer=False, size='', status_html='', alert='', head_extra=''):
+def dialog(title, body, footer, dismiss, desc=None, drawer=False, size='', status_html='', alert='', head_extra='', role='dialog'):
     cls = 'dialog dialog--drawer' if drawer else 'dialog'
     d = f' aria-describedby="dlg-desc"' if desc else ''
     desc_p = f'<p class="dialog__desc" id="dlg-desc">{desc}</p>' if desc else ''
     return f'''<div class="backdrop"></div>
-<div class="{cls}" role="dialog" aria-modal="true" aria-labelledby="dlg-title"{d} data-dismiss-on-escape data-dismiss-href="{dismiss}">
+<div class="{cls}" role="{role}" aria-modal="true" aria-labelledby="dlg-title"{d} data-dismiss-on-escape data-dismiss-href="{dismiss}">
   <div class="dialog__panel{size}">
     <div class="dialog__header">
       <h2 class="dialog__title" id="dlg-title">{title}{status_html}</h2>
@@ -1162,6 +1564,20 @@ DIALOGS = {
     'run-due': ('Run all due', 'jobs', 'default', ['L2-016', 'L2-054'], run_due_dialog, ['default', 'busy', 'failed'], {'invalid': 'A confirmation with no inputs.'}),
     'cancel-job': ('Cancel run', 'run', 'running', ['L2-054', 'L2-034'], cancel_dialog, ['default', 'busy', 'failed'], {'invalid': 'A confirmation with no inputs.'}),
     'start-campaign': ('Start a campaign', 'campaigns', 'default', ['L2-044', 'L2-056'], start_dialog, ['default', 'invalid', 'busy', 'failed'], {}),
+    'add-filter': ('Add a filter', 'sources', 'filtered', ['L2-066'], add_filter_dialog, ['default', 'empty'],
+                   {'busy': 'Adding a filter only changes the address; nothing waits.', 'invalid': 'Add filter stays disabled until there is a value to choose (the empty state).'}),
+    'save-view': ('Save this view', 'sources', 'filtered', ['L2-069'], lambda st: name_dialog('view', st), ['default', 'invalid'],
+                  {'busy': 'Saving a view is immediate; the dialog closes and the view is listed.'}),
+    'new-collection': ('New collection', 'sources', 'default', ['L2-068'], lambda st: name_dialog('collection', st), ['default', 'invalid'],
+                       {'busy': 'Creating a collection is immediate; the dialog closes and the collection is listed.'}),
+    'export-sources': ('Export sources', 'sources', 'default', ['L2-074', 'L2-070'], export_dialog, ['default', 'private'],
+                       {'busy': 'The file downloads at once and the dialog closes.', 'invalid': 'No inputs that can be wrong.'}),
+    'shortcuts': ('Keyboard shortcuts', 'sources', 'dense', ['L2-076'], shortcuts_dialog, ['default'],
+                  {'busy': 'A list to read; nothing to do.', 'invalid': 'No inputs.'}),
+    'bulk-reject': ('Reject the selected sources', 'sources', 'selected', ['L2-070', 'L2-009'], bulk_reject_dialog, ['default', 'ready'],
+                    dict(CONFIRM_NA, invalid='Reject stays disabled until a reason is written (the default state).')),
+    'bulk-visibility': ('Set the visibility of every match', 'sources', 'all-matching', ['L2-070', 'L2-074'], bulk_visibility_dialog, ['default'],
+                        dict(CONFIRM_NA, invalid='A confirmation with no inputs.')),
     'stop-campaign': ('Stop campaign', 'campaign', 'default', ['L2-044'], stop_dialog, ['default', 'busy', 'failed'], {'invalid': 'A confirmation with no inputs.'}),
 }
 
@@ -1219,7 +1635,7 @@ NOTES = {
 # ── Write everything ───────────────────────────────────────────────────────
 def write(path, html):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(html)
+    path.write_text(html, encoding='utf-8')
 
 
 def main():
@@ -1244,7 +1660,7 @@ def main():
             body = page_body(under, under_state, live=live) + '\n' + variants[st]()
             write(ROOT / 'notifications' / nid / f'{st}.html', document('notification', nid, st, title, reqs, f'Fonti · {title} · {st}', body, states))
         manifest['screens'].append({'id': nid, 'kind': 'notification', 'title': title, 'opens_from': under, 'requirements': reqs, 'states': states, 'not_applicable': na})
-    (ROOT / 'manifest.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
+    (ROOT / 'manifest.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     n = sum(len(s['states']) for s in manifest['screens'])
     print(len(manifest['screens']), 'screens,', n, 'files')
 

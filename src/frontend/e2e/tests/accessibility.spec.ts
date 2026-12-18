@@ -47,7 +47,8 @@ test('the keyboard reaches every action on the sources screen in order, each wit
   await open(page, SCREENS[1]);
   const reached: string[] = [];
 
-  for (let i = 0; i < 40; i++) {
+  // Every control on the way is checked, up to the pages' Next, which comes last.
+  for (let i = 0; i < 150 && !reached.some((name) => name.startsWith('Next')); i++) {
     await page.keyboard.press('Tab');
     const focused = await page.evaluate(() => {
       const element = document.activeElement as HTMLElement | null;
