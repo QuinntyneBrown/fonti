@@ -120,7 +120,7 @@ public sealed class ImportTests : IDisposable
         Assert.Equal(2, run.GetProperty("count").GetInt32());
         Assert.Equal("src_0001", run.GetProperty("source").GetString());
         Assert.Equal("gta-early-years", run.GetProperty("topic").GetString());
-        Assert.Equal(file, run.GetProperty("outputPath").GetString());
+        Assert.Equal(Path.GetFullPath(file), run.GetProperty("outputPath").GetString());
     }
 
     [Fact]

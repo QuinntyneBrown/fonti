@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Fonti.Cli.Commands;
 
-/// <summary>fonti sources: lists the sources in the catalog (L2-008).</summary>
+/// <summary>fonti sources: lists the sources in the catalog (L2-008), and imports a list of them (L2-062).</summary>
 internal static class SourcesCommand
 {
     private static readonly string[] Headings = ["ID", "NAME", "TYPE", "STATE", "TOPICS", "LAST RUN"];
@@ -32,6 +32,35 @@ internal static class SourcesCommand
             await using var scope = context.Scope();
             var sources = await scope.ServiceProvider.GetRequiredService<ISourceStore>().ListAsync(filter, cancellationToken);
             context.Write(result.GetValue(CommandTree.Json), sources.Select(View), Text(sources, filter));
+            return ExitCodes.Success;
+        });
+        command.Subcommands.Add(Import(context));
+        return command;
+    }
+
+    /// <summary>fonti sources import: adds the sources of a list, such as Oggio's, to a topic (L2-062).</summary>
+    private static Command Import(CliContext context)
+    {
+        var file = new Argument<string>("file") { Description = "A JSON file with a Sources list, such as Oggio's sources.json" };
+        var topic = new Option<string>("--topic") { Description = "The topic to add the sources to", Required = true };
+        var command = new Command("import", "Add the sources of a list to a topic, as proposed sources") { file, topic };
+        command.SetAction(async (result, cancellationToken) =>
+        {
+            await using var scope = context.Scope();
+            var report = await scope.ServiceProvider.GetRequiredService<ImportSourcesHandler>().HandleAsync(
+                new ImportSources(result.GetRequiredValue(file), result.GetValue(topic)), cancellationToken);
+            context.Write(
+                result.GetValue(CommandTree.Json),
+                new
+                {
+                    topic = report.Topic.Slug,
+                    added = report.Added.Count,
+                    alreadyKnown = report.AlreadyKnown.Count,
+                    skipped = report.Skipped,
+                    sources = report.Added.Concat(report.AlreadyKnown).Select(s => s.Id).Order(StringComparer.Ordinal),
+                },
+                $"Added {report.Added.Count}, already in the catalog {report.AlreadyKnown.Count}, skipped {report.Skipped}."
+                    + (report.Added.Count > 0 ? $" Review them with: fonti sources --topic {report.Topic.Slug} --state proposed" : string.Empty));
             return ExitCodes.Success;
         });
         return command;

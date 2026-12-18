@@ -198,6 +198,9 @@ fonti discover "Toronto public library events"
 fonti discover --profile gta-pregnancy-early-years --limit 20
 fonti discover "Prenatal yoga in Peel" --max-requests 50 --max-minutes 5
 
+# Add sources found elsewhere, such as Oggio's, as proposed sources
+fonti sources import ../oggio/backend/src/Oggio.Discovery/sources.json --topic oggio
+
 # Review the catalog
 fonti topics
 fonti sources --topic gta-pregnancy-early-years --state Proposed

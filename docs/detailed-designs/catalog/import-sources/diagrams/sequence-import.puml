@@ -1,0 +1,36 @@
+@startuml
+title UML sequence behaviour — Import a list of sources
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Backend — Fonti.Cli" #D1FADF
+  participant "SourcesCommand" as cli
+end box
+box "Backend — Fonti Application and Domain" #ECFDF3
+  participant "ImportSourcesHandler" as handler
+  participant "SourceList" as list
+end box
+box "Backend — Fonti Infrastructure" #FFF4E5
+  database "Catalog" as db
+end box
+actor -> cli : fonti sources import <file> --topic <topic>
+cli -> handler : Send ImportSources
+handler -> handler : Check the topic (L2-001)
+handler -> list : Read(file)
+alt missing, not JSON or no Sources list
+  list --> handler : Refused
+  handler --> cli : InvalidInput, nothing saved (L2-062)
+  cli --> actor : Message, exit code 2
+else readable
+  list --> handler : Proposed html sources and the skipped count (L2-062)
+  loop each source
+    handler -> db : SaveAsync(source, topic)
+    db --> handler : Added, or linked to the topic if known (L2-006, L2-007)
+  end
+  handler --> cli : Report
+  cli --> actor : "Added N, already in the catalog M, skipped K.", exit code 0
+end
+@enduml
