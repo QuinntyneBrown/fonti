@@ -107,6 +107,38 @@ public sealed class ImportTests : IDisposable
     }
 
     [Fact]
+    public void An_import_is_recorded_as_a_run_with_what_it_wrote()
+    {
+        AddLocal();
+        var file = Write("src_0001/20261218T140000Z.json", Event("a", "Baby time"), Event("b", "Toddler songs"));
+
+        CliRunner.Run(home, "import", file, "--target", "local");
+
+        var run = Assert.Single(Runs());
+        Assert.Equal("Import", run.GetProperty("kind").GetString());
+        Assert.Equal("Succeeded", run.GetProperty("result").GetString());
+        Assert.Equal(2, run.GetProperty("count").GetInt32());
+        Assert.Equal("src_0001", run.GetProperty("source").GetString());
+        Assert.Equal("gta-early-years", run.GetProperty("topic").GetString());
+        Assert.Equal(file, run.GetProperty("outputPath").GetString());
+    }
+
+    [Fact]
+    public void An_import_that_writes_nothing_is_recorded_as_failed_with_why()
+    {
+        AddLocal();
+        var file = Write("src_0001/20261218T140000Z.json", Event("a", "Baby time", url: "http://library.example/insecure"));
+
+        var result = CliRunner.Run(home, "import", file, "--target", "local");
+
+        Assert.Equal(2, result.ExitCode);
+        var run = Assert.Single(Runs());
+        Assert.Equal("Import", run.GetProperty("kind").GetString());
+        Assert.Equal("Failed", run.GetProperty("result").GetString());
+        Assert.Contains("$.events[0].url must be an https:// address.", run.GetProperty("error").GetString());
+    }
+
+    [Fact]
     public void A_failure_part_way_leaves_nothing_from_that_file()
     {
         AddLocal();
@@ -245,6 +277,9 @@ public sealed class ImportTests : IDisposable
         File.WriteAllText(path, new JsonObject { ["events"] = new JsonArray([.. events]) }.ToJsonString());
         return path;
     }
+
+    private List<JsonElement> Runs() =>
+        [.. JsonDocument.Parse(CliRunner.Run(home, "runs", "--json").Output).RootElement.EnumerateArray()];
 
     private JsonObject Config() => JsonNode.Parse(File.ReadAllText(home.Config))!.AsObject();
 }

@@ -95,11 +95,14 @@ public sealed class DashboardHandler(ISourceStore sources, IRunStore runs, ICamp
             campaign.CandidatesFound, campaign.ApprovedByRule, campaign.AwaitingReview, campaign.EventsWritten);
     }
 
-    private static string Name(Run run, Dictionary<string, string> names) => run switch
+    private static string Name(Run run, Dictionary<string, string> names)
     {
-        { SourceId: { } id } when names.TryGetValue(id, out var name) => name,
-        { SourceId: { } id } => id,
-        { Kind: RunKind.Discovery } => $"Discovery · {run.Topic}",
-        _ => $"{run.Kind} · {run.Topic}",
-    };
+        var source = run.SourceId is { } id ? names.GetValueOrDefault(id, id) : null;
+        return run.Kind switch
+        {
+            RunKind.Import => $"Import · {source ?? run.Topic ?? "events"}",
+            _ when source is not null => source,
+            _ => $"{run.Kind} · {run.Topic}",
+        };
+    }
 }

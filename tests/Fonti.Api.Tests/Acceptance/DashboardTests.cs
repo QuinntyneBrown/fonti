@@ -96,6 +96,26 @@ public sealed class DashboardTests : IAsyncLifetime
         Assert.Equal([.. Enumerable.Range(5, 10).Reverse().Select(n => $"run_{n:0000}")], runs);
     }
 
+    [Fact]
+    public async Task An_import_among_the_last_runs_says_it_is_one()
+    {
+        var now = host.Clock.GetUtcNow();
+        using (var catalog = host.Catalog.CreateDbContext())
+        {
+            catalog.Add(Source("Toronto Public Library", 1));
+            var job = Run("src_0001", now.AddMinutes(-2));
+            job.Succeed(3, "a.json", 1, now.AddMinutes(-2));
+            var import = new Run(RunKind.Import, "src_0001", "pregnancy-early-years", now.AddMinutes(-1));
+            import.Succeed(3, "a.json", 0, now.AddMinutes(-1));
+            catalog.AddRange(job, import);
+            catalog.SaveChanges();
+        }
+
+        var names = (await GetAsync()).GetProperty("lastRuns").EnumerateArray().Select(r => r.GetProperty("name").GetString()).ToList();
+
+        Assert.Equal(["Import · Toronto Public Library", "Toronto Public Library"], names);
+    }
+
     private async Task<JsonElement> GetAsync()
     {
         using var browser = host.Browser();
