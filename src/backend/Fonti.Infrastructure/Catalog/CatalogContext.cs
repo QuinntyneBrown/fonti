@@ -9,6 +9,8 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.ValueGeneration;
 
 namespace Fonti.Infrastructure.Catalog;
@@ -46,6 +48,17 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // A search by tag compares a record's number with the number in an assignment's record ID (L2-079).
+        var number = new IntTypeMapping("INTEGER", System.Data.DbType.Int32);
+        modelBuilder.HasDbFunction(typeof(TagConditionSql).GetMethod(nameof(TagConditionSql.NumberIn))!)
+            .HasTranslation(arguments => new SqlUnaryExpression(
+                System.Linq.Expressions.ExpressionType.Convert,
+                new SqlFunctionExpression(
+                    "substr", [arguments[0], new SqlConstantExpression(TagConditionSql.Prefix + 1, number)], nullable: true, argumentsPropagateNullability: [true, true],
+                    typeof(string), new StringTypeMapping("TEXT", System.Data.DbType.String)),
+                typeof(int),
+                number));
+
         modelBuilder.Entity<Source>(source =>
         {
             source.HasKey(s => s.Number);
