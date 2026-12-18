@@ -1,0 +1,44 @@
+@startuml
+title UML sequence behaviour — Create a tag on a record
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "RecordTagsEditor" as editor
+  participant "FindByTag" as find
+  participant "TagsPage" as page
+  participant "RecordTagsApi" as rapi
+  participant "TaggedApi" as tapi
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "TagEndpoints" as ep
+  participant "RecordTags" as tags
+  participant "CatalogTagStore" as store
+end box
+database "Catalog\nfonti.db" as db
+actor -> editor : Chooses Edit tags on a source
+editor -> find : opened
+find -> find : Holds the row and its place in the list
+actor -> editor : Types "Weekend" and presses Enter
+editor -> editor : offer(tags, held, "Weekend"): no tag has the name, so Create tag “Weekend”
+editor -> rapi : add("source", "src_0001", "Weekend"); says "Saving…"
+rapi -> ep : POST /api/tagged/source/src_0001 { name: "Weekend" } with the session and the token (L2-052)
+ep -> tags : AddAsync(kind, id, name)
+tags -> tags : The name passes the rule; the source exists
+tags -> store : AssignAsync(Source, "src_0001", "Weekend")
+store -> db : Fewer than 20 tags; no tag named weekend: add the tag, Slate, and the assignment, in one save
+store --> tags : null: not refused
+tags --> ep : The source's tags in order
+ep --> rapi : 200 [Prenatal, Toronto, Free, Weekend]
+rapi --> editor : The confirmed tags
+editor -> find : changed(tags)
+find -> find : Writes the tags into the held row
+find -> page : The tags changed
+page -> page : Reads GET /api/tags again: 15 tags, Weekend on 1 record
+find -> tapi : find(search): the numbers and the summary are Fonti's
+tapi --> find : The page, which still has the row
+editor -> editor : Empties the box and keeps the focus in it
+@enduml

@@ -17,6 +17,7 @@ Finding sources and deciding which may run.
 | [Share tags across the catalog](catalog/share-tags/README.md) | `L2-005`, `L2-052`, `L2-063`, `L2-077` |
 | [Manage tags](catalog/manage-tags/README.md) | `L2-052`, `L2-058`, `L2-059`, `L2-063`, `L2-069`, `L2-077`, `L2-078` |
 | [Find by tag](catalog/find-by-tag/README.md) | `L2-052`, `L2-058`, `L2-059`, `L2-060`, `L2-074`, `L2-077`, `L2-079` |
+| [Edit a record's tags in Find by tag](catalog/edit-record-tags/README.md) | `L2-052`, `L2-057`, `L2-058`, `L2-059`, `L2-063`, `L2-077`, `L2-078`, `L2-079`, `L2-080` |
 
 ## Profiles
 

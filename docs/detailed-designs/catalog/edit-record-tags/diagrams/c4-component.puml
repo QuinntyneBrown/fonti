@@ -1,0 +1,39 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Edit a record's tags in Find by tag
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+
+Container_Boundary(fe, "Fonti web interface (Angular)") {
+  Component(page, "TagsPage", "@fonti/tags", "Reads the tags, and again after a change")
+  Component(find, "FindByTag", "@fonti/tags", "Holds the row being edited, asks the search again, says which record left")
+  Component(list, "RecordList", "@fonti/tags", "The rows, with a slot for a row's actions")
+  Component(editor, "RecordTagsEditor", "@fonti/tags", "Edit tags and the editor of one record")
+  Component(offer, "tag-offer", "@fonti/tags", "Up to six tags, Create tag, or why not")
+  Component(rapi, "RecordTagsApi", "@fonti/api", "add, remove")
+  Component(tapi, "TaggedApi", "@fonti/api", "find(search)")
+}
+
+Container_Boundary(be, "Fonti.Api process") {
+  Component(tagep, "TagEndpoints", "Minimal API", "POST and DELETE /api/tagged/{kind}/{id}")
+  Component(tags, "RecordTags", "Application", "Checks the name and the record, assigns or removes")
+  Component(store, "CatalogTagStore", "ITagStore", "Finds or makes the tag and assigns it in one save")
+}
+
+ContainerDb(db, "Catalog", "SQLite fonti.db", "Tags, TagAssignments")
+
+Rel(owner, editor, "Chooses Edit tags")
+Rel(page, find, "Gives the tags")
+Rel(find, list, "Gives the rows and the held row")
+Rel(list, editor, "Shows one in each row")
+Rel(editor, offer, "Asks what to offer")
+Rel(editor, rapi, "Sends one change at a time")
+Rel(editor, find, "opened, changed, closed")
+Rel(find, tapi, "Asks again after a change")
+Rel(find, page, "The tags changed")
+Rel(rapi, tagep, "JSON", "HTTP on loopback")
+Rel(tagep, tags, "AddAsync, RemoveAsync")
+Rel(tags, store, "AssignAsync, UnassignAsync")
+Rel(store, db, "Writes", "EF Core")
+@enduml
