@@ -36,6 +36,7 @@ public static class ApplicationServices
         services.TryAddScoped<Jobs.JobActions>();
         services.TryAddScoped<EventSelection>();
         services.TryAddScoped<DiscoverSourcesHandler>();
+        services.TryAddScoped<ImportSourcesHandler>();
         services.TryAddScoped<AutoApprover>();
         services.TryAddScoped<ApproveSourceHandler>();
         services.TryAddScoped<RejectSourceHandler>();

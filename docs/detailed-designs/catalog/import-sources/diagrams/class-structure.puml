@@ -1,0 +1,33 @@
+@startuml
+title UML class structure — Import a list of sources
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+class ImportSources <<record>> {
+  +Path : string
+  +Topic : string
+}
+class SourceImportReport <<record>> {
+  +Topic : Topic
+  +Added : IReadOnlyList<Source>
+  +AlreadyKnown : IReadOnlyList<Source>
+  +Skipped : int
+}
+class ImportSourcesHandler {
+  +HandleAsync(command, cancellationToken) : SourceImportReport
+}
+class SourceList <<static>> {
+  +Read(path) : SourceListEntries
+}
+interface ISourceStore {
+  +SaveAsync(source, topic, cancellationToken) : SavedSource
+}
+class Source
+ImportSourcesHandler ..> ImportSources : handles
+ImportSourcesHandler ..> SourceImportReport : returns
+ImportSourcesHandler --> SourceList : reads the file
+ImportSourcesHandler --> ISourceStore : saves each entry
+SourceList ..> Source : makes Proposed html sources
+@enduml

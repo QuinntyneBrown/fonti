@@ -120,7 +120,8 @@ public sealed partial class DiscoverSourcesHandler(
         }
     }
 
-    private static Topic TopicNamed(string? name)
+    /// <summary>The topic a free-text name gives, or why it gives none (L2-001, L2-006).</summary>
+    internal static Topic TopicNamed(string? name)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 200)
         {
