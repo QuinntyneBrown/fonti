@@ -224,6 +224,48 @@
       }
     },
     {
+      "id": "tags",
+      "kind": "page",
+      "title": "Tags",
+      "route": "/tags",
+      "requirements": [
+        "L2-078",
+        "L2-077",
+        "L2-058",
+        "L2-059"
+      ],
+      "states": [
+        "default"
+      ],
+      "not_applicable": {
+        "loading": "Find by tag reads nothing yet: it is a note until the finder is built. Manage tags has the loading state.",
+        "empty": "No collection on this tab yet. Manage tags has the empty state.",
+        "error": "Nothing is read on this tab yet. Manage tags has the error state."
+      }
+    },
+    {
+      "id": "tags-manage",
+      "kind": "page",
+      "title": "Manage tags",
+      "route": "/tags?tab=manage",
+      "requirements": [
+        "L2-078",
+        "L2-077",
+        "L2-058",
+        "L2-059"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "no-results",
+        "searched",
+        "edge"
+      ],
+      "not_applicable": {}
+    },
+    {
       "id": "profiles",
       "kind": "page",
       "title": "Profiles",
@@ -648,6 +690,41 @@
       }
     },
     {
+      "id": "new-tag",
+      "kind": "dialog",
+      "title": "New tag",
+      "opens_from": "tags-manage",
+      "requirements": [
+        "L2-078",
+        "L2-063"
+      ],
+      "states": [
+        "default",
+        "invalid",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "edit-tag",
+      "kind": "dialog",
+      "title": "Rename or edit a tag",
+      "opens_from": "tags-manage",
+      "requirements": [
+        "L2-078",
+        "L2-063"
+      ],
+      "states": [
+        "default",
+        "invalid",
+        "busy",
+        "failed",
+        "unused"
+      ],
+      "not_applicable": {}
+    },
+    {
       "id": "stop-campaign",
       "kind": "dialog",
       "title": "Stop campaign",
@@ -718,6 +795,24 @@
         "danger"
       ],
       "not_applicable": {}
+    },
+    {
+      "id": "tag-toast",
+      "kind": "notification",
+      "title": "Tag feedback",
+      "opens_from": "tags-manage",
+      "requirements": [
+        "L2-078"
+      ],
+      "states": [
+        "success",
+        "saved"
+      ],
+      "not_applicable": {
+        "info": "Creating and saving a tag either work or fail; nothing is queued.",
+        "warning": "A name that breaks a rule is said beside the field, in the dialog.",
+        "danger": "A save that fails keeps its dialog open and says so there (dialogs/new-tag/failed)."
+      }
     },
     {
       "id": "connection-banner",

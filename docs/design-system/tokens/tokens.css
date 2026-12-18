@@ -46,6 +46,32 @@
   --palette-danger-wash: #f9dedb;
   --palette-danger-edge: #eba49d;
 
+  /* Tag colours (L2-077), from the Tags design: text on a soft fill, each pair AA in its own theme. */
+  --palette-tag-spring: #0a6158;
+  --palette-tag-spring-wash: #d7ede8;
+  --palette-tag-spring-light: #6fd6c5;
+  --palette-tag-spring-night: #143a35;
+  --palette-tag-sky: #1f5a8a;
+  --palette-tag-sky-wash: #dde9f5;
+  --palette-tag-sky-light: #9cc7ef;
+  --palette-tag-sky-night: #172d42;
+  --palette-tag-amber: #774d00;
+  --palette-tag-amber-wash: #f8ecd0;
+  --palette-tag-amber-light: #e9b955;
+  --palette-tag-amber-night: #33270f;
+  --palette-tag-plum: #6b3d8f;
+  --palette-tag-plum-wash: #efe5f6;
+  --palette-tag-plum-light: #cfa8ec;
+  --palette-tag-plum-night: #2c1f38;
+  --palette-tag-clay: #983a21;
+  --palette-tag-clay-wash: #f7e2da;
+  --palette-tag-clay-light: #f0a088;
+  --palette-tag-clay-night: #3a2018;
+  --palette-tag-slate: #3f4d4a;
+  --palette-tag-slate-wash: #e7e6e0;
+  --palette-tag-slate-light: #c3ccc9;
+  --palette-tag-slate-night: #26312f;
+
   /* Dark primitives: the same roles at night. Each surface is lighter than the one behind it. */
   --palette-night-900: #0c1514;  /* paper at night: the page, sheets and dialogs */
   --palette-night-850: #101b19;  /* sand at night: quiet panels, nav rail */
@@ -195,6 +221,20 @@
 
   --color-danger-bg: var(--palette-danger-wash);
   --color-danger-fg: var(--palette-danger);
+
+  /* A tag in its colour: the pill, and the swatch that chooses it. */
+  --color-tag-spring-bg: var(--palette-tag-spring-wash);
+  --color-tag-spring-fg: var(--palette-tag-spring);
+  --color-tag-sky-bg: var(--palette-tag-sky-wash);
+  --color-tag-sky-fg: var(--palette-tag-sky);
+  --color-tag-amber-bg: var(--palette-tag-amber-wash);
+  --color-tag-amber-fg: var(--palette-tag-amber);
+  --color-tag-plum-bg: var(--palette-tag-plum-wash);
+  --color-tag-plum-fg: var(--palette-tag-plum);
+  --color-tag-clay-bg: var(--palette-tag-clay-wash);
+  --color-tag-clay-fg: var(--palette-tag-clay);
+  --color-tag-slate-bg: var(--palette-tag-slate-wash);
+  --color-tag-slate-fg: var(--palette-tag-slate);
   --color-danger-border: var(--palette-danger-edge);
   --color-danger-border-control: var(--palette-danger-edge);
   --color-danger-icon: var(--palette-danger);
@@ -490,6 +530,20 @@
 
   --color-danger-bg: var(--palette-danger-night);
   --color-danger-fg: var(--palette-danger-light);
+
+  /* A tag in its colour: the pill, and the swatch that chooses it. */
+  --color-tag-spring-bg: var(--palette-tag-spring-night);
+  --color-tag-spring-fg: var(--palette-tag-spring-light);
+  --color-tag-sky-bg: var(--palette-tag-sky-night);
+  --color-tag-sky-fg: var(--palette-tag-sky-light);
+  --color-tag-amber-bg: var(--palette-tag-amber-night);
+  --color-tag-amber-fg: var(--palette-tag-amber-light);
+  --color-tag-plum-bg: var(--palette-tag-plum-night);
+  --color-tag-plum-fg: var(--palette-tag-plum-light);
+  --color-tag-clay-bg: var(--palette-tag-clay-night);
+  --color-tag-clay-fg: var(--palette-tag-clay-light);
+  --color-tag-slate-bg: var(--palette-tag-slate-night);
+  --color-tag-slate-fg: var(--palette-tag-slate-light);
   --color-danger-border: var(--palette-danger);
   --color-danger-border-control: var(--palette-danger-light);
   --color-danger-icon: var(--palette-danger-light);
@@ -587,6 +641,20 @@
 
     --color-danger-bg: var(--palette-danger-night);
     --color-danger-fg: var(--palette-danger-light);
+
+    /* A tag in its colour: the pill, and the swatch that chooses it. */
+    --color-tag-spring-bg: var(--palette-tag-spring-night);
+    --color-tag-spring-fg: var(--palette-tag-spring-light);
+    --color-tag-sky-bg: var(--palette-tag-sky-night);
+    --color-tag-sky-fg: var(--palette-tag-sky-light);
+    --color-tag-amber-bg: var(--palette-tag-amber-night);
+    --color-tag-amber-fg: var(--palette-tag-amber-light);
+    --color-tag-plum-bg: var(--palette-tag-plum-night);
+    --color-tag-plum-fg: var(--palette-tag-plum-light);
+    --color-tag-clay-bg: var(--palette-tag-clay-night);
+    --color-tag-clay-fg: var(--palette-tag-clay-light);
+    --color-tag-slate-bg: var(--palette-tag-slate-night);
+    --color-tag-slate-fg: var(--palette-tag-slate-light);
     --color-danger-border: var(--palette-danger);
     --color-danger-border-control: var(--palette-danger-light);
     --color-danger-icon: var(--palette-danger-light);
