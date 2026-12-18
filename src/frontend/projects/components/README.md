@@ -2,7 +2,7 @@
 
 Standalone Angular 22 presentation controls for the [Fonti design system](../../../../docs/design-system/README.md).
 This package implements the presentation layer of [Browse and act](../../../../docs/detailed-designs/web/browse-and-act/README.md).
-All 75 standalone components are exported from [the public API](src/public-api.ts).
+All 76 standalone components are exported from [the public API](src/public-api.ts).
 Each has a folder with a TypeScript class, an HTML template and an SCSS stylesheet.
 The template uses the design system's BEM blocks, elements and modifiers. Local SCSS
 handles the Angular host and component-specific layout.
@@ -75,13 +75,16 @@ under [src/lib](src/lib), with these grouped entries and supporting controls.
 | Dialog                    | Dialog with drawer, confirmation and standard variants |
 | Tabs                      | Tabs, Tab                                              |
 | Toast                     | ToastRegion, Toast, ToastOutlet (`fn-toasts`)          |
+| Announcer                 | AnnouncerRegion (`fn-announcer`), with the `Announcer` service |
 | Form field                | FormField, TextField, Select, Textarea, IntervalField  |
 | Source list               | SourceList, SourceStatus, RunList, RecentRuns, DueList |
 | Collection source         | SourcePanel                                            |
 | Campaign card             | CampaignCard, ProfileCard                              |
 
-`Toasts` is the one service here: a feature calls `show(message, tone, action?)`, and `fn-toasts`
-shows the toasts in the shell, or inside the dialog open on top, where the page below is inert.
+There are two services here. With `Toasts` a feature calls `show(message, tone, action?)`, and `fn-toasts`
+shows the toasts in the shell, or inside the dialog open on top, where the page below is inert. With
+`Announcer` a feature calls `say(message)` for a change that happened by itself, and the shell's one
+`fn-announcer`, a polite live region hidden from sight, reads it to screen reader users.
 `RadioGroup` takes an `error` and projects content, such as a link, between its legend and options.
 `SourceList` lists sources, or with `kind="runs"` job runs, with the Jobs screen's columns, words and
 actions; a row's `actionHref` makes its action a link. `DescriptionList` facts can link with `href`

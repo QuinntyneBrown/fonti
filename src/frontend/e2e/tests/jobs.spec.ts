@@ -253,3 +253,30 @@ test('a run that does not exist says so', async ({ page, api }) => {
   await expect(page.getByRole('heading', { name: 'No run with that ID' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Jobs', exact: true }).first()).toBeVisible();
 });
+
+test('a job that ends while the Jobs screen is open is announced politely (L2-059)', async ({ page, api }) => {
+  api.json('GET', '/api/jobs', jobs([RUNNING, SUCCEEDED]));
+  const screen = new JobsPage(page);
+  await screen.open();
+  await expect(page.getByRole('link', { name: 'City of Mississauga · drop-in programs' }).first()).toBeVisible();
+
+  api.json('GET', '/api/jobs', jobs([{ ...RUNNING, result: 'succeeded', endedAt: new Date().toISOString(), count: 12 }, SUCCEEDED]));
+  await api.push('job', {});
+
+  const announcement = page.getByRole('status').filter({ hasText: 'Run run_4822 for City of Mississauga · drop-in programs succeeded: 12 events.' });
+  await expect(announcement).toHaveAttribute('aria-live', 'polite');
+});
+
+test('a run that fails while its page is open is announced politely with its reason (L2-059)', async ({ page, api }) => {
+  api.json('GET', '/api/runs/run_4822', runDetails(RUNNING));
+  const screen = new JobsPage(page);
+  await screen.open('/jobs/run_4822');
+  await expect(screen.heading).toHaveText('Run run_4822');
+
+  api.json('GET', '/api/runs/run_4822', runDetails({ ...RUNNING, result: 'failed', endedAt: new Date().toISOString(), error: 'The page answered 500 three times.' }));
+  await api.push('job', {});
+
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Run run_4822 for City of Mississauga · drop-in programs failed: The page answered 500 three times.' }),
+  ).toHaveAttribute('aria-live', 'polite');
+});

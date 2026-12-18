@@ -41,13 +41,13 @@ jobs:
       - run: node scripts/verify.mjs backend
 
   frontend:
-    # The browser tests are split across two machines, which run at the same time. Each builds the app.
+    # The browser tests are split across three machines, which run at the same time. Each builds the app.
     name: Frontend build, lint and Playwright ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     strategy:
       matrix:
-        shard: ['1/2', '2/2']
+        shard: ['1/3', '2/3', '3/3']
     env:
       # The runner's own Chrome, so that no browser is downloaded.
       PLAYWRIGHT_CHROMIUM_PATH: /usr/bin/google-chrome

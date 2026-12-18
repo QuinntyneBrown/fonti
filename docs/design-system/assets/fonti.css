@@ -46,7 +46,7 @@
 @media (min-width: 62rem) { .camp-list--two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* == component: coverage-grid == categories by municipality, so gaps show (L2-056) */
-.coverage { margin-top: var(--space-3); overflow-x: auto; border-radius: var(--radius-lg); box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default); }
+.coverage { position: relative; margin-top: var(--space-3); overflow-x: auto; border-radius: var(--radius-lg); box-shadow: 0 0 0 var(--border-width-hairline) var(--color-border-default); }
 .coverage table { width: 100%; border-collapse: collapse; font: var(--text-body-compact); font-variant-numeric: tabular-nums; }
 .coverage th, .coverage td { padding: var(--space-2) var(--space-3); border-bottom: var(--admin-line); text-align: center; white-space: nowrap; }
 .coverage thead th { font: var(--text-caption); font-weight: var(--font-weight-medium); color: var(--color-fg-muted); background: var(--color-bg-subtle); }
@@ -56,6 +56,7 @@
 .coverage [data-cov="none"] { color: var(--color-fg-subtle); }
 .coverage [data-cov="low"] { background: var(--color-danger-bg); color: var(--color-danger-fg); }
 .coverage [data-cov="ok"] { background: var(--color-success-bg); color: var(--color-success-fg); }
+.coverage [data-cov="low"] span, .coverage [data-cov="ok"] span { color: inherit; }
 .coverage [data-cov="now"] { box-shadow: inset 0 0 0 var(--border-width-thick) var(--color-brand-accent); }
 .legend-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-2); color: var(--color-fg-muted); font: var(--text-caption); }
 .legend-row i { display: inline-block; width: var(--space-3); height: var(--space-3); margin-right: var(--space-1-5); border-radius: var(--radius-xs); vertical-align: -1px; }

@@ -196,3 +196,15 @@ test('the screens say when they could not load, and when a campaign does not exi
   await screen.open('/campaigns/cmp_9999');
   await expect(page.getByRole('heading', { name: 'No campaign with that ID' })).toBeVisible();
 });
+
+test('a campaign whose time is up is announced politely (L2-059)', async ({ page, api }) => {
+  api.json('GET', '/api/campaigns', list([RUNNING]));
+  const screen = new CampaignsPage(page);
+  await screen.open();
+  await expect(page.getByRole('region', { name: 'Running' })).toBeVisible();
+
+  api.json('GET', '/api/campaigns', list([{ ...RUNNING, status: 'finished', ended: 'Time is up', endsAt: null, endedAt: new Date().toISOString() }]));
+  await api.push('campaign', {});
+
+  await expect(page.getByRole('status').filter({ hasText: 'Campaign 3 ended: Time is up.' })).toHaveAttribute('aria-live', 'polite');
+});
