@@ -64,9 +64,13 @@ public sealed class JobsTests : IAsyncLifetime
     public async Task Run_now_queues_a_source_once_then_runs_it_and_writes_its_events()
     {
         await ReadyAsync(Items(2));
+        // Hold the first job, so that the second request finds it queued or running.
+        using var release = new ManualResetEventSlim();
+        host.Sites.OnFetch = _ => release.Wait();
 
         var (status, _) = await PostAsync("/api/sources/src_0001/run", null);
         var (again, problem) = await PostAsync("/api/sources/src_0001/run", null);
+        release.Set();
         await host.Jobs.IdleAsync();
         var jobs = await GetAsync("/api/jobs");
 
