@@ -6,8 +6,8 @@ Static HTML mocks of Fonti's local web interface (`fonti serve`): every page, di
 
 The layout follows Oggio Admin closely, as the owner asked. The shell, spacing, headings, filters, lists, drawers, dialogs and toasts are Oggio's own. Every mock links [the design system](../design-system/README.md): Oggio's tokens, `components.css` and `admin.css`, plus `fonti.css` for what Fonti adds.
 
-- **From MD (768 px):** a side rail on the left with the wordmark and a "Local" flag, the six sections, the appearance switch and the address Fonti listens on.
-- **Below MD:** a header with the wordmark and a "Live" flag, and Oggio's bottom bar with Dashboard, Sources, Jobs, Campaigns and More (Profiles, Settings, appearance).
+- **From MD (768 px):** a side rail on the left with the wordmark and a "Local" flag, the seven sections, the appearance switch and the address Fonti listens on.
+- **Below MD:** a header with the wordmark and a "Live" flag, and Oggio's bottom bar with Dashboard, Sources, Jobs, Campaigns and More (Tags, Profiles, Settings, appearance).
 - **One source** opens in a drawer from the right, as Oggio's sources do, full screen on a phone.
 - **Lists** are Oggio's source table: stacked rows on a phone, columns with labels from about 900 px of content width.
 

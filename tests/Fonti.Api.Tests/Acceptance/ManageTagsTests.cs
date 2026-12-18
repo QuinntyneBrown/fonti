@@ -145,7 +145,7 @@ public sealed class ManageTagsTests : IAsyncLifetime
         Assert.Equal([Peel, Library], Rows(await GetAsync("/api/sources?search=tag:EARLY&sort=name")));
         Assert.Equal([Peel], Rows(await GetAsync("/api/sources?tag=!" + Uri.EscapeDataString(Sixty))));
         var group = (await GetAsync("/api/sources/groups?group=tag")).GetProperty("groups").EnumerateArray().First(g => g.GetProperty("count").GetInt32() == 2);
-        Assert.Equal(("earlyon", "EarlyON"), (group.GetProperty("value").GetString(), group.GetProperty("label").GetString()));
+        Assert.Equal(("EarlyON", "EarlyON"), (group.GetProperty("value").GetString(), group.GetProperty("label").GetString()));
         Assert.Equal(["EarlyON", Sixty], (await GetAsync("/api/tags")).EnumerateArray().Select(t => t.GetProperty("name").GetString()));
 
         await SendAsync(HttpMethod.Post, "/api/sources/bulk", new { ids = new[] { "src_0002" }, action = "untag", value = "earlyon" });

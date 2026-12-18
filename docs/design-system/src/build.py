@@ -418,7 +418,7 @@ SM_COMPONENTS = [
                   [SUBTLE, DANGER, ("Private label", "--color-warning-fg", "--color-warning-bg", 4.5), ("Tag", "--color-fg-accent", "--color-bg-surface", 4.5),
                    ("Favourite star", "--color-warning-icon", "--color-bg-surface", 3), ("Marked search words", "--color-fg-default", "--color-warning-bg", 4.5), ("Score fill on its track", "--color-brand-accent", "--color-bg-subtle", 3)],
                   keys=[("<kbd>Tab</kbd>", "Moves to the star."), ("<kbd>Enter</kbd> / <kbd>Space</kbd>", "Toggles the favourite."), ("<kbd>f</kbd>", "On the Sources screen, toggles the favourite of the focused row.")]),
-     "content": ["“Score 92”, “Score 60, set by you”, “Not scored”.", "“Visibility not decided”, never “Unknown”.", "Tags are lower case with a #.", "“Failing for 9 days”, from 7 days on."],
+     "content": ["“Score 92”, “Score 60, set by you”, “Not scored”.", "“Visibility not decided”, never “Unknown”.", "Tags are written as their owner wrote them, with a #.", "“Failing for 9 days”, from 7 days on."],
      "dos": [(block(M.src_marks("OntarioKids events API", (False, None, False, "Private", [], [], None))), "Say Private in words.",
               block('<div class="src-marks"><span class="src-vis" data-vis="Private" aria-hidden="true">&nbsp;&nbsp;</span></div>'), "A coloured dot alone relies on colour.")],
      "tokens": ["--color-warning-icon", "--color-warning-bg", "--color-warning-fg", "--color-danger-bg", "--color-danger-fg", "--color-bg-subtle", "--color-fg-accent", "--color-brand-accent", "--radius-full"],

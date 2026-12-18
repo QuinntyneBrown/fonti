@@ -34,7 +34,7 @@ No catalog is upgraded. A tag kept before the change is in lower case and at mos
 
 - **`ITagStore`** — gains `AddAsync(name, colour, description)` and `ChangeAsync(number, name, colour, description)`. Each answers a `TagChange`: the saved tag, or the display name of the tag that already holds the lookup name. `ChangeAsync` answers null when no tag has the number.
 - **`TagCatalog`** — the two use cases the API calls, `CreateAsync` and `EditAsync`, each taking a `TagDraft` of name, colour and description. It checks the name with `Tag.NameOf`, the colour against `TagColour` and the meaning's length, calls the port, and turns a taken name into "“…” already exists." It answers the `TagView` of slice 1, with the tag's use.
-- **`SourceCriteria`** and **`SourceFacts`** — a `tag` filter value and a source's tags are compared by lookup name. A group by tag is keyed by lookup name and labelled with the display name.
+- **`SourceCriteria`** and **`SourceViews`** — a `tag` filter value and a source's tags are compared by lookup name, so a filter finds a tag whatever its capitals. A group by tag keeps the display name, which the catalog makes the same on every source.
 
 ### Infrastructure — `src/backend/Fonti.Infrastructure/Catalog`
 
@@ -58,14 +58,14 @@ The four refusals are "Use 1 to 60 letters, digits, spaces or hyphens.", "“…
 
 ### Frontend — `src/frontend/projects`
 
-- **`@fonti/api`, `tags.ts`** — `TagDto`, `TagColour`, `TAG_COLOURS`, `TagDraft` and `TagsApi` with `list`, `create` and `edit`. A refused or failed change throws `TagRefused` with Fonti's reason, or none. The name rule lives here once for every feature library: `tagName(text)` trims and collapses spaces, `tagLookup(name)` is the lower-case form, `tagNameProblem(text, tags, exceptId?)` returns the sentence to show or null, and `TAG_NAME_MAX` is 60.
+- **`@fonti/api`, `tags.ts`** — `TagDto`, `TagColour`, `TAG_COLOURS`, `TagDraft` and `TagsApi` with `list`, `create` and `edit`. A refused or failed change throws `TagRefused` with Fonti's reason, or none. The name rule lives here once for every feature library: `tagName(text)` trims and collapses spaces, `tagLookup(name)` is the lower-case form, `tagNameFault(text)` says how a name breaks the rule, `tagNameProblem(text, tags, exceptId?)` returns the sentence the dialog shows or null, and `TAG_NAME_MAX` is 60.
 - **`@fonti/components`** — `fn-tag-pill` shows a name in a colour. `fn-tag-swatches` is the radio group of six colours. `fn-page-header` gains `locked`, which puts the lock before its subtitle. `destinations` gains Tags between Campaigns and Profiles, so the side rail lists it and the More tab holds it. The icon set gains `pencil`.
 - **`@fonti/tags`** — a new feature library, loaded at `/tags`.
   - **`TagsPage`** — the heading, the count, New tag and the two tabs. The tab is kept in the address as `tab=manage`. It reads the tags once, hands them to Manage tags and to the dialog, and reads them again after a save.
   - **`FindByTag`** — the note for the first tab.
   - **`ManageTags`** — Find a tag, Clear, Sort, the unused count and the rows. Searching and sorting are done in the browser over the list already read: a catalog holds tens or hundreds of tags, and each is one short row.
   - **`TagDialog`** — the form. It checks the name with `tagNameProblem` as the owner types, keeps the button disabled while a problem shows, sends one request while busy, and on a refusal keeps every field and shows the reason.
-- **`@fonti/sources`** — the tag controls check a name with `tagNameProblem`, and no longer turn it into lower case.
+- **`@fonti/sources`** — the tag field of the source drawer checks a name with `tagNameFault` before it asks Fonti, and says `TAG_NAME_RULE`.
 
 ### Decisions
 

@@ -300,7 +300,8 @@ public sealed class SourceViews(SourceCatalog catalog, IRunStore runs, JobQueue 
 
         foreach (var (key, values) in criteria.Filters)
         {
-            var has = source.ValuesOf(key).ToHashSet(StringComparer.Ordinal);
+            // A tag is found whatever its capitals (L2-063): the criteria hold its lookup name.
+            var has = source.ValuesOf(key).Select(v => key == "tag" ? Fonti.Domain.Tags.Tag.LookupOf(v) : v).ToHashSet(StringComparer.Ordinal);
             var wanted = values.Where(v => !v.Not).ToList();
             if ((wanted.Count > 0 && !wanted.Any(v => has.Contains(v.Value))) || values.Any(v => v.Not && has.Contains(v.Value)))
             {
