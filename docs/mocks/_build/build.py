@@ -300,21 +300,41 @@ def source_row(s, opened=False):
           <p class="src-health"{lv}><b>{health}</b><span class="src-word"> healthy</span></p>{reason_p}</div>
           {go}</article>'''
 
+TYPE_CHOICES = ['RSS feed', 'Atom feed', 'JSON API', 'CSV file', 'Sitemap', 'Web page']
+TOPIC_CHOICES = [PROFILE]
+CATEGORY_CHOICES = ['Prenatal classes and workshops', 'Health care', 'Postpartum and parent support', 'Drop-ins and play',
+                    'Stroller and fitness', 'Baby shows and fairs', 'Clothing, gear and stroller sales', 'Childcare']
+
+
+def filter_menus(menus):
+    """A row of filter menus beside a list's search: (name, choices, chosen) each, "All" until one is chosen (L2-054, L2-055)."""
+    pills = ''.join(
+        f'<label class="filter-menu"{" data-chosen" if chosen else ""}><span>{name}</span><select aria-label="{name}">'
+        + '<option value="">All</option>'
+        + ''.join(f'<option{" selected" if c == chosen else ""}>{c}</option>' for c in choices)
+        + '</select></label>'
+        for name, choices, chosen in menus)
+    clear = (f'<button type="button" class="btn btn--link btn--sm" data-mock-href="{{href}}">Clear filters</button>'
+             if any(chosen for _, _, chosen in menus) else '')
+    return f'<div class="filter-menus" role="group" aria-label="Filters">{pills}{clear}</div>'
+
 
 SRC_TABS = [('All', 'all', 'default'), ('Approved', 'approved', None), ('Needs attention', 'attention', 'attention'),
             ('Awaiting review', 'review', 'review'), ('Rejected', 'rejected', None), ('Retired', 'retired', None)]
 
 
-def source_list(rows, tab='All', counts=COUNTS, page_info=None, query=''):
+def source_list(rows, tab='All', counts=COUNTS, page_info=None, query='', chosen=('', '', '')):
     tabs = ''.join(f'<button type="button" aria-pressed="{"true" if lab == tab else "false"}"'
                    + (f' data-mock-href="{pg("sources", st)}"' if st else '') + f'>{lab} <span>{counts[key]:,}</span></button>'
                    for lab, key, st in SRC_TABS)
     heads = ('<div class="src-heads"><span></span><span>Source</span><span>Schedule</span><span>Last run</span>'
              '<span>Status</span><span>Upcoming</span><span>Health</span><span><span class="sr-only">Action</span></span></div>')
     foot = page_info or ''
+    menus = filter_menus([('Type', TYPE_CHOICES, chosen[0]), ('Topic', TOPIC_CHOICES, chosen[1]), ('Category', CATEGORY_CHOICES, chosen[2])]).replace('{href}', pg('sources'))
     return f'''<section class="src-list" aria-labelledby="all-sources"><div class="src-line"><h2 id="all-sources">All sources</h2></div>
           <div class="src-tabs" role="group" aria-label="Status">{tabs}</div>
-          <form class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Search sources by name or address" placeholder="Search by name or address" value="{query}"></form>
+          <div class="src-find"><form class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Search sources by name or address" placeholder="Search by name or address" value="{query}"></form>
+          {menus}</div>
           <div class="src-table">{heads}{rows}</div>{foot}
         </section>'''
 
@@ -342,6 +362,17 @@ def sources_page(state):
         return heading('Sources', sub, acts) + source_list(
             '<div class="src-none"><p><b>No sources match “prenatal yoga Ajax”.</b></p><p>Try fewer words, or search by address.</p>'
             f'<button type="button" class="btn btn--link" data-mock-href="{pg("sources")}">Clear search</button></div>', query='prenatal yoga Ajax')
+    if state == 'filtered':
+        rows = ''.join(source_row(SRC[i]) for i in ('src_0001',))
+        counts = dict(all=3, approved=2, attention=1, review=0, rejected=0, retired=0)
+        return heading('Sources', sub, acts) + source_list(rows, counts=counts, page_info=pager('Showing 1 of 1 · RSS feeds with drop-ins and play'),
+                                                          chosen=('RSS feed', '', 'Drop-ins and play'))
+    if state == 'no-match':
+        counts = {k: 0 for k in COUNTS}
+        return heading('Sources', sub, acts) + source_list(
+            '<div class="src-none"><p><b>No sources match these filters.</b></p><p>Choose another type, topic or category, or clear the filters.</p>'
+            f'<button type="button" class="btn btn--link" data-mock-href="{pg("sources")}">Clear filters</button></div>', counts=counts,
+            chosen=('CSV file', '', 'Baby shows and fairs'))
     if state == 'review':
         rows = ''.join(source_row(SRC[i]) for i in ('src_0005', 'src_0011', 'src_0013'))
         return heading('Sources', sub, acts) + source_list(rows, 'Awaiting review', page_info=pager('Showing 3 of 21 awaiting review · newest first'))
@@ -409,15 +440,15 @@ def run_row(r):
 JOB_TABS = [('All', 1640), ('Running', 2), ('Queued', 5), ('Succeeded', 1588), ('Failed', 37), ('Cancelled', 8)]
 
 
-def jobs_list(rows, tab='All', counts=None, foot='', query=''):
+def jobs_list(rows, tab='All', counts=None, foot='', query='', topic=''):
     counts = counts or dict(JOB_TABS)
     tabs = ''.join(f'<button type="button" aria-pressed="{"true" if lab == tab else "false"}">{lab} <span>{counts[lab]:,}</span></button>' for lab, _ in JOB_TABS)
     heads = ('<div class="src-heads"><span></span><span>Source</span><span>Started</span><span>Took</span>'
              '<span>Result</span><span>Written</span><span>Left out</span><span><span class="sr-only">Action</span></span></div>')
     return f'''<section class="src-list" aria-labelledby="all-runs"><div class="src-line"><h2 id="all-runs">Runs, newest first</h2></div>
           <div class="src-tabs" role="group" aria-label="Result">{tabs}</div>
-          <div class="cluster"><form class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Search runs by source" placeholder="Search by source" value="{query}"></form>
-          <label class="field"><span class="sr-only">Topic</span><select class="select select--pill" aria-label="Topic"><option>All profiles</option><option>{PROFILE}</option></select></label></div>
+          <div class="src-find"><form class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Search runs by source" placeholder="Search by source" value="{query}"></form>
+          {filter_menus([('Topic', TOPIC_CHOICES, topic)]).replace('{href}', pg('jobs'))}</div>
           <div class="src-table">{heads}{rows}</div>{foot}
         </section>'''
 
@@ -444,6 +475,10 @@ def jobs_page(state):
                          for n, w in [('Toronto Public Library · programs', 'tpl.example'), ('Brampton Library · events', 'a free slot'), ('Mississauga Library · events', 'mississaugalibrary.example')])
         rows = run_row(RUNS[0]) + run_row(RUNS[1]) + queued
         return heading('Jobs', '2 running · 5 queued', btn('Run all due', None, 'btn--primary', 'play', ' disabled aria-disabled="true"')) + jobs_list(rows, 'Running', foot='<p class="text-muted" style="margin-top: var(--space-3);">One job per site at a time. Up to 4 run at once.</p>')
+    if state == 'filtered':
+        rows = ''.join(run_row(r) for r in RUNS[:4])
+        counts = dict(All=1212, Running=2, Queued=5, Succeeded=1181, Failed=23, Cancelled=6)
+        return heading('Jobs', sub, acts) + jobs_list(rows, counts=counts, foot=pager('Showing 1–50 of 1,212'), topic=PROFILE)
     if state == 'long':
         rows = ''.join(run_row(r) for r in RUNS[2:]) + ''.join(run_row(r) for r in RUNS[2:5])
         return heading('Jobs', sub, acts) + jobs_list(rows, foot=pager('Showing 51–100 of 1,640', prev=True))
@@ -831,9 +866,9 @@ PAGES = {
     'dashboard': ('Dashboard', '/', ['L2-053', 'L2-045', 'L2-057', 'L2-058', 'L2-059'], dashboard_page,
                   ['default', 'loading', 'empty', 'error', 'partial'], {}),
     'sources': ('Sources', '/sources', ['L2-008', 'L2-055', 'L2-009', 'L2-035', 'L2-058'], sources_page,
-                ['default', 'loading', 'empty', 'error', 'no-results', 'review', 'attention', 'long', 'edge'], {}),
+                ['default', 'loading', 'empty', 'error', 'no-results', 'filtered', 'no-match', 'review', 'attention', 'long', 'edge'], {}),
     'jobs': ('Jobs', '/jobs', ['L2-054', 'L2-016', 'L2-036', 'L2-058'], jobs_page,
-             ['default', 'loading', 'empty', 'error', 'no-results', 'running', 'long'], {}),
+             ['default', 'loading', 'empty', 'error', 'no-results', 'filtered', 'running', 'long'], {}),
     'run': ('Run', '/jobs/run_4821', ['L2-054', 'L2-020', 'L2-036', 'L2-049', 'L2-050', 'L2-034', 'L2-035'], run_page,
             ['default', 'loading', 'error', 'running', 'failed', 'cancelled', 'nothing-new', 'long'],
             {'empty': 'A run always has a record; a run that wrote nothing is the nothing-new state.'}),

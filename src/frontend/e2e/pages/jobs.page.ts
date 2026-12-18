@@ -27,6 +27,11 @@ export class JobsPage {
     return this.page.getByRole('group', { name: 'Result' }).getByRole('button', { name: new RegExp(`^${label} `) });
   }
 
+  /** A filter menu beside the search, such as "Type". */
+  menu(name: string): Locator {
+    return this.page.getByRole('group', { name: 'Filters' }).getByRole('combobox', { name });
+  }
+
   rows(): Locator {
     return this.list.getByRole('article');
   }

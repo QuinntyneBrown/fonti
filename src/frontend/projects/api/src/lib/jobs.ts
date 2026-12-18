@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from './api-base-url';
 import { RunKind, RunResult } from './dashboard';
 import { SHOWS_ITS_OWN_ERRORS } from './provide-fonti-api';
-import { ActionRefused } from './sources';
+import { ActionRefused, TopicChoiceDto } from './sources';
 
 export type JobTab = 'all' | 'running' | 'queued' | 'succeeded' | 'failed' | 'cancelled';
 
@@ -42,6 +42,8 @@ export interface JobPageDto {
   pages: number;
   rows: JobRunDto[];
   queued: QueuedLineDto[];
+  /** The topics the topic menu offers. */
+  topics: TopicChoiceDto[];
 }
 
 export interface RunLogLineDto {
@@ -91,6 +93,8 @@ export interface JobQuery {
   tab?: JobTab;
   search?: string;
   page?: number;
+  /** A topic's slug. */
+  topic?: string;
 }
 
 /** The Jobs screen and the run page: runs, the queue, Run now, Run all due and Cancel (L2-054). */
@@ -105,6 +109,7 @@ export class JobsApi {
     if (query.tab && query.tab !== 'all') params = params.set('result', query.tab);
     if (query.search?.trim()) params = params.set('search', query.search.trim());
     if (query.page && query.page > 1) params = params.set('page', query.page);
+    if (query.topic) params = params.set('topic', query.topic);
     return firstValueFrom(this.http.get<JobPageDto>(`${this.base}/jobs`, { params, context: this.context }));
   }
 

@@ -44,6 +44,10 @@ export function jobs(rows: JobRunDto[], extra: Partial<JobPageDto> = {}): JobPag
     pages: 1,
     rows,
     queued: [],
+    topics: [
+      { slug: 'gta-pregnancy-early-years', name: 'Pregnancy and the early years in the GTA' },
+      { slug: 'peel-seniors', name: 'Seniors programs in Peel' },
+    ],
     ...extra,
   };
 }

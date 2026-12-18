@@ -22,6 +22,7 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
     private readonly List<Topic> topics = [];
     private readonly List<SampleItem> sample = [];
     private List<string> approvalRules = [];
+    private List<string> categories = [];
     private SortedDictionary<string, string> mapping = new(StringComparer.Ordinal);
 
     /// <summary>Counted up by the catalog, so that two sources found at the same time never share an ID.</summary>
@@ -222,6 +223,13 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
 
     /// <summary>A source can belong to several topics (L2-006).</summary>
     public IReadOnlyList<Topic> Topics => topics;
+
+    /// <summary>Every category its jobs have written an event in, by name, for the Sources screen's filter (L2-055).</summary>
+    public IReadOnlyList<string> Categories => categories;
+
+    /// <summary>Adds the categories a job wrote events in to those the source already has.</summary>
+    public void Wrote(IEnumerable<string> written) =>
+        categories = [.. categories.Union(written).Order(StringComparer.Ordinal)];
 
     /// <summary>The environment variable that holds this source's API key, if it needs one.</summary>
     public SecretRef? ApiKey { get; private set; }

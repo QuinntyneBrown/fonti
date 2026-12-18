@@ -61,6 +61,7 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.Property(s => s.Terms).HasConversion(terms => terms!.Value.KebabName(), name => EnumNames.Parse<TermsVerdict>(name));
             source.Property(s => s.ApprovedBy).HasConversion(by => by!.Value.KebabName(), name => EnumNames.Parse<ApprovedBy>(name));
             source.PrimitiveCollection(s => s.ApprovalRules).HasDefaultValueSql("'[]'");
+            source.PrimitiveCollection(s => s.Categories).HasDefaultValueSql("'[]'");
             source.Property(s => s.Type).HasConversion(type => type.KebabName(), name => EnumNames.Parse<SourceType>(name));
             source.Property(s => s.Access).HasConversion(access => access.KebabName(), name => EnumNames.Parse<SourceAccess>(name));
             foreach (var time in new[] { nameof(Source.SampledAt), nameof(Source.ApprovedAt), nameof(Source.RejectedAt), nameof(Source.RetiredAt), nameof(Source.AdapterTestedAt), nameof(Source.LastRunAt), nameof(Source.LastSucceededAt), nameof(Source.AttentionSince) })

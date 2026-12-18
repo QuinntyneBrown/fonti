@@ -1,6 +1,7 @@
 // Acceptance Test
 // Traces to: L2-055, L2-008, L2-035
-// Description: the Sources screen lists sources by tab, searches by name or address and pages by 50;
+// Description: the Sources screen lists sources by tab, searches by name or address, filters by type,
+// topic and category, and pages by 50;
 // one source shows every detail, its sample and its recent runs; a source needing attention shows
 // why and its failed runs.
 
@@ -59,6 +60,50 @@ public sealed class SourcesTests : IAsyncLifetime
         Assert.Equal(["Mississauga Library · events"], Names(byAddress));
         Assert.Equal(0, none.GetProperty("matching").GetInt32());
         Assert.Empty(none.GetProperty("rows").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Type_topic_and_category_filter_the_rows_and_the_counts_and_offer_only_what_the_catalog_holds()
+    {
+        var early = Topic.Named("Pregnancy and early years");
+        var seniors = Topic.Named("Seniors programs");
+        var library = Typed("Mississauga Library · events", "https://library.example/events.rss", SourceType.Rss, early, "Drop-ins and play", "Health care");
+        var peel = Typed("Peel Public Health · classes", "https://peel.example/classes", SourceType.Html, early, "Prenatal classes and workshops");
+        var earlyOn = Typed("EarlyON · programs", "https://earlyon.example/programs.json", SourceType.JsonApi, early, "Drop-ins and play");
+        var centre = Typed("Peel Seniors Centres", "https://seniors.example/feed", SourceType.Rss, seniors, "Drop-ins and play");
+        var unrun = Typed("Brampton Library · events", "https://brampton.example/feed", SourceType.Rss, early);
+        peel.Approve(TermsVerdict.Allows, host.Clock.GetUtcNow());
+        using (var catalog = host.Catalog.CreateDbContext())
+        {
+            catalog.AddRange(library, peel, earlyOn, centre, unrun);
+            catalog.SaveChanges();
+        }
+
+        var rss = await GetAsync("/api/sources?type=rss");
+        var drops = await GetAsync($"/api/sources?topic={early.Slug}&category=Drop-ins%20and%20play");
+        var approvedPeel = await GetAsync("/api/sources?tab=approved&type=html&search=peel");
+        var none = await GetAsync("/api/sources?type=csv");
+
+        Assert.Equal(["Mississauga Library · events", "Peel Seniors Centres", "Brampton Library · events"], Names(rss));
+        Assert.Equal(3, rss.GetProperty("counts").GetProperty("all").GetInt32());
+        Assert.Equal(["Mississauga Library · events", "EarlyON · programs"], Names(drops));
+        Assert.Equal((2, 0), (drops.GetProperty("counts").GetProperty("all").GetInt32(), drops.GetProperty("counts").GetProperty("approved").GetInt32()));
+        Assert.Equal(["Peel Public Health · classes"], Names(approvedPeel));
+        Assert.Equal(0, none.GetProperty("matching").GetInt32());
+
+        var choices = rss.GetProperty("choices");
+        Assert.Equal(["rss", "jsonApi", "html"], [.. choices.GetProperty("types").EnumerateArray().Select(t => t.GetString()!)]);
+        Assert.Equal([early.Slug, seniors.Slug], [.. choices.GetProperty("topics").EnumerateArray().Select(t => t.GetProperty("slug").GetString()!)]);
+        Assert.Equal("Seniors programs", choices.GetProperty("topics")[1].GetProperty("name").GetString());
+        Assert.Equal(["Drop-ins and play", "Health care", "Prenatal classes and workshops"], [.. choices.GetProperty("categories").EnumerateArray().Select(c => c.GetString()!)]);
+    }
+
+    [Fact]
+    public async Task A_type_that_does_not_exist_is_refused()
+    {
+        var answer = await browser.Http.GetAsync("/api/sources?type=fax");
+
+        Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
     }
 
     [Fact]
@@ -180,6 +225,14 @@ public sealed class SourcesTests : IAsyncLifetime
     private static List<string?> Names(JsonElement page) => [.. page.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("name").GetString())];
 
     private static Source Source(string name, string url) => new(name, new Uri(url), SourceType.Rss);
+
+    private static Source Typed(string name, string url, SourceType type, Topic topic, params string[] categories)
+    {
+        var source = new Source(name, new Uri(url), type);
+        source.AddTo(topic);
+        source.Wrote(categories);
+        return source;
+    }
 
     private static Run Run(string source, DateTimeOffset at) => new(RunKind.Job, source, "pregnancy-early-years", at);
 }

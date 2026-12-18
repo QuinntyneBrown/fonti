@@ -20,6 +20,7 @@ const catalog = {
   pages: SOURCES / PAGE,
   rows: sourceRows('Source', PAGE),
   needAttention: [],
+  choices: { types: [], topics: [], categories: [] },
 };
 
 /** Notes, from the moment the page starts, when it first shows this many rows of the list. */

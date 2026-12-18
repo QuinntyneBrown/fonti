@@ -47,6 +47,7 @@ public sealed class RunJobHandler(
         var zone = profile is null ? clock.LocalTimeZone : TimeZoneInfo.FindSystemTimeZoneById(profile.TimeZone);
         IReadOnlyList<OggioEvent> sample = [];
         var nothingNew = false;
+        HashSet<string> written = [];
         var health = new JobRun(clock.GetUtcNow(), Succeeded: false);
         var memory = await sources.MemoryAsync(source.Id, cancellationToken);
         var run = await recorder.RecordAsync(new RunSubject(RunKind.Job, source.Id, null), async (_, stop) =>
@@ -98,6 +99,10 @@ public sealed class RunJobHandler(
                     {
                         file ??= files.Create(source.Topics.FirstOrDefault()?.Slug ?? NoTopic, source.Id, clock.GetUtcNow());
                         await file.WriteAsync(found, stop);
+                        if (found.Category is { } category)
+                        {
+                            written.Add(category);
+                        }
                     }
                 }
 
@@ -137,7 +142,14 @@ public sealed class RunJobHandler(
             var succeeded = run.Result is RunResult.Succeeded or RunResult.NothingNew;
             var ran = await sources.ChangeAsync(
                 source.Id,
-                s => s.Ran(health with { StartedAt = run.StartedAt, Succeeded = succeeded, Complete = succeeded && health.Complete }),
+                s =>
+                {
+                    s.Ran(health with { StartedAt = run.StartedAt, Succeeded = succeeded, Complete = succeeded && health.Complete });
+                    if (succeeded)
+                    {
+                        s.Wrote(written);
+                    }
+                },
                 CancellationToken.None);
             attention = ran?.Attention;
         }

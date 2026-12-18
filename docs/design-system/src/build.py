@@ -94,6 +94,19 @@ FACTS = '<dl class="facts"><div><dt>Duration</dt><dd>72 h</dd></div><div><dt>Req
 BOX = f'<div class="box"><p>Prenatal classes and workshops in Brampton · query 2 of 4</p></div>'
 BOX_QUIET = '<div class="box box--quiet"><p><b>21 awaiting review.</b> They didn’t pass every automatic approval rule.</p><a href="#">Review them</a></div>'
 
+
+def _menu(name, options, chosen=""):
+    opts = '<option value="">All</option>' + "".join(f'<option{" selected" if o == chosen else ""}>{o}</option>' for o in options)
+    return f'<label class="filter-menu"{" data-chosen" if chosen else ""}><span>{name}</span><select aria-label="{name}">{opts}</select></label>'
+
+
+_TYPES = ["RSS feed", "JSON API", "Web page"]
+_CATS = ["Drop-ins and play", "Health care"]
+FILTERS = '<div class="filter-menus" role="group" aria-label="Filters">' + _menu("Type", _TYPES) + _menu("Category", _CATS) + "</div>"
+FILTERS_ONE = '<div class="filter-menus" role="group" aria-label="Filters">' + _menu("Type", _TYPES, "RSS feed") + '<button type="button" class="btn btn--link btn--sm">Clear filters</button></div>'
+FILTERS_CHOSEN = ('<div class="filter-menus" role="group" aria-label="Filters">' + _menu("Type", _TYPES, "RSS feed") + _menu("Category", _CATS, "Drop-ins and play")
+                  + '<button type="button" class="btn btn--link btn--sm">Clear filters</button></div>')
+
 TEXT = ("Text on surface", "--color-fg-default", "--color-bg-surface", 4.5)
 MUTED = ("Muted text on surface", "--color-fg-muted", "--color-bg-surface", 4.5)
 SUBTLE = ("Text on subtle", "--color-fg-default", "--color-bg-subtle", 4.5)
@@ -185,6 +198,23 @@ COMPONENTS = [
      "code": '<div class="stat-row">\n  <div class="stat"><span class="stat__label">Events written today</span><span class="stat__value">1,284</span><small>9,412 this campaign</small></div>\n</div>',
      "classes": [(".stat-row", "The grid."), (".stat", "One stat, from components.css."), ('.stat[data-level="bad"]', "A value that needs attention.")],
      "sources": ["pages/dashboard/default", "pages/run/default", "pages/campaign/default"]},
+
+    {"slug": "filter-menus", "name": "Filter menus", "native": "<code>&lt;select&gt;</code> in a <code>&lt;label&gt;</code>",
+     "lead": "A row of menus beside a list’s search, one for each way the list can be narrowed: Type, Topic, Category.",
+     "overview": "<p>Use beside the search of a long list, after its tabs. Each menu offers only values the list holds and says “All” until one is chosen. The choices narrow the rows and the tab counts, and live in the address with the tab, search and page.</p>",
+     "anatomy": (block(FILTERS_ONE), [("Pill", "The menu’s name, muted."), ("Select", "What is chosen, “All” until something is; the browser’s own menu opens on it."), ("Clear filters", "A link button, shown once any menu has a choice.")]),
+     "variants": [("Nothing chosen", block(FILTERS), "Every menu says All."), ("Chosen", block(FILTERS_CHOSEN), "A chosen menu turns accent, and Clear filters appears.")],
+     "sizes": None, "states": [("Menu", [("All", block(FILTERS.split('</label>')[0] + '</label></div>')), ("Chosen", block(FILTERS_ONE.split('<button')[0] + '</div>'))])],
+     "responsive": ["Menus wrap after the search from 768px.", "Below 768px each menu takes the full width, under the search."],
+     "theming": "The pill is a surface with a hairline; a chosen one uses <code>--color-accent-subtle</code> and an accent hairline in both themes.", "themes": block(FILTERS_CHOSEN),
+     "a11y": a11y("A group named “Filters” of native selects, each named by its menu’s name.", "Arrow keys change a closed select’s choice on Windows; Space or Enter opens it. The words say what is chosen; the accent only supports them.",
+                  [TEXT, MUTED, ("Chosen text", "--color-fg-default", "--color-accent-subtle", 4.5)]),
+     "content": ["Name a menu with one noun: Type, Topic, Category.", "Show values as people say them: “RSS feed”, not <code>rss</code>.", "Say “All”, never “Any” or a dash."],
+     "dos": [(block(FILTERS_CHOSEN), "Offer Clear filters once a choice is made.", block(FILTERS_CHOSEN.replace('<button type="button" class="btn btn--link btn--sm">Clear filters</button>', "")), "Leaves the owner to undo each menu.")],
+     "tokens": ["--color-bg-surface", "--color-border-default", "--color-accent-subtle", "--color-fg-accent", "--color-fg-muted", "--radius-full", "--target-comfortable"],
+     "code": '<div class="filter-menus" role="group" aria-label="Filters">\n  <label class="filter-menu" data-chosen><span>Type</span>\n    <select aria-label="Type"><option value="">All</option><option selected>RSS feed</option></select>\n  </label>\n  <button type="button" class="btn btn--link btn--sm">Clear filters</button>\n</div>',
+     "classes": [(".src-find", "The search and the menus, wrapping."), (".filter-menus", "The group of menus."), (".filter-menu", "One pill: its name and its select."), (".filter-menu[data-chosen]", "A menu with a choice.")],
+     "sources": ["pages/sources/filtered", "pages/sources/no-match", "pages/jobs/filtered"]},
 
     {"slug": "campaign-card", "name": "Campaign card", "native": "<code>&lt;article&gt;</code>",
      "lead": "One campaign with its state, its time window, its plan progress and what it found.",

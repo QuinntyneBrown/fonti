@@ -12,7 +12,7 @@ skinparam class {
 title Class structure — Browse and act in the web interface
 
 class SourcesApi {
-  +list(filter: SourceFilter, page: int): Observable<Page<SourceRow>>
+  +list(query: SourceQuery): Promise<SourcePage>
   +get(id: string): Observable<SourceDetail>
   +approve(id: string, verdict: TermsVerdict): Observable<void>
   +reject(id: string, reason: string): Observable<void>
@@ -24,19 +24,38 @@ class LiveUpdates {
   +connection: Signal<"live" | "reconnecting" | "stopped">
 }
 class SourcesPage {
-  +filter: Signal<SourceFilter>
+  +tab, search, page: input<string>
+  +type, topic, category: input<string>
+  +menus: Signal<FilterMenu[]>
   +rows: Signal<SourceRow[]>
+}
+class FilterMenus <<fn-filter-menus>> {
+  +menus: input<FilterMenu[]>
+  +menuChange: output<{key, value}>
+  +cleared: output<void>
+}
+class SourceQuery {
+  +tab, search, page
+  +type, topic, category
+}
+class SourceChoices {
+  +types: SourceType[]
+  +topics: TopicChoice[]
+  +categories: string[]
 }
 class SourceDrawer {
   +source: Signal<SourceDetail>
 }
-class Page<T> {
-  +T[] Items
-  +int Total
-  +int PageNumber
+class SourcePage {
+  +counts, matching, page, pages
+  +rows: SourceLine[]
+  +choices: SourceChoices
 }
 SourcesPage ..> SourcesApi
+SourcesPage *-- FilterMenus : beside the search
+SourcesApi ..> SourceQuery
 SourceDrawer ..> SourcesApi
 SourcesPage ..> LiveUpdates : refreshes on change
-SourcesApi ..> Page
+SourcesApi ..> SourcePage
+SourcePage *-- SourceChoices
 @enduml

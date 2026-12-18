@@ -16,7 +16,8 @@ public enum JobTab
     Cancelled,
 }
 
-public sealed record JobQuery(JobTab Tab, string? Search, int Page);
+/// <param name="Topic">A topic's slug: only the runs of its sources.</param>
+public sealed record JobQuery(JobTab Tab, string? Search, int Page, string? Topic = null);
 
 /// <summary>Job runs by result. Succeeded counts the runs that found nothing new too.</summary>
 public sealed record JobCounts(int All, int Running, int Queued, int Succeeded, int Failed, int Cancelled);
@@ -31,7 +32,8 @@ public sealed record QueuedLine(string SourceId, string Name, string Host, DateT
 /// <param name="EventsToday">The events today's job runs wrote.</param>
 /// <param name="Queued">Every source waiting for a slot, first queued first.</param>
 public sealed record JobPage(
-    JobCounts Counts, int EventsToday, int Matching, int Page, int Pages, IReadOnlyList<RunLine> Rows, IReadOnlyList<QueuedLine> Queued);
+    JobCounts Counts, int EventsToday, int Matching, int Page, int Pages, IReadOnlyList<RunLine> Rows, IReadOnlyList<QueuedLine> Queued,
+    IReadOnlyList<TopicChoice> Topics);
 
 /// <summary>One event of a run's file, as the run page's table shows it.</summary>
 public sealed record EventLine(string? Title, string? Start, string? End, string? Venue, string? Area, string? Category, decimal? Price);
@@ -62,9 +64,17 @@ public sealed class JobViews(ISourceStore sources, IRunStore runs, JobQueue queu
 
     public async Task<JobPage> ListAsync(JobQuery query, CancellationToken cancellationToken)
     {
-        var names = await NamesAsync(cancellationToken);
+        var all = await sources.ListAsync(new SourceFilter(), cancellationToken);
+        var names = all.ToDictionary(s => s.Source.Id, s => s.Source.Name);
         var queued = queue.Queued.Select(job => new QueuedLine(job.SourceId, names.GetValueOrDefault(job.SourceId, job.SourceId), job.Host, job.QueuedAt)).ToList();
+        var topics = await sources.ListTopicsAsync(cancellationToken);
         var bySource = Matching(query.Search, names);
+        if (!string.IsNullOrEmpty(query.Topic))
+        {
+            var inTopic = all.Where(s => s.Source.Topics.Any(t => t.Slug == query.Topic)).Select(s => s.Source.Id).ToHashSet();
+            bySource = [.. (bySource ?? [.. names.Keys]).Where(inTopic.Contains)];
+        }
+
         var filter = new RunFilter { Kind = RunKind.Job, SourceIds = bySource };
         var counts = await runs.CountAsync(filter, cancellationToken);
         var count = (RunResult result) => counts.GetValueOrDefault(result);
@@ -92,7 +102,8 @@ public sealed class JobViews(ISourceStore sources, IRunStore runs, JobQueue queu
             page,
             pages,
             [.. rows.Select(run => Line(run, names))],
-            bySource is null ? queued : [.. queued.Where(q => bySource.Contains(q.SourceId))]);
+            bySource is null ? queued : [.. queued.Where(q => bySource.Contains(q.SourceId))],
+            [.. topics.Where(t => t.Total > 0).OrderBy(t => t.Topic.Slug, StringComparer.Ordinal).Select(t => new TopicChoice(t.Topic.Slug, t.Topic.Name))]);
     }
 
     /// <exception cref="RunNotFoundException">No run has that ID.</exception>
@@ -149,9 +160,6 @@ public sealed class JobViews(ISourceStore sources, IRunStore runs, JobQueue queu
 
     private static string? FileOf(Run run) =>
         run.Result == RunResult.Succeeded && run.OutputPath is { } path && File.Exists(path) ? path : null;
-
-    private async Task<Dictionary<string, string>> NamesAsync(CancellationToken cancellationToken) =>
-        (await sources.ListAsync(new SourceFilter(), cancellationToken)).ToDictionary(s => s.Source.Id, s => s.Source.Name);
 
     /// <summary>The sources whose name or ID has the words, or null to search none.</summary>
     private static List<string>? Matching(string? search, Dictionary<string, string> names) =>

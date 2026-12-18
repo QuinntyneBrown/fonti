@@ -59,6 +59,8 @@
         "empty",
         "error",
         "no-results",
+        "filtered",
+        "no-match",
         "review",
         "attention",
         "long",
@@ -83,6 +85,7 @@
         "empty",
         "error",
         "no-results",
+        "filtered",
         "running",
         "long"
       ],

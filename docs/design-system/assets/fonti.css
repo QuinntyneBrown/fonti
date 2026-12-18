@@ -146,3 +146,18 @@
 @media (max-width: 35.99rem) { .src-actions { flex-direction: column; } .src-actions > .btn { width: 100%; } }
 .src-heading + .src-overview { margin-top: var(--space-6); }
 .coverage thead th:first-child { text-align: left; }
+
+/* == filter menus ========================================================== */
+/* A row of pills beside a list's search, one per facet such as Type or Topic. Each says its name, then
+   what is chosen, "All" until something is; a chosen menu turns accent. The select inside keeps the
+   browser's own menu, so it works with the keyboard and screen readers as any select does. */
+.src-find { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); }
+.src-find > .search { flex: 1 1 16rem; max-width: 22rem; }
+.filter-menus { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; max-width: 100%; }
+.filter-menu { position: relative; display: inline-flex; align-items: center; gap: var(--space-1-5); min-width: 0; max-width: 100%; min-height: var(--target-comfortable); padding-left: var(--space-4); border-radius: var(--radius-full); background: var(--color-bg-surface); box-shadow: inset 0 0 0 var(--border-width-hairline) var(--color-border-default); color: var(--color-fg-muted); font: var(--font-weight-medium) var(--font-size-sm)/1.5 var(--font-family-sans); }
+.filter-menu > span { flex: none; }
+.filter-menu select { min-width: 0; max-width: 13rem; min-height: var(--target-comfortable); padding: 0 var(--space-9) 0 0; border: 0; border-radius: var(--radius-full); appearance: none; background: linear-gradient(45deg, transparent 50%, currentColor 50%) no-repeat calc(100% - 18px) 50% / 5px 5px, linear-gradient(135deg, currentColor 50%, transparent 50%) no-repeat calc(100% - 13px) 50% / 5px 5px transparent; color: var(--color-fg-default); font: inherit; text-overflow: ellipsis; cursor: pointer; }
+.filter-menu:hover { box-shadow: inset 0 0 0 var(--border-width-hairline) var(--color-border-strong); }
+.filter-menu[data-chosen] { background: var(--color-accent-subtle); box-shadow: inset 0 0 0 var(--border-width-hairline) var(--color-fg-accent); color: var(--color-fg-default); }
+.filter-menus .btn--link { min-height: var(--target-comfortable); }
+@media (max-width: 47.99rem) { .src-find > .search { max-width: none; } .filter-menu select { max-width: none; flex: 1; } .filter-menu { flex: 1 1 100%; } }

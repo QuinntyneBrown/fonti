@@ -1,10 +1,12 @@
 import { Routes } from '@angular/router';
+import { ProfilesPage } from './profiles-page';
 
+/** The library is loaded when its route is first opened; its first page comes with it, so the page asks for its data one round trip sooner (L2-060). */
 export const PROFILES_ROUTES: Routes = [
   {
     path: '',
     title: 'Profiles · Fonti',
-    loadComponent: () => import('./profiles-page').then((m) => m.ProfilesPage),
+    component: ProfilesPage,
   },
   {
     path: ':id',
