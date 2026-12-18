@@ -231,6 +231,7 @@
       "requirements": [
         "L2-079",
         "L2-080",
+        "L2-081",
         "L2-077",
         "L2-074",
         "L2-058",
@@ -261,7 +262,17 @@
         "editing-full",
         "editing-leaving",
         "editing-none",
-        "left"
+        "left",
+        "query",
+        "query-generated",
+        "query-all",
+        "query-searched",
+        "query-no-results",
+        "query-error",
+        "query-field",
+        "query-unclosed",
+        "query-loading",
+        "query-offline"
       ],
       "not_applicable": {}
     },

@@ -389,7 +389,19 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 var(--space-1); border
 .tag-popular > span { margin-right: var(--space-1); }
 .tag-popular button { display: inline-flex; max-width: 100%; border-radius: var(--radius-full); }
 .tag-popular button:hover { opacity: 0.8; }
-.tag-query { max-width: none; margin: var(--space-4) 0 0; padding-top: var(--space-3); border-top: var(--border-width-hairline) solid var(--color-border-default); color: var(--color-fg-muted); font-family: var(--font-family-mono); font-size: var(--font-size-xs); overflow-wrap: anywhere; }
+.tag-query { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-4); padding-top: var(--space-3); border-top: var(--border-width-hairline) solid var(--color-border-default); }
+.tag-query p { flex: 1 1 12rem; min-width: 0; max-width: none; margin: 0; color: var(--color-fg-muted); font-family: var(--font-family-mono); font-size: var(--font-size-xs); overflow-wrap: anywhere; }
+/* Edit as query (L2-081): the editor that stands in for the tag picker, with what is wrong and what can be written. */
+.tag-query__btn { display: inline-flex; align-items: center; gap: var(--space-1-5); min-height: 2rem; padding: 0 var(--space-3); border: var(--border-width-hairline) solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-fg-default); font: var(--text-caption); font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer; }
+.tag-query__btn:hover { background: var(--color-bg-subtle); }
+.tag-query__btn .icon { width: 0.875rem; height: 0.875rem; }
+.tag-finder__head label { font: inherit; color: inherit; }
+.tag-query__text { display: block; width: 100%; margin-top: var(--space-2); font-family: var(--font-family-mono); font-size: var(--font-size-sm); line-height: var(--line-height-relaxed); }
+.tag-query__error { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); max-width: none; margin: var(--space-1-5) 0 0; color: var(--color-danger-fg); font: var(--text-body-sm); overflow-wrap: anywhere; }
+.tag-query__error .icon { align-self: center; width: var(--icon-size-sm); height: var(--icon-size-sm); flex: none; }
+.tag-query__error b { font-weight: var(--font-weight-medium); }
+.tag-query__error span { font-family: var(--font-family-mono); font-size: var(--font-size-xs); }
+.tag-query__hint { max-width: none; margin: var(--space-2) 0 0; color: var(--color-fg-muted); font-family: var(--font-family-mono); font-size: var(--font-size-xs); line-height: var(--line-height-relaxed); overflow-wrap: anywhere; }
 .rec-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-5); }
 .rec-kinds { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
 .rec-kind { display: inline-flex; align-items: center; gap: var(--space-1-5); min-height: 2rem; padding: 0 var(--space-3); border: var(--border-width-hairline) solid var(--color-border-default); border-radius: var(--radius-full); background: none; color: var(--color-fg-muted); font: var(--text-caption); font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer; }
@@ -450,7 +462,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 var(--space-1); border
 .tag-editor__hint { margin: var(--space-2) 0 0; padding-top: var(--space-2); border-top: var(--border-width-hairline) solid var(--color-border-default); color: var(--color-fg-muted); font: var(--text-caption); }
 .rec-notice { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); border: var(--border-width-hairline) solid var(--color-info-border); border-radius: var(--radius-md); background: var(--color-info-bg); color: var(--color-info-fg); font: var(--text-body-sm); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {
-  .rec-edit__trigger { transition: background-color var(--duration-fast, 150ms); }
+  .rec-edit__trigger, .tag-query__btn { transition: background-color var(--duration-fast, 150ms); }
   .tag-editor { animation: tag-editor-in var(--duration-fast, 150ms) ease-out; }
 }
 /* Room to scroll the last row's editor clear of the bottom bar: the page ends where the editor does. */

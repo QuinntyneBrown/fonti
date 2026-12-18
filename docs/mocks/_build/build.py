@@ -1342,7 +1342,7 @@ RECORDS = [
 ]
 KINDS = (('source', 'Source', 'Sources', 'sources', 'sources'), ('job', 'Job', 'Jobs', 'jobs', 'run'), ('campaign', 'Campaign', 'Campaigns', 'campaigns', 'campaign'))
 TAG_COLOUR = {t[0]: t[1] for t in TAGS}
-FIND_REQS = ['L2-079', 'L2-080', 'L2-077', 'L2-074', 'L2-058', 'L2-059', 'L2-060']
+FIND_REQS = ['L2-079', 'L2-080', 'L2-081', 'L2-077', 'L2-074', 'L2-058', 'L2-059', 'L2-060']
 
 
 def rec_tags(r):
@@ -1415,7 +1415,71 @@ def tag_finder(has=(), out=(), any_=False, text='', menu=False):
     return (f'<section class="tag-finder" aria-labelledby="tag-finder-title"><div class="tag-finder__head"><h2 id="tag-finder-title">Tagged with</h2>'
             f'<fieldset class="tag-match"><legend class="sr-only">Match</legend>{radios}</fieldset></div>'
             f'<div class="tag-picker">{box}{tag_menu(has, out, text) if menu else ""}</div>{pop}'
-            f'<p class="tag-query">{tag_query(has, out, any_)}</p></section>')
+            f'<div class="tag-query"><p>{tag_query(has, out, any_)}</p>'
+            f'<button type="button" class="tag-query__btn" data-mock-href="{pg("tags", "query-generated" if out else "query")}">{I("code")}Edit as query</button></div></section>')
+
+
+# ── Edit as query (L2-081) ──────────────────────────────────────────────────
+QUERY_HINT = ('AND · OR · NOT · ( ) — tags has "Free" · tags has all ("A", "B") · tags has any (…) · '
+              'kind = source | job | campaign · title ~ "word" · status = failed')
+esc = lambda s: s.replace('&', '&amp;').replace('<', '&lt;')
+QUERY_EXAMPLE = 'tags has all ("Prenatal", "Toronto") and (kind = source or status = failed)'
+
+
+def query_editor(text='', error=None, back='default'):
+    """The editor that stands in for the tag picker. `error` is what is wrong and the character it is at, counted from 1."""
+    alert = (f'<p class="tag-query__error" id="tag-query-error" role="alert">{I("alert")}<b>{error[0]}</b> <span>at character {error[1]}</span></p>') if error else ''
+    described = 'tag-query-error tag-query-hint' if error else 'tag-query-hint'
+    return (f'<section class="tag-finder" aria-labelledby="tag-finder-title"><div class="tag-finder__head"><h2 id="tag-finder-title"><label for="tag-query-text">Query</label></h2>'
+            f'<button type="button" class="tag-query__btn" data-mock-href="{pg("tags", back)}">{I("chevron-left")}Back to tags</button></div>'
+            f'<textarea class="textarea tag-query__text" id="tag-query-text" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="{described}"'
+            f'{" aria-invalid=\"true\"" if error else ""}>{esc(text)}</textarea>{alert}<p class="tag-query__hint" id="tag-query-hint">{esc(QUERY_HINT)}</p></section>')
+
+
+def query_summary(n, text='', off=()):
+    line = f'{n:,} record{" matches" if n == 1 else "s match"} the query'
+    if text:
+        line += f', matching “{text}”'
+    if off:
+        line += ' · ' + ' and '.join(k[2].lower() for k in KINDS if k[0] not in off) + ' only'
+    return line
+
+
+def query_results(text, keep=lambda r: True, error=None, off=(), search='', back='default'):
+    """Find by tag with the query editor open. Fonti reads the query; the mock is told which records it keeps."""
+    head = query_editor(text, error, back)
+    if error:
+        return head + rec_tools((0, 0, 0), off, search) + rec_empty('Fix the query to see results', 'The results come back as soon as the expression is valid.')
+    rows = [r for r in RECORDS if keep(r) and (not search or search.lower() in r[1].lower() or any(search.lower() in t.lower() for t in rec_tags(r)))]
+    shown = [r for r in rows if r[0] not in off]
+    head += rec_tools([sum(1 for r in rows if r[0] == k[0]) for k in KINDS], off, search)
+    if not shown:
+        return head + rec_empty('No records match', 'Try a wider query, another record type or a shorter search.')
+    return (head + f'<p class="rec-summary" role="status">{query_summary(len(shown), search, off)}</p>'
+            f'<ul class="rec-list" aria-label="Records">{"".join(rec_row(r, (), search) for r in shown)}</ul>')
+
+
+def query_page(state):
+    """Edit as query (L2-081): the design's scenarios query and query-error, then the states the design does not draw."""
+    both = lambda r: all(t in rec_tags(r) for t in ('Prenatal', 'Toronto'))
+    example = lambda r: both(r) and (r[0] == 'source' or r[2] == 'Failed')
+    generated = 'tags has all ("Prenatal", "Toronto") and not tags has "Online"'
+    if state in ('query-loading', 'query-offline'):
+        rest = ('<div class="rec-list">' + skeleton_rows(5) + '</div>' if state == 'query-loading' else
+                '<div class="rec-panel">' + empty('wifi-off', 'Couldn’t reach Fonti.', 'Fonti isn’t answering. Start it again with <span class="mono">fonti serve</span>, then try again. Your search is kept.',
+                                                  btn('Try again', pg('tags', 'query'), '', 'retry'), True) + '</div>')
+        return query_editor(QUERY_EXAMPLE) + rec_tools(('–', '–', '–')) + rest
+    scenarios = {
+        'query': dict(text=QUERY_EXAMPLE, keep=example),
+        'query-generated': dict(text=generated, keep=lambda r: both(r) and 'Online' not in rec_tags(r), back='filtered'),
+        'query-all': dict(text='', back='no-tags'),
+        'query-searched': dict(text=QUERY_EXAMPLE, keep=example, off=('source',)),
+        'query-no-results': dict(text='tags has "Twins" or title ~ "doula"', keep=lambda r: False),
+        'query-error': dict(text='tags has all ("Prenatal", "Toronot") and not', error=('No tag called “Toronot”', 27)),
+        'query-field': dict(text='tags has "Prenatal" and colour = plum', error=('Unknown field “colour”. Use tags, kind, title or status', 25)),
+        'query-unclosed': dict(text='kind = job and title ~ "prenatal classes', error=('This quote is never closed', 24)),
+    }
+    return query_results(**scenarios[state])
 
 
 def rec_tools(counts, off=(), text=''):
@@ -1574,6 +1638,8 @@ def tags_page(state):
     both = ('Prenatal', 'Toronto')
     if state == 'left' or state.startswith('editing'):
         return editing_page(state)
+    if state.startswith('query'):
+        return tags_heading() + tag_panel('find', query_page(state))
     if state == 'loading':
         body = tag_finder(both) + rec_tools(('–', '–', '–')) + '<div class="rec-list">' + skeleton_rows(5) + '</div>'
         return tags_heading(None) + tag_panel('find', body)
@@ -1793,7 +1859,8 @@ PAGES = {
                  {'empty': 'A campaign has a plan from its first second; just started is the starting state.'}),
     'tags': ('Find by tag', '/tags', FIND_REQS, tags_page,
              ['default', 'loading', 'empty', 'error', 'offline', 'no-results', 'searched', 'filtered', 'no-match', 'any', 'no-tags', 'picking', 'long', 'edge',
-              'editing', 'editing-create', 'editing-invalid', 'editing-busy', 'editing-failed', 'editing-offline', 'editing-full', 'editing-leaving', 'editing-none', 'left'], {}),
+              'editing', 'editing-create', 'editing-invalid', 'editing-busy', 'editing-failed', 'editing-offline', 'editing-full', 'editing-leaving', 'editing-none', 'left',
+              'query', 'query-generated', 'query-all', 'query-searched', 'query-no-results', 'query-error', 'query-field', 'query-unclosed', 'query-loading', 'query-offline'], {}),
     'tags-manage': ('Manage tags', '/tags?tab=manage', TAG_REQS, tags_manage_page, ['default', 'loading', 'empty', 'error', 'no-results', 'searched', 'edge'], {}),
     'profiles': ('Profiles', '/profiles', ['L2-038'], profiles_page, ['default', 'loading', 'empty', 'error'], {}),
     'profile': ('Profile', f'/profiles/{PROFILE_ID}', ['L2-038', 'L2-039', 'L2-040', 'L2-041', 'L2-042', 'L2-043', 'L2-048'], profile_page,
