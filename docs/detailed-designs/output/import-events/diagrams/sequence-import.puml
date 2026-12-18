@@ -19,14 +19,14 @@ end box
 database "Import target" as db
 actor -> cmd : fonti import file.json --target local
 cmd -> handler : Send ImportEvents
-handler -> schema : Read and check every file first (L2-021)
+handler -> schema : CheckAsync every file first, one event at a time (L2-021, L2-032)
 alt invalid
   schema --> handler : Problems with JSON paths
   handler --> cmd : First 10 problems, nothing written
   cmd --> actor : Exit code 2
 else valid
   handler -> target : Open the table and begin a transaction per file
-  loop each event
+  loop each event, as ReadAsync reads it from the file (L2-032)
     handler -> target : Find by externalId; insert, update or leave it (L2-021)
     target -> db : Parameterized SQL (L2-030)
   end

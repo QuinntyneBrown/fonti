@@ -27,7 +27,8 @@ class ImportEventsHandler {
   +HandleAsync(ImportEvents): ImportReport
 }
 interface IEventFileReader {
-  +ReadAsync(path): EventFile
+  +CheckAsync(path): problems
+  +ReadAsync(path): IAsyncEnumerable<OggioEvent>
 }
 interface IImportTargets {
   +OpenAsync(target, connection): IEventTable
@@ -39,6 +40,10 @@ interface IEventTable {
   +CommitAsync()
 }
 class EventFileReader
+class EventStream {
+  +Next(): NeedMore, Event or Done
+  +ReadMoreAsync()
+}
 class DatabaseTargets
 class ImportReport <<record>> {
   +Files: ImportedFile[]
@@ -52,5 +57,6 @@ ImportEventsHandler ..> IImportTargets
 ImportEventsHandler ..> ImportReport
 IImportTargets ..> IEventTable
 EventFileReader ..|> IEventFileReader
+EventFileReader ..> EventStream : one event at a time
 DatabaseTargets ..|> IImportTargets
 @enduml

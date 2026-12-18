@@ -78,6 +78,34 @@ public sealed class ImportTests : IDisposable
         Assert.Contains("is not valid JSON", result.Error);
     }
 
+    [Theory]
+    [InlineData("[]", "$: Value is \"array\" but should be \"object\"")]
+    [InlineData("{}", "$: Required properties [\"events\"] are not present")]
+    [InlineData("{\"events\":5}", "$.events: Value is \"integer\" but should be \"array\"")]
+    [InlineData("{\"events\":[],\"extra\":1}", "$.extra is not a field of Oggio's format.")]
+    [InlineData("{\"events\":[null]}", "$.events[0]: Value is \"null\" but should be \"object\"")]
+    [InlineData("{\"events\":[{\"title\":\"Baby time\",\"start\":\"2026-12-19T10:30:00-05:00\"}]}", "$.events[0].externalId is missing. Imports match events by it.")]
+    [InlineData(
+        "{\"events\":[{\"externalId\":\"a\",\"title\":\"\",\"colour\":\"red\",\"start\":\"tomorrow\",\"url\":\"http://library.example\"}]}",
+        "$.events[0].colour is not a field of Oggio's format.|$.events[0].title is blank.|$.events[0].start must be a time with its offset, such as 2026-12-19T10:30:00-05:00.|$.events[0].url must be an https:// address.")]
+    [InlineData(
+        "{\"events\":[{\"externalId\":\"a\",\"title\":\"Baby time\",\"start\":\"2026-12-19T10:30:00-05:00\",\"end\":\"2026-12-19T09:30:00-05:00\",\"ageMin\":5,\"ageMax\":2}]}",
+        "$.events[0].end is before its start.|$.events[0].ageMax is less than its ageMin.")]
+    [InlineData("{\"events\":[\n{\"externalId\":\"a\",\n\"title\":\"Baby time\",\n\"title\":\"Story time\"}]}", "$ is not valid JSON.")]
+    [InlineData("{\"events\":[\n{\"externalId\":\"a\"},\n{\"externalId\":\"b\",,}\n]}", "$ is not valid JSON, from line 3.")]
+    public void Each_problem_is_named_by_its_JSON_path(string json, string problems)
+    {
+        AddLocal();
+        Directory.CreateDirectory(Output);
+        var file = Path.Combine(Output, "problems.json");
+        File.WriteAllText(file, json);
+
+        var result = CliRunner.Run(home, "import", file, "--target", "local");
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Equal(problems.Split('|').Select(problem => "  " + problem), result.Error.Split(Environment.NewLine).Skip(2).Where(line => line.Length > 0));
+    }
+
     [Fact]
     public void A_failure_part_way_leaves_nothing_from_that_file()
     {
