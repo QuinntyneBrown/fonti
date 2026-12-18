@@ -65,7 +65,9 @@
       @for (tag of shown(); track tag.id) {
         <div role="row" class="tag-row">
           <div role="cell" class="tag-row__tag">
-            <fn-tag-pill [name]="tag.name" [colour]="tag.colour" />
+            <a class="tag-find" [href]="'/tags?has=' + tag.id" [attr.aria-label]="'Find records tagged ' + tag.name">
+              <fn-tag-pill [name]="tag.name" [colour]="tag.colour" />
+            </a>
             @if (tag.description) {
               <p>{{ tag.description }}</p>
             } @else {

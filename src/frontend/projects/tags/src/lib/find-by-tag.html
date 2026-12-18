@@ -1,0 +1,103 @@
+@let filter = state.filter();
+@let found = answer();
+<section class="tag-finder" aria-labelledby="tag-finder-title">
+  <div class="tag-finder__head">
+    <h2 id="tag-finder-title">Tagged with</h2>
+    <fieldset class="tag-match">
+      <legend class="sr-only">Match</legend>
+      <label><input type="radio" name="tag-match" value="all" [checked]="!filter.any" (change)="match(false)" />All of them · AND</label>
+      <label><input type="radio" name="tag-match" value="any" [checked]="filter.any" (change)="match(true)" />Any of them · OR</label>
+    </fieldset>
+  </div>
+  <fn-tag-picker [tags]="tags() ?? []" [filter]="filter" (filterChange)="changed($event)" />
+  @if (popular().length) {
+    <div class="tag-popular">
+      <span>Popular</span>
+      @for (tag of popular(); track tag.id) {
+        <button type="button" [attr.aria-label]="'Add ' + tag.name + ', used on ' + plural(used(tag), 'record', 'records')" (click)="add(tag)">
+          <fn-tag-pill [name]="tag.name" [colour]="tag.colour" size="sm" />
+        </button>
+      }
+    </div>
+  }
+  <p class="tag-query">{{ query() || '&nbsp;' }}</p>
+</section>
+<div class="rec-tools">
+  <div class="rec-kinds" role="group" aria-label="Record types">
+    @for (kind of kinds(); track kind.kind) {
+      <button type="button" class="rec-kind" [attr.aria-pressed]="kind.on" (click)="state.toggle(kind.kind)">
+        <fn-icon [name]="kind.icon" size="sm" />{{ kind.label }} <b>{{ kind.records }}</b>
+      </button>
+    }
+  </div>
+  <div class="search" role="search">
+    <fn-icon name="search" />
+    <input
+      #textBox
+      class="input"
+      type="search"
+      aria-label="Search titles and tags"
+      placeholder="Search titles and tags"
+      [value]="state.text()"
+      (input)="typed($event)"
+    />
+    @if (state.text()) {
+      <button type="button" aria-label="Clear search" (click)="clearText()"><fn-icon name="x" /></button>
+    }
+  </div>
+</div>
+@if (failure(); as why) {
+  <div class="rec-panel">
+    @if (why === 'offline') {
+      <fn-empty-state heading="Couldn’t reach Fonti." icon="wifi-off" error>
+        <p class="text-muted">Fonti isn’t answering. Start it again with <span class="mono">fonti serve</span>, then try again. Your search is kept.</p>
+        <button fnButton (click)="tryAgain()"><fn-icon name="retry" />Try again</button>
+      </fn-empty-state>
+    } @else {
+      <fn-empty-state heading="Couldn’t search the catalog." icon="alert" error>
+        <p class="text-muted">Your tags and records are safe. Try again in a moment.</p>
+        <button fnButton (click)="tryAgain()"><fn-icon name="retry" />Try again</button>
+      </fn-empty-state>
+    }
+  </div>
+} @else if (!found) {
+  <div class="rec-list">
+    <p class="sr-only" role="status">Loading…</p>
+    <div aria-hidden="true">
+      @for (row of placeholders; track row) {
+        <div class="adm-placeholder">
+          <fn-skeleton shape="row" />
+          <div>
+            <fn-skeleton />
+            <fn-skeleton />
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+} @else if (found.empty) {
+  <fn-empty-state class="rec-panel" heading="Nothing to find yet" icon="tag">
+    <p class="text-muted">Sources, job runs and campaigns show here as soon as the catalog has some. Discover or import sources to begin.</p>
+    <a fnButton href="/sources">Go to sources</a>
+  </fn-empty-state>
+} @else if (!matching()) {
+  @if (noneHasAll()) {
+    <fn-empty-state class="rec-panel" heading="Nothing has all of those tags" icon="tag">
+      <p class="text-muted">No record carries {{ together() }} together.</p>
+      <button fnButton (click)="match(true)">Match any of them instead</button>
+    </fn-empty-state>
+  } @else {
+    <fn-empty-state class="rec-panel" heading="No records match" icon="tag">
+      <p class="text-muted">Try fewer tags, another record type or a shorter search.</p>
+    </fn-empty-state>
+  }
+} @else {
+  <p class="rec-summary" role="status">{{ summary() }}</p>
+  <fn-record-list [records]="found.rows" [asked]="foundBy().has" [text]="foundBy().text" [busy]="busy()" />
+  @if (showing()) {
+    <nav class="cluster cluster--between" aria-label="Pages">
+      <p class="text-muted">{{ showing() }}</p>
+      <fn-pagination [page]="found.page" (pageChange)="state.page.set($event)" [pages]="found.pages" />
+    </nav>
+  }
+}

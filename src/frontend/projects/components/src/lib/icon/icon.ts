@@ -11,6 +11,7 @@ export type IconName =
   | 'more'
   | 'play'
   | 'plus'
+  | 'minus'
   | 'x'
   | 'check'
   | 'check-circle'

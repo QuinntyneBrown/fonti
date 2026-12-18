@@ -1,0 +1,31 @@
+<ul class="rec-list" aria-label="Records" [attr.aria-busy]="busy() ? 'true' : null">
+  @for (row of rows(); track row.record.kind + row.record.id) {
+    <li class="rec-row">
+      <div class="rec-row__main">
+        <span class="rec-row__mark" aria-hidden="true"><fn-icon [name]="row.words.icon" /></span>
+        <div class="rec-row__body">
+          <p class="rec-row__meta">
+            {{ row.words.kind }}<span aria-hidden="true">&#32;·&#32;</span><span [attr.data-tone]="row.words.tone">{{ row.words.status }}</span>
+            @if (row.record.private) {
+              <span aria-hidden="true">&#32;·&#32;</span><span class="src-vis" data-vis="Private">Private</span>
+            }
+          </p>
+          <a class="rec-row__title" [href]="row.words.href">{{ row.record.title }}</a>
+          <p class="rec-row__context">{{ row.words.context }}</p>
+          <ul class="rec-row__tags" aria-label="Tags">
+            @for (held of row.tags; track held.tag.id) {
+              <li><fn-tag-pill [name]="held.tag.name" [colour]="held.tag.colour" size="sm" [asked]="held.hit" /></li>
+            } @empty {
+              <li data-none>No tags</li>
+            }
+          </ul>
+        </div>
+      </div>
+      <div class="rec-row__acts">
+        @if (actions(); as template) {
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: row.record }" />
+        }
+      </div>
+    </li>
+  }
+</ul>

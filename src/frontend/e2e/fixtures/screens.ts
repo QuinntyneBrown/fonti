@@ -5,6 +5,7 @@ import { BUSY } from './dashboard';
 import { FAILED, jobs, RUNNING as JOB_RUNNING, runDetails, SUCCEEDED } from './jobs';
 import { BROKEN, BROKEN_LINE, GTA_LINE, profile, profiles, settings } from './profiles';
 import { details as sourceDetails, LIBRARY, PEEL, SOURCES } from './sources';
+import { fillTagged, tagId } from './tagged';
 import { TAGS } from './tags';
 import { BRAMPTON_DETAILS, DUPLICATES, QUEUE } from './troubleshoot';
 
@@ -73,7 +74,7 @@ export const SCREENS: Screen[] = [
     ready: 'Pregnancy and the early years in the GTA',
     fill: (api) => api.json('GET', '/api/campaigns/cmp_0003', campaignDetails(CAMPAIGN_RUNNING)),
   },
-  { name: 'find by tag', path: '/tags', ready: 'Find by tag isn’t here yet', fill: (api) => api.json('GET', '/api/tags', TAGS) },
+  { name: 'find by tag', path: `/tags?has=${tagId('Prenatal')},${tagId('Toronto')}&not=${tagId('Online')}&match=any`, ready: 'Tagged with', fill: (api) => fillTagged(api) },
   { name: 'manage tags', path: '/tags?tab=manage', ready: 'Tags', fill: (api) => api.json('GET', '/api/tags', TAGS) },
   { name: 'profiles', path: '/profiles', ready: 'Profiles', fill: (api) => api.json('GET', '/api/profiles', profiles(BROKEN_LINE, GTA_LINE)) },
   {

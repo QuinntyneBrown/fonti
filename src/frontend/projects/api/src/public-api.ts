@@ -14,3 +14,4 @@ export * from './lib/session';
 export * from './lib/settings';
 export * from './lib/sources';
 export * from './lib/tags';
+export * from './lib/tagged';

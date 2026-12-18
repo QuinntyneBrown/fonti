@@ -5,16 +5,20 @@ import { LiveUpdates, TagDto, TagsApi } from '@fonti/api';
 import { ButtonDirective, Icon, PageHeader, Tab, Tabs, Toasts, count } from '@fonti/components';
 import { map } from 'rxjs';
 import { FindByTag } from './find-by-tag';
+import { FinderState } from './finder-state';
 import { ManageTags } from './manage-tags';
 import { SavedTag, TagDialog } from './tag-dialog';
 
 /**
  * The Tags screen (L2-078): one heading, how many tags there are, New tag, and two tabs. Find by
- * tag opens first; `?tab=manage` opens Manage tags. The page reads the tags once for both.
+ * tag (L2-079) opens first; `?tab=manage` opens Manage tags. The page reads the tags once for
+ * both, and again after a tag changes, so that neither tab shows a tag as it was.
  */
 @Component({
   selector: 'fn-tags-page',
   imports: [ButtonDirective, FindByTag, Icon, ManageTags, PageHeader, Tab, TagDialog, Tabs],
+  // What Find by tag searches for belongs to the page, so it outlives a change of tab.
+  providers: [FinderState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tags-page.html',
   styles: `

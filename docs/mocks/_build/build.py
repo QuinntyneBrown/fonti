@@ -17,6 +17,7 @@ P = {
     'more': '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     'play': '<path d="M6 3.5v17L20 12z"/>',
     'plus': '<path d="M12 5v14M5 12h14"/>',
+    'minus': '<path d="M5 12h14"/>',
     'x': '<path d="M18 6 6 18M6 6l12 12"/>',
     'check': '<path d="M20 6 9 17l-5-5"/>',
     'check-circle': '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
@@ -1298,7 +1299,7 @@ def tag_row(name, colour, meaning, made, use=None):
     counts = ''.join(f'<span role="cell" class="tag-count"{" data-zero" if n == 0 else ""}><span>{lab} </span><b>{n}</b></span>'
                      for lab, n in zip(('Sources', 'Jobs', 'Campaigns'), use))
     by = f'You · {made}' if made else 'You'
-    return (f'<div role="row" class="tag-row"><div role="cell" class="tag-row__tag">{pill(name, colour)}{mean}</div>{counts}'
+    return (f'<div role="row" class="tag-row"><div role="cell" class="tag-row__tag"><a class="tag-find" href="{pg("tags")}" aria-label="Find records tagged {name}" title="Find records tagged {name}">{pill(name, colour)}</a>{mean}</div>{counts}'
             f'<span role="cell" class="tag-row__by">{by}</span><span role="cell" class="tag-row__acts">'
             f'<button type="button" class="btn btn--ghost btn--icon" aria-label="Rename or edit {name}" title="Rename or edit" data-mock-href="{dl("edit-tag")}">{I("pencil")}</button></span></div>')
 
@@ -1316,11 +1317,199 @@ def tag_panel(tab, inner):
     return f'<div id="panel-{tab}" role="tabpanel" aria-labelledby="tab-{tab}" tabindex="0">{inner}</div>'
 
 
+# ── Find by tag (L2-079) ────────────────────────────────────────────────────
+# The design's 14 records, told with Fonti's cast: kind, title, status, tone, context, tags, private.
+RECORDS = [
+    ('source', 'Toronto Public Health · prenatal classes', 'Healthy', '', 'torontopublichealth.example/prenatal', 'Prenatal Toronto Free', False),
+    ('source', 'Mount Sinai · prenatal classes', 'Healthy', '', 'sinaihealth.example/patient-education', 'Prenatal Toronto Online', True),
+    ('source', 'EarlyON Toronto · programs', 'Healthy', '', 'toronto.example/data/earlyon', 'EarlyON Toronto Drop-in Free Newborn', False),
+    ('source', 'Peel Public Health · prenatal classes', 'Needs attention', 'bad', 'peelregion.example/health', 'Prenatal Peel Free', False),
+    ('source', 'Brampton Library · storytimes', 'Needs attention', 'bad', 'bramptonlibrary.example/events', 'Library Peel Drop-ins Newborn', False),
+    ('source', 'La Leche League Canada · online meetings', 'Healthy', '', 'lllc.example/meetings', 'Breastfeeding Online Postpartum', False),
+    ('source', 'Toronto Public Library · events', 'Healthy', '', 'torontopubliclibrary.example/rss', 'Library Toronto Drop-in Free', False),
+    ('job', 'Toronto Public Health · prenatal classes', 'Succeeded', '', 'Started 2 h ago · 14 events', 'Prenatal Toronto', False),
+    ('job', 'Mount Sinai · prenatal classes', 'Failed', 'bad', 'Started 20 min ago · HTTP 403 Forbidden', 'Prenatal Toronto Online', False),
+    ('job', 'EarlyON Toronto · programs', 'Succeeded', '', 'Started 1 h ago · 506 events', 'EarlyON Toronto', False),
+    ('job', 'Peel Public Health · prenatal classes', 'Succeeded', '', 'Started 3 h ago · 12 events', 'Prenatal Peel', False),
+    ('campaign', PROFILE, 'Running', '', 'Campaign 3 · 233 sources found · started Dec 15', 'Prenatal Toronto Free', False),
+    ('campaign', PROFILE, 'Finished', '', 'Campaign 2 · 17 sources found · started Nov 24', 'Postpartum Breastfeeding Newborn Online', False),
+    ('campaign', PROFILE, 'Stopped', 'warn', 'Campaign 1 · 9 sources found · started Nov 3', 'Peel Drop-ins Drop-in', False),
+]
+KINDS = (('source', 'Source', 'Sources', 'sources', 'sources'), ('job', 'Job', 'Jobs', 'jobs', 'run'), ('campaign', 'Campaign', 'Campaigns', 'campaigns', 'campaign'))
+TAG_COLOUR = {t[0]: t[1] for t in TAGS}
+FIND_REQS = ['L2-079', 'L2-077', 'L2-074', 'L2-058', 'L2-059', 'L2-060']
+
+
+def rec_tags(r):
+    return r[5] if isinstance(r[5], list) else r[5].split(' ') if r[5] else []
+
+
+def tag_names(names, word):
+    q = [f'‘{n}’' for n in names]
+    return q[0] if len(q) == 1 else f'{", ".join(q[:-1])} {word} {q[-1]}'
+
+
+def found_records(has, out, any_, text=''):
+    """Left-out tags always win; with no tag needed, everything matches (L2-079)."""
+    rows = []
+    for r in RECORDS:
+        held = rec_tags(r)
+        if any(t in held for t in out):
+            continue
+        if has and not (any(t in held for t in has) if any_ else all(t in held for t in has)):
+            continue
+        if text and text.lower() not in r[1].lower() and not any(text.lower() in t.lower() for t in held):
+            continue
+        rows.append(r)
+    return rows
+
+
+def chosen_pill(name, out=False):
+    label = f'Stop leaving out {name}' if out else f'Remove {name}'
+    return (f'<span class="tag-chosen" data-colour="{TAG_COLOUR[name]}"{" data-out" if out else ""}>{"<b>NOT</b>" if out else ""}<span>{name}</span>'
+            f'<button type="button" aria-label="{label}" title="{label}">{I("x")}</button></span>')
+
+
+def tag_query(has, out, any_):
+    parts = []
+    if len(has) == 1:
+        parts.append(f'tags has "{has[0]}"')
+    elif has:
+        parts.append(f'tags has {"any" if any_ else "all"} ({", ".join(chr(34) + n + chr(34) for n in has)})')
+    parts += [f'not tags has "{n}"' for n in out]
+    return ' and '.join(parts) or 'No tags chosen — showing everything'
+
+
+def tag_menu(has, out, text):
+    """Up to eight tags that are not chosen: names that start with the text first, then the most used."""
+    left = [t for t in TAGS if t[0] not in has and t[0] not in out and text.lower() in t[0].lower()]
+    left.sort(key=lambda t: (0 if text and t[0].lower().startswith(text.lower()) else 1, -sum(tag_use(t[0]))))
+    rows = ''.join(
+        f'<div role="row" class="tag-option" id="tag-opt-{i}" aria-selected="{"true" if i == 0 else "false"}" aria-label="{t[0]}, on {sum(tag_use(t[0]))} records">'
+        f'<span role="gridcell"><button type="button" tabindex="-1" aria-label="Must have {t[0]}" title="Must have {t[0]}">{pill(t[0], t[1], True)}</button></span>'
+        f'<span role="gridcell" class="tag-option__n">{sum(tag_use(t[0]))}</span>'
+        f'<span role="gridcell"><button type="button" class="tag-option__act" tabindex="-1" aria-label="Must have {t[0]}" title="Must have">{I("plus")}</button></span>'
+        f'<span role="gridcell"><button type="button" class="tag-option__act" data-out tabindex="-1" aria-label="Leave out {t[0]}" title="Leave out">{I("minus")}</button></span></div>'
+        for i, t in enumerate(left[:8]))
+    return (f'<div class="tag-picker__menu" id="tag-menu" role="grid" aria-label="Matching tags">{rows}'
+            '<p class="tag-picker__hint">Enter to require the highlighted tag · Shift+Enter to leave it out</p></div>')
+
+
+def tag_finder(has=(), out=(), any_=False, text='', menu=False):
+    word = 'OR' if any_ else 'AND'
+    chosen = ''.join((f'<span class="tag-picker__word" aria-hidden="true">{word}</span>' if i else '') + chosen_pill(n) for i, n in enumerate(has))
+    chosen += ''.join(chosen_pill(n, True) for n in out)
+    radios = ''.join(f'<label><input type="radio" name="tag-match" value="{v}"{" checked" if (v == "any") == any_ else ""}>{lab}</label>'
+                     for v, lab in (('all', 'All of them · AND'), ('any', 'Any of them · OR')))
+    place = 'Add a tag' if has or out else 'Type a tag, e.g. Prenatal'
+    box = (f'<div class="tag-picker__box"{" data-state=\"focus\"" if menu else ""}>{chosen}<input type="text" role="combobox" aria-label="Add a tag to the search" aria-haspopup="grid" '
+           f'aria-expanded="{"true" if menu else "false"}" aria-controls="tag-menu"{" aria-activedescendant=\"tag-opt-0\"" if menu else ""} autocomplete="off" placeholder="{place}" value="{text}"></div>')
+    popular = sorted((t for t in TAGS if t[0] not in has and t[0] not in out and sum(tag_use(t[0]))), key=lambda t: -sum(tag_use(t[0])))[:6]
+    pop = ('<div class="tag-popular"><span>Popular</span>' + ''.join(
+        f'<button type="button" aria-label="Add {t[0]}, used on {sum(tag_use(t[0]))} records">{pill(t[0], t[1], True)}</button>' for t in popular) + '</div>') if popular else ''
+    return (f'<section class="tag-finder" aria-labelledby="tag-finder-title"><div class="tag-finder__head"><h2 id="tag-finder-title">Tagged with</h2>'
+            f'<fieldset class="tag-match"><legend class="sr-only">Match</legend>{radios}</fieldset></div>'
+            f'<div class="tag-picker">{box}{tag_menu(has, out, text) if menu else ""}</div>{pop}'
+            f'<p class="tag-query">{tag_query(has, out, any_)}</p></section>')
+
+
+def rec_tools(counts, off=(), text=''):
+    kinds = ''.join(f'<button type="button" class="rec-kind" aria-pressed="{"false" if k in off else "true"}">{Is(icon)}{plural} <b>{n}</b></button>'
+                    for (k, _, plural, icon, _), n in zip(KINDS, counts))
+    clear = f'<button type="button" aria-label="Clear search">{I("x")}</button>' if text else ''
+    return (f'<div class="rec-tools"><div class="rec-kinds" role="group" aria-label="Record types">{kinds}</div>'
+            f'<div class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Search titles and tags" placeholder="Search titles and tags" value="{text}">{clear}</div></div>')
+
+
+def rec_row(r, has=(), text=''):
+    kind, title, status, tone, context, _, private = r
+    _, label, _, icon, page = next(k for k in KINDS if k[0] == kind)
+    held = rec_tags(r)
+    hit = lambda t: t in has or bool(text) and text.lower() in t.lower()
+    pills = ''.join(f'<li><span class="tag-pill tag-pill--sm" data-colour="{TAG_COLOUR[t]}"{" data-match" if hit(t) else ""}>{t}</span></li>'
+                    for t in sorted(held, key=lambda t: not hit(t))) or '<li data-none>No tags</li>'
+    href = dl('source-drawer') if kind == 'source' else pg(page)
+    link = f'<a class="rec-row__title" href="{href}">{title}</a>' if kind != 'source' else f'<a class="rec-row__title" href="#" data-mock-href="{href}">{title}</a>'
+    vis = ' <span aria-hidden="true">·</span> <span class="src-vis" data-vis="Private">Private</span>' if private else ''
+    return (f'<li class="rec-row"><div class="rec-row__main"><span class="rec-row__mark" aria-hidden="true">{I(icon)}</span><div class="rec-row__body">'
+            f'<p class="rec-row__meta">{label} <span aria-hidden="true">·</span> <span{f" data-tone=\"{tone}\"" if tone else ""}>{status}</span>{vis}</p>'
+            f'{link}<p class="rec-row__context">{context}</p><ul class="rec-row__tags" aria-label="Tags">{pills}</ul></div></div><div class="rec-row__acts"></div></li>')
+
+
+def rec_summary(n, has, out, any_, text='', off=()):
+    rec = f'{n:,} record{"" if n == 1 else "s"}'
+    if not has:
+        line = rec + ('' if out else ', no tags chosen')
+    elif len(has) == 1:
+        line = f'{rec} tagged with ‘{has[0]}’'
+    else:
+        line = f'{rec} tagged with {"any" if any_ else "all"} of {tag_names(has, "or" if any_ else "and")}'
+    if out:
+        line += f', leaving out {tag_names(out, "and")}'
+    if text:
+        line += f', matching “{text}”'
+    if off:
+        line += ' · ' + ' and '.join(k[2].lower() for k in KINDS if k[0] not in off) + ' only'
+    return line
+
+
+def rec_empty(title, text, action=''):
+    return f'<div class="empty rec-panel"><span class="empty__icon">{I("tag")}</span><h2 class="empty__title">{title}</h2><p class="text-muted">{text}</p>{action}</div>'
+
+
+def find_results(has=(), out=(), any_=False, text='', off=(), **finder):
+    rows = found_records(has, out, any_, text)
+    counts = [sum(1 for r in rows if r[0] == k[0]) for k in KINDS]
+    shown = [r for r in rows if r[0] not in off]
+    head = tag_finder(has, out, any_, **finder) + rec_tools(counts, off, text)
+    if not shown:
+        if not rows and not any_ and len(has) > 1 and not text:
+            return head + rec_empty('Nothing has all of those tags', f'No record carries {tag_names(has, "and")} together.', btn('Match any of them instead', pg('tags', 'any')))
+        return head + rec_empty('No records match', 'Try fewer tags, another record type or a shorter search.')
+    return (head + f'<p class="rec-summary" role="status">{rec_summary(len(shown), has, out, any_, text, off)}</p>'
+            f'<ul class="rec-list" aria-label="Records">{"".join(rec_row(r, has, text) for r in shown)}</ul>')
+
+
 def tags_page(state):
-    """Find by tag opens first. Until the finder is built (L2-077), it says so and points to what works today."""
-    body = ('<div class="empty tag-soon"><span class="empty__icon">' + I('search') + '</span><h2 class="empty__title">Find by tag isn’t here yet</h2>'
-            '<p class="text-muted">Finding sources, jobs and campaigns by their tags comes next. For now, filter Sources by a tag, or keep your tags in order in Manage tags.</p>'
-            f'<div class="src-actions">{btn("Manage tags", pg("tags-manage"), "btn--primary")}{btn("Go to sources", pg("sources"))}</div></div>')
+    """Find by tag (L2-079): the design's scenarios, then the states the design does not draw."""
+    both = ('Prenatal', 'Toronto')
+    if state == 'loading':
+        body = tag_finder(both) + rec_tools(('–', '–', '–')) + '<div class="rec-list">' + skeleton_rows(5) + '</div>'
+        return tags_heading(None) + tag_panel('find', body)
+    if state == 'empty':
+        body = (tag_finder() + rec_tools((0, 0, 0)) +
+                rec_empty('Nothing to find yet', 'Sources, job runs and campaigns show here as soon as the catalog has some. Discover or import sources to begin.', btn('Go to sources', pg('sources'))))
+        return tags_heading(0) + tag_panel('find', body)
+    if state in ('error', 'offline'):
+        title, text = (('Couldn’t reach Fonti.', 'Fonti isn’t answering. Start it again with <span class="mono">fonti serve</span>, then try again. Your search is kept.') if state == 'offline'
+                       else ('Couldn’t search the catalog.', 'Your tags and records are safe. Try again in a moment.'))
+        body = tag_finder(both) + rec_tools(('–', '–', '–')) + '<div class="rec-panel">' + empty('wifi-off' if state == 'offline' else 'alert', title, text, btn('Try again', pg('tags'), '', 'retry'), True) + '</div>'
+        return tags_heading() + tag_panel('find', body)
+    if state == 'long':
+        rows = [('source', f'Ontario EarlyON centre {n} · programs', 'Healthy', '', f'earlyon{n}.example/programs', 'EarlyON Free', False) for n in range(151, 154)]
+        body = (tag_finder() + rec_tools(('10,000', '100,000', '14')) + '<p class="rec-summary" role="status">110,014 records, no tags chosen</p>'
+                f'<ul class="rec-list" aria-label="Records">{"".join(rec_row(r) for r in rows)}</ul>' + pager('Showing 51–100 of 110,014', prev=True) +
+                '<p class="mock-note">With 10,000 sources and 100,000 runs the catalog is filtered before it is paged: 50 rows a page, and the three numbers count the whole result (L2-060). Rows 54 to 100 are left out of this mock.</p>')
+        return tags_heading() + tag_panel('find', body)
+    if state == 'edge':
+        long_name = 'Prenatal classes at hospitals and birth centres in Peel 2027'
+        TAG_COLOUR[long_name] = 'plum'
+        rows = [('source', 'Trillium Health Partners · prenatal, labour and newborn care classes at Credit Valley Hospital and Mississauga Hospital', 'Awaiting review', '',
+                 'trilliumhealthpartners.example/patients-and-visitors/classes/prenatal-and-newborn?site=credit-valley&amp;language=en', [long_name, 'Peel'], True),
+                ('job', 'run_4809', 'Cancelled', '', 'Started Dec 15 · 0 events', [], False)]
+        note = ('<p class="mock-note">A title wraps and an address is cut with an ellipsis. A 60-character tag is cut inside its pill. A run whose source is gone shows its run ID, '
+                'and a record with no tags says “No tags”. A private source keeps its label (L2-074).</p>')
+        lis = ''.join(rec_row(r) for r in rows)
+        body = (tag_finder(out=('Online',)) + rec_tools((1, 1, 0)) + f'<p class="rec-summary" role="status">2 records, leaving out ‘Online’</p><ul class="rec-list" aria-label="Records">{lis}</ul>' + note)
+        return tags_heading() + tag_panel('find', body)
+    scenarios = {
+        'default': dict(has=both), 'filtered': dict(has=both, out=('Online',)), 'any': dict(has=both, out=('Online',), any_=True), 'no-tags': dict(),
+        'no-match': dict(has=('Prenatal', 'Library')), 'no-results': dict(has=both, text='storytime'), 'searched': dict(has=('Toronto',), text='prenatal', off=('campaign',)),
+        'picking': dict(has=('Prenatal',), menu=True),
+    }
+    body = find_results(**scenarios[state])
+    if state == 'picking':
+        body = body.replace('placeholder="Add a tag" value=""', 'placeholder="Add a tag" value="o"').replace(tag_menu(('Prenatal',), (), ''), tag_menu(('Prenatal',), (), 'o'))
     return tags_heading() + tag_panel('find', body)
 
 
@@ -1422,9 +1611,8 @@ PAGES = {
     'campaign': ('Campaign', '/campaigns/cmp_0003', ['L2-044', 'L2-045', 'L2-046', 'L2-047', 'L2-056'], campaign_page,
                  ['default', 'loading', 'error', 'starting', 'waiting', 'stopped', 'complete'],
                  {'empty': 'A campaign has a plan from its first second; just started is the starting state.'}),
-    'tags': ('Tags', '/tags', TAG_REQS, tags_page, ['default'],
-             {'loading': 'Find by tag reads nothing yet: it is a note until the finder is built. Manage tags has the loading state.',
-              'empty': 'No collection on this tab yet. Manage tags has the empty state.', 'error': 'Nothing is read on this tab yet. Manage tags has the error state.'}),
+    'tags': ('Find by tag', '/tags', FIND_REQS, tags_page,
+             ['default', 'loading', 'empty', 'error', 'offline', 'no-results', 'searched', 'filtered', 'no-match', 'any', 'no-tags', 'picking', 'long', 'edge'], {}),
     'tags-manage': ('Manage tags', '/tags?tab=manage', TAG_REQS, tags_manage_page, ['default', 'loading', 'empty', 'error', 'no-results', 'searched', 'edge'], {}),
     'profiles': ('Profiles', '/profiles', ['L2-038'], profiles_page, ['default', 'loading', 'empty', 'error'], {}),
     'profile': ('Profile', f'/profiles/{PROFILE_ID}', ['L2-038', 'L2-039', 'L2-040', 'L2-041', 'L2-042', 'L2-043', 'L2-048'], profile_page,

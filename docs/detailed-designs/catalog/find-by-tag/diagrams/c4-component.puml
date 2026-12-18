@@ -1,0 +1,44 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Find by tag
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+
+Container_Boundary(fe, "Fonti web interface (Angular)") {
+  Component(page, "TagsPage", "@fonti/tags", "Heading, count, New tag, the two tabs; reads the tags")
+  Component(find, "FindByTag", "@fonti/tags", "Match, Popular, query line, kind toggles, search, summary, pages, states")
+  Component(state, "FinderState and TagFilter", "@fonti/tags", "Needed and left-out tags, match, text, kinds and page, kept in the address")
+  Component(picker, "TagPicker", "@fonti/tags", "The box, the chosen tags and the list of tags")
+  Component(list, "RecordList", "@fonti/tags", "The rows, with a slot for a row's actions")
+  Component(manage, "ManageTags", "@fonti/tags", "A pill links to /tags?has=<id>")
+  Component(api, "TaggedApi", "@fonti/api", "find(search)")
+}
+
+Container_Boundary(be, "Fonti.Api process") {
+  Component(tagep, "TagEndpoints", "Minimal API", "GET /api/tagged")
+  Component(search, "TagSearch", "Application", "Checks the tags, counts, pages across kinds, names campaigns")
+  Component(finder, "CatalogRecordFinder", "IRecordFinder", "Counts and lists each kind, filtered in SQL")
+  Component(sql, "TagConditionSql", "Infrastructure", "TagCondition to a predicate on a record's ID")
+  Component(cond, "TagCondition", "Domain", "HasTag, AllOf, AnyOf, NotOf")
+  Component(profiles, "IProfileStore", "Application port", "Profile names for campaign titles")
+}
+
+ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources, Runs, Campaigns, Tags, TagAssignments")
+
+Rel(owner, page, "Opens /tags")
+Rel(page, find, "Gives the tags")
+Rel(page, manage, "Gives the tags")
+Rel(manage, state, "Opens one tag, by the address")
+Rel(find, state, "Reads and changes")
+Rel(find, picker, "Gives and takes a TagFilter")
+Rel(find, list, "Gives the rows")
+Rel(find, api, "Asks on every change")
+Rel(api, tagep, "JSON", "HTTP on loopback")
+Rel(tagep, search, "FindAsync")
+Rel(search, cond, "Chosen(needed, leftOut, any)")
+Rel(search, finder, "CountAsync, ListAsync")
+Rel(search, profiles, "Names")
+Rel(finder, sql, "Where")
+Rel(finder, db, "Reads", "EF Core")
+@enduml

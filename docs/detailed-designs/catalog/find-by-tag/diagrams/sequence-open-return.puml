@@ -1,0 +1,26 @@
+@startuml
+title UML sequence behaviour — Open a record and come back
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "RecordList" as list
+  participant "Router" as router
+  participant "RunPage" as run
+  participant "FinderState" as state
+  participant "FindByTag" as find
+  participant "TaggedApi" as api
+end box
+actor -> list : Chooses the title of a job on page 2 of a search
+list -> router : The link /jobs/run_4818
+router -> run : The run page of Jobs (L2-054); the Tags screen is gone
+actor -> router : Back
+router -> state : /tags?has=tag_0001&q=prenatal&kinds=source,job&page=2
+state --> find : The same tags, text, kinds and page, read from the address
+find -> api : find(the same search)
+api --> find : Page 2
+find -> actor : The list as it was left
+@enduml

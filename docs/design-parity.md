@@ -24,7 +24,7 @@ Mocks and components link the same files in [design-system](design-system/README
 | Dashboard and connection banner | `dashboard` library, `run-list`, `stat-row`, `source-attention`, `.banner-slot` in the shell | Built from the HTML mocks, as the design has no screens; the run list reuses the source list's row styles |
 | Source Manager: overview, views and collections, chips, marks, bulk actions | `.sm-*`, `.src-marks`, `.src-fav`, `.src-score`, `.src-vis`, `.src-flag`, `.src-tag`, `.src-matched`, `.src-recent`, `.src-row--focused` and `.src-list--dense` in `assets/fonti.css`; the `sources` library and `source-list`; mocks `pages/sources/*`, `dialogs/add-filter`, `save-view`, `new-collection`, `export-sources`, `shortcuts`, `bulk-reject`, `bulk-visibility` | Matches the Sources screen of the design in what it shows, with the differences listed under [Source Manager](#source-manager) |
 | Source Manager: Troubleshoot and Compare & Duplicates | Mocks `pages/troubleshoot/*` and `pages/compare/*`, from existing classes | Built as the `/sources/troubleshoot` and `/sources/compare` screens from the design and L2-072 and L2-075, with the differences listed below |
-| Tags: the heading, the two tabs, Manage tags and the tag dialog | `.tag-pill`, `.tag-swatches`, `.tag-table`, `.tag-tools` and the `--color-tag-*` tokens in `assets/fonti.css` and `tokens/tokens.css`; the `tags` library, `tag-pill` and `tag-swatches`; mocks `pages/tags`, `pages/tags-manage/*`, `dialogs/new-tag/*`, `dialogs/edit-tag/*` and `notifications/tag-toast/*` | Matches the Tags screen of the design for Manage tags and the New tag and Edit dialogs, with the differences listed under [Tags](#tags). Find by tag, merge and delete are not built yet |
+| Tags: the heading, the two tabs, Find by tag, Manage tags and the tag dialog | `.tag-pill`, `.tag-swatches`, `.tag-table`, `.tag-tools`, `.tag-finder`, `.tag-picker`, `.tag-chosen`, `.rec-tools`, `.rec-list` and the `--color-tag-*` tokens in `assets/fonti.css` and `tokens/tokens.css`; the `tags` library, `tag-pill` and `tag-swatches`; mocks `pages/tags/*`, `pages/tags-manage/*`, `dialogs/new-tag/*`, `dialogs/edit-tag/*` and `notifications/tag-toast/*` | Matches the Tags screen of the design for Find by tag, Manage tags and the New tag and Edit dialogs, with the differences listed under [Tags](#tags). Edit tags beside a result, Edit as query, merge and delete are not built yet |
 
 ## Colour
 
@@ -134,6 +134,11 @@ The design [Fonti Source Manager → Tags](https://www.magicpatterns.com/os/x5xh
 | “Changes show on 7 records.” or “Nothing is tagged with it yet.” when editing | The dialog's description |
 | “Give the tag a name.”, “Keep it to 60 characters or fewer.” and “‘…’ already exists.” beside the field, with the button disabled | `dialogs/new-tag/invalid` and `dialogs/edit-tag/invalid` |
 | A toast, “Created “…”.” or “Saved “…”.”, and the focus back where it was | `notifications/tag-toast` |
+| Find by tag: “Tagged with”, All of them · AND or Any of them · OR, the chosen tags with AND, OR and NOT, the box with its list of up to eight tags with their use, Must have and Leave out, Popular, and the search as a monospace query | `.tag-finder`, `.tag-match`, `.tag-picker`, `.tag-chosen`, `.tag-popular` and `.tag-query`; `pages/tags/default`, `filtered` (the design's `exclude-online`), `any`, `no-tags` and `picking` |
+| Sources, Jobs and Campaigns toggles with their numbers, “Search titles and tags” with Clear, and the result in words | `.rec-tools`, `.rec-kind` and `.rec-summary`; `pages/tags/searched` |
+| A row with its kind and status, title, context in code type and its tags, those the search asked for first with an accent outline, or “No tags” | `.rec-list`, `.rec-row` and `.tag-pill[data-match]` |
+| “Nothing has all of those tags” with Match any of them instead, and “No records match” | `pages/tags/no-match` and `pages/tags/no-results` |
+| A tag's pill in Manage tags finds its records | `.tag-find`, a link named “Find records tagged …” |
 
 ### Intentional differences in Tags
 
@@ -142,7 +147,15 @@ The design [Fonti Source Manager → Tags](https://www.magicpatterns.com/os/x5xh
 | The lock says “Only you”. The design says “Admin only” | Fonti has one local owner and no roles (L2-052) |
 | Every tag was made by “You”. The design names people and an agent | The same local owner model; a tag from before Fonti kept the time shows “You” with no date. Dates read “May 2”, as elsewhere in Fonti, where the design has “2 May” |
 | The app keeps its own side rail, with Tags between Campaigns and Profiles, and under More on a phone | `L2-058` |
-| Find by tag says it isn’t built yet and points to Sources and Manage tags | The finder is a later slice (#114); the tab is there so that the heading, the count and New tag are already shared |
+| Find by tag has no **Edit as query** button and no **Edit tags** beside a row yet | They are later slices (#116 and #115). Each row keeps an empty place for its actions, and the query line is already there |
+| The search is kept in the address, as `has`, `not`, `match`, `q`, `kinds` and `page`. The design keeps it in the page | So that opening a record and coming back, or loading the page again, keeps the search (`L2-079`), as Sources does (`L2-055`) |
+| The list of tags under the box is a grid, each row a tag with Must have and Leave out in its cells, and Shift+Enter leaves the highlighted tag out. The design has a list box with buttons inside its options and no key for Leave out | Buttons inside an option cannot be reached by a screen reader (`L2-059`); the grid can, and a keyboard can now leave a tag out |
+| Every row shows its kind's icon in a box. The design shows a source's initials | Fonti's sources have no initials anywhere else; the Sources list shows icons |
+| Titles, statuses and context are Fonti's: a run is named by its source and a campaign by its profile, with “Campaign 3” in its context; statuses are Healthy, Needs attention, Awaiting review, Succeeded, Failed, Running, Stopped and so on; a job says when it started and what it wrote or why it failed. The design's “Working”, “Degraded”, “Import · …” and campaign names are example data | The records are the catalog's own (`L2-054` to `L2-056`) |
+| A private source says “Private” after its status. The design has no private record | `L2-074` |
+| Pages of 50 with Previous, Next and “Showing 51–100 of 110,014”. The design lists all 14 | `L2-060`; `pages/tags/long` |
+| A catalog with no records says “Nothing to find yet”; a result that loads shows placeholders; “Couldn’t reach Fonti.” and “Couldn’t search the catalog.” with Try again. The design has none of these states, and its offline control only changes the shell | `L2-079` needs them. They use the empty states and placeholders of Fonti's other screens; `pages/tags/empty`, `loading`, `offline` and `error` |
+| “Match any of them instead” is offered only when no record of any kind has all the tags. The design also offers it when the matching kinds are switched off | Switching to Any would not be the remedy there; it says “No records match” and suggests another record type |
 | A row has one action, Rename or edit. The design also has find, merge and delete | Those are later slices (#114, #117) |
 | The chosen colour is also named in words beside “Colour” | The swatches have no visible names in the design; the name is there for people who can’t tell the colours apart (`L2-059`) |
 | The meaning has help, “Up to 200 characters.” The design has no limit | The catalog needs one |

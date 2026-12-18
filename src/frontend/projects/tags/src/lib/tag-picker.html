@@ -1,0 +1,78 @@
+@let any = filter().any;
+<div class="tag-picker">
+  <div class="tag-picker__box" [attr.data-state]="open() ? 'focus' : null">
+    @for (tag of needed(); track tag.id; let i = $index) {
+      @if (i) {
+        <span class="tag-picker__word" aria-hidden="true">{{ any ? 'OR' : 'AND' }}</span>
+      }
+      <span class="tag-chosen" [attr.data-colour]="tag.colour">
+        <span>{{ tag.name }}</span>
+        <button type="button" [attr.aria-label]="'Remove ' + tag.name" [title]="'Remove ' + tag.name" (click)="remove(tag)"><fn-icon name="x" /></button>
+      </span>
+    }
+    @for (tag of leftOut(); track tag.id) {
+      <span class="tag-chosen" data-out [attr.data-colour]="tag.colour">
+        <b>NOT</b><span>{{ tag.name }}</span>
+        <button type="button" [attr.aria-label]="'Stop leaving out ' + tag.name" [title]="'Stop leaving out ' + tag.name" (click)="remove(tag)">
+          <fn-icon name="x" />
+        </button>
+      </span>
+    }
+    <input
+      #box
+      type="text"
+      role="combobox"
+      aria-label="Add a tag to the search"
+      aria-haspopup="grid"
+      aria-controls="tag-menu"
+      autocomplete="off"
+      [attr.aria-expanded]="open()"
+      [attr.aria-activedescendant]="open() && offered().length ? 'tag-opt-' + active() : null"
+      [placeholder]="placeholder()"
+      [value]="text()"
+      (input)="typed($event)"
+      (focus)="open.set(true)"
+      (click)="open.set(true)"
+      (blur)="open.set(false)"
+      (keydown)="key($event)"
+    />
+  </div>
+  @if (open()) {
+    <!-- A press in the list must not take the focus from the box, which would close the list before the click. -->
+    <div class="tag-picker__menu" id="tag-menu" role="grid" aria-label="Matching tags" (mousedown)="$event.preventDefault()">
+      @for (tag of offered(); track tag.id; let i = $index) {
+        <div
+          role="row"
+          class="tag-option"
+          [id]="'tag-opt-' + i"
+          [attr.aria-selected]="i === active()"
+          [attr.aria-label]="tag.name + ', on ' + plural(used(tag), 'record', 'records')"
+        >
+          <span role="gridcell">
+            <button type="button" tabindex="-1" [attr.aria-label]="'Must have ' + tag.name" [title]="'Must have ' + tag.name" (click)="choose(tag, false)">
+              <fn-tag-pill [name]="tag.name" [colour]="tag.colour" size="sm" />
+            </button>
+          </span>
+          <span role="gridcell" class="tag-option__n">{{ used(tag) }}</span>
+          <span role="gridcell">
+            <button type="button" class="tag-option__act" tabindex="-1" [attr.aria-label]="'Must have ' + tag.name" title="Must have" (click)="choose(tag, false)">
+              <fn-icon name="plus" />
+            </button>
+          </span>
+          <span role="gridcell">
+            <button type="button" class="tag-option__act" data-out tabindex="-1" [attr.aria-label]="'Leave out ' + tag.name" title="Leave out" (click)="choose(tag, true)">
+              <fn-icon name="minus" />
+            </button>
+          </span>
+        </div>
+      }
+      @if (offered().length) {
+        <p class="tag-picker__hint">Enter to require the highlighted tag · Shift+Enter to leave it out</p>
+      } @else if (text().trim()) {
+        <p class="tag-picker__hint">No tag name contains “{{ text().trim() }}”.</p>
+      } @else {
+        <p class="tag-picker__hint">Every tag is chosen.</p>
+      }
+    </div>
+  }
+</div>
