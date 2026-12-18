@@ -117,7 +117,7 @@ The design [Source Manager](https://www.magicpatterns.com/os/x5xh1yNnzwQoHNnx86m
 
 ## Tags
 
-The design [Fonti Source Manager → Tags](https://www.magicpatterns.com/os/x5xh1yNnzwQoHNnx86mf3S?file=vnbg3LibxYMgP9DcACSiSy) is one screen with the tabs Find by tag and Manage tags and the dialogs New tag, Edit, Merge and Delete (L2-077, L2-078).
+The design [Fonti Source Manager → Tags](https://www.magicpatterns.com/os/x5xh1yNnzwQoHNnx86mf3S?file=vnbg3LibxYMgP9DcACSiSy) is one screen with the tabs Find by tag and Manage tags and the dialogs New tag, Edit, Merge and Delete (L2-077, L2-078, L2-079, L2-082).
 
 ### What matches
 
@@ -142,6 +142,11 @@ The design [Fonti Source Manager → Tags](https://www.magicpatterns.com/os/x5xh
 | **Edit tags** beside each result, a pill-shaped button with a pencil, which opens an editor under its row: as wide as the row's text on a phone, 320px under the button from 768px | `.rec-edit` and `.rec-edit__trigger`; `.tag-editor`; `pages/tags/editing` (the design's `edit-tags-popover`) |
 | The editor: the record's title, its tags with remove buttons or “No tags yet”, “Find or create a tag”, up to six tags the record does not hold with their use, the most used first, “Create tag “…”” for a new name, “Up to 60 characters” as a limit, “… is already on this record.”, and the keys in a line at the foot | `.tag-editor__title`, `__held`, `__box`, `__options`, `__note` and `__hint`; `pages/tags/editing-create`, `editing-invalid` and `editing-none` |
 | Arrows move the highlight, Enter or a comma adds, Backspace in the empty box removes the last tag, Escape or a click outside closes, and the focus goes back to Edit tags | The `tags` library's `RecordTagsEditor` |
+| A row's three actions, each an icon button with a name and a tooltip: Rename or edit, Merge into another tag, and Delete, which turns to the danger colours on hover and focus | `.tag-row__acts`; `pages/tags-manage/default` |
+| Merge tags: the tag's pill, an arrow, the destination's pill, **Merge into** without the tag itself, starting on the name that differs by a final “s”, and “2 records will change to **Drop-in**. 1 already has both, so it keeps one. **Drop-in** stays; **Drop-ins** is removed.”; Cancel and Merge, which is disabled with no destination | `.tag-merge` and `.tag-effect`; `dialogs/merge-tag/default`, `unused` and `none` |
+| Delete ‘…’?: the pill, “3 sources, 3 jobs and 1 campaign will lose this tag.” or “Nothing is tagged with it.”, “Every record stays — only the tag goes.”, **Keep it** focused first and a red **Delete tag** | `.tag-doomed` and `.tag-effect`; `dialogs/delete-tag/default` and `unused` (the design's `delete` and `delete-unused`) |
+| Toasts “Merged “Drop-ins” into “Drop-in”.” and “Deleted “Twins”. Every record was kept.”, and the focus on the row that took the tag's place | `notifications/tag-toast/merged` and `deleted` |
+| After a merge, a search in Find by tag that used the merged tag uses the destination, as a needed tag if it was on both sides; after a delete the tag leaves the search | `L2-082` |
 
 ### Intentional differences in Tags
 
@@ -167,7 +172,13 @@ The design [Fonti Source Manager → Tags](https://www.magicpatterns.com/os/x5xh
 | Pages of 50 with Previous, Next and “Showing 51–100 of 110,014”. The design lists all 14 | `L2-060`; `pages/tags/long` |
 | A catalog with no records says “Nothing to find yet”; a result that loads shows placeholders; “Couldn’t reach Fonti.” and “Couldn’t search the catalog.” with Try again. The design has none of these states, and its offline control only changes the shell | `L2-079` needs them. They use the empty states and placeholders of Fonti's other screens; `pages/tags/empty`, `loading`, `offline` and `error` |
 | “Match any of them instead” is offered only when no record of any kind has all the tags. The design also offers it when the matching kinds are switched off | Switching to Any would not be the remedy there; it says “No records match” and suggests another record type |
-| A row has one action, Rename or edit. The design also has find, merge and delete | Those are later slices (#114, #117) |
+| With no other tag, the merge strip says “No other tag” and the dialog says “There is no other tag to merge into.” The design shows an empty select and a sentence with no names | The design's sample always has 14 tags; the words say why Merge is disabled (`dialogs/merge-tag/none`) |
+| **Merge into** lists the tags by name. The design lists them in the order they were made | The same order as everywhere a tag is chosen in Fonti |
+| The merge sentence first says “Counting the records…”, and “Couldn’t count the records.” with Try again if Fonti does not answer. The design has neither | The design holds every record in the page; Fonti counts them in the catalog, which can hold 110,000 (`L2-060`). `dialogs/merge-tag/loading` and `error` |
+| The delete dialog names each saved view that filters by the tag and says what becomes of it, after “Checking your saved views…”, or “Couldn’t check your saved views.” with Try again. The design has no saved views | `L2-082`: a saved view keeps its filter by a deleted tag, so it never silently shows more; the owner is told before confirming. `dialogs/delete-tag/views`, `loading` and `error` |
+| The delete toast adds “It left your search in Find by tag.” when the tag was part of the search. The design removes it without a word | The search shows more records without the tag; the owner is told (`notifications/tag-toast/deleted-searched`) |
+| A busy “Merging…” or “Deleting…” button, and “Couldn’t merge the tags.” or “Couldn’t delete the tag.” in the dialog, which stays open. The design has neither state | `L2-082` needs them. They use the busy buttons and dialog alerts of Fonti's other dialogs; `dialogs/merge-tag/busy` and `failed`, `dialogs/delete-tag/busy` and `failed` |
+| Find records is the pill itself, a link. The design has a separate arrow button that shows on hover | A link that is always visible works by touch and keyboard (`L2-059`); after a merge or a delete the focus goes to it |
 | The chosen colour is also named in words beside “Colour” | The swatches have no visible names in the design; the name is there for people who can’t tell the colours apart (`L2-059`) |
 | The meaning has help, “Up to 200 characters.” The design has no limit | The catalog needs one |
 | A fourth message, “Use letters, digits, spaces or hyphens.” The design accepts any character | A tag is also written in a search, a filter and a saved view, where other characters mean something (`L2-063`) |

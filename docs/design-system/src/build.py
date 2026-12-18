@@ -579,24 +579,59 @@ TAG_COMPONENTS = [
     {"slug": "tag-list", "name": "Tag list", "native": "<code>&lt;div role=\"table\"&gt;</code>",
      "lead": "Every tag with its meaning, how many sources, jobs and campaigns hold it, who made it and when, and its actions.",
      "overview": '<p>Use in Manage tags (L2-078), under its tools: Find a tag, Sort and how many tags are unused. Each row shows the <a href="tag-pill.html">tag pill</a>.</p>',
-     "anatomy": (block(M.tag_tools() + _TAGROWS(("Prenatal",))), [("Tools", "Find a tag with Clear, Sort, and the number unused."), ("Tag", "The pill, and its meaning or “No description”."), ("Numbers", "Sources, jobs and campaigns, each its own number."), ("Made by", "Who, and the day."), ("Action", "Rename or edit.")]),
+     "anatomy": (block(M.tag_tools() + _TAGROWS(("Prenatal",))), [("Tools", "Find a tag with Clear, Sort, and the number unused."), ("Tag", "The pill, and its meaning or “No description”."), ("Numbers", "Sources, jobs and campaigns, each its own number."), ("Made by", "Who, and the day."), ("Actions", "Rename or edit, Merge into another tag, and Delete (L2-082).")]),
      "variants": [("Rows", block(_TAGROWS(("Prenatal", "Breastfeeding", "Twins"))), "A tag with a meaning, one without, and one nothing holds."),
                   ("Searching", block(M.tag_tools("birth") + _TAGROWS(("Prenatal", "Postpartum"))), "Clear appears once there is text."),
                   ("No match", block(M.tag_tools("swimming") + '<p class="tag-none" role="status">No tag name or description contains “swimming”.</p>'), "")],
-     "sizes": None, "states": None,
-     "responsive": ["Below 768px a row stacks: the tag, then the three numbers each with its label, then who made it and the action.", "From 768px the labels become column headings and each row is one line of six columns.", "Find a tag takes the full width below 768px."],
+     "sizes": None,
+     "states": [("Delete", [("Rest", block(_TAGROWS(("Twins",)))), ("Hover and focus", block(_TAGROWS(("Twins",)).replace("data-danger", 'data-danger data-state="hover"')))])],
+     "responsive": ["Below 768px a row stacks: the tag, then the three numbers each with its label, then who made it and the three actions.", "From 768px the labels become column headings and each row is one line of six columns.", "Find a tag takes the full width below 768px."],
      "theming": "Rows are divided by hairlines on the page; a zero is muted, not hidden.", "themes": block(_TAGROWS(("Prenatal", "Twins"))),
-     "a11y": a11y("A table of rows and cells; the search is a search landmark.", "Each action names its tag: “Rename or edit Prenatal”. Each number keeps its label for screen readers at every width.",
-                  [("Text on page", "--color-fg-default", "--color-bg-canvas", 4.5), ("Muted text on page", "--color-fg-muted", "--color-bg-canvas", 4.5), RING], keys=LINK_KEYS),
+     "a11y": a11y("A table of rows and cells; the search is a search landmark.", "Each action names its tag: “Rename or edit Prenatal”, “Merge Prenatal into another tag”, “Delete Prenatal”, and has a tooltip with the action alone. Each number keeps its label for screen readers at every width.",
+                  [("Text on page", "--color-fg-default", "--color-bg-canvas", 4.5), ("Muted text on page", "--color-fg-muted", "--color-bg-canvas", 4.5), ("Delete, hovered or focused", "--color-danger-fg", "--color-danger-bg", 3), RING], keys=LINK_KEYS,
+                  touch="Each action is a 40px target with 4px between them."),
      "content": ["“No description”, in italics, for a tag without a meaning.", "Numbers are plain: 0, not a dash.", "The owner is “You”."],
      "dos": [(block(_TAGROWS(("Twins",))), "List a tag nothing holds, with zeros.", block('<p class="tag-none">No tags are in use.</p>'), "Hiding unused tags hides the ones the owner just made."),
              (block(_TAGROWS(("Prenatal",))), "Keep three numbers.", block(M.tag_table(M.tag_row("Prenatal", "plum", "Classes and care before birth.", "May 2").replace("<span>Sources </span><b>3</b>", "<span>Records </span><b>7</b>"))), "One total hides whether a tag is on sources or only on old job runs.")],
-     "tokens": ["--color-border-default", "--color-fg-muted", "--color-fg-default", "--font-family-mono", "--text-caption", "--text-body-sm"],
-     "code": '<div class="tag-table" role="table" aria-label="Tags">\n  <div role="row" class="tag-heads"><span role="columnheader">Tag</span>…</div>\n  <div role="row" class="tag-row">\n    <div role="cell" class="tag-row__tag"><span class="tag-pill" data-colour="plum">Prenatal</span><p>Classes and care before birth.</p></div>\n    <span role="cell" class="tag-count"><span>Sources </span><b>3</b></span>\n    …\n    <span role="cell" class="tag-row__by">You · May 2</span>\n    <span role="cell" class="tag-row__acts"><button type="button" class="btn btn--ghost btn--icon" aria-label="Rename or edit Prenatal">…</button></span>\n  </div>\n</div>',
-     "classes": [(".tag-tools", "Find a tag, Sort and the unused count."), (".tag-table, .tag-heads, .tag-row", "The list, its headings and a row."), (".tag-count", "One number with its label; <code>data-zero</code> mutes a zero."), (".tag-none", "The line when a search finds nothing."), (".tag-lock, .tag-tabs", "The lock line and the tabs under the Tags heading.")],
+     "tokens": ["--color-border-default", "--color-fg-muted", "--color-fg-default", "--color-danger-bg", "--color-danger-fg", "--font-family-mono", "--text-caption", "--text-body-sm"],
+     "code": '<div class="tag-table" role="table" aria-label="Tags">\n  <div role="row" class="tag-heads"><span role="columnheader">Tag</span>…</div>\n  <div role="row" class="tag-row">\n    <div role="cell" class="tag-row__tag"><span class="tag-pill" data-colour="plum">Prenatal</span><p>Classes and care before birth.</p></div>\n    <span role="cell" class="tag-count"><span>Sources </span><b>3</b></span>\n    …\n    <span role="cell" class="tag-row__by">You · May 2</span>\n    <span role="cell" class="tag-row__acts"><button type="button" class="btn btn--ghost btn--icon" aria-label="Rename or edit Prenatal" title="Rename or edit">…</button>\n      <button type="button" class="btn btn--ghost btn--icon" aria-label="Merge Prenatal into another tag" title="Merge into another tag">…</button>\n      <button type="button" class="btn btn--ghost btn--icon" data-danger aria-label="Delete Prenatal" title="Delete">…</button></span>\n  </div>\n</div>',
+     "classes": [(".tag-tools", "Find a tag, Sort and the unused count."), (".tag-table, .tag-heads, .tag-row", "The list, its headings and a row."), (".tag-count", "One number with its label; <code>data-zero</code> mutes a zero."), (".tag-row__acts", "The row’s actions; <code>data-danger</code> on Delete turns it to the danger pair on hover and focus."), (".tag-none", "The line when a search finds nothing."), (".tag-lock, .tag-tabs", "The lock line and the tabs under the Tags heading.")],
      "sources": ["pages/tags-manage/default", "pages/tags-manage/searched", "pages/tags-manage/no-results", "pages/tags-manage/edge"]},
 ]
 COMPONENTS.extend(TAG_COMPONENTS)
+
+# ── Merge and delete a tag (L2-082) ────────────────────────────────────────
+_MERGE = lambda name="Drop-ins", into="Drop-in": (f'<div class="tag-merge">{M.pill(name, M.TAG_COLOUR[name])}{M.I("arrow-right", "icon", "into")}{M.pill(into, M.TAG_COLOUR[into])}</div>'
+                                                   f'<p class="tag-effect">{M.merge_effect(name, into)}</p>')
+_DOOMED = lambda name, text: f'<div class="tag-doomed">{M.pill(name, M.TAG_COLOUR[name])}</div><p class="tag-effect">{text} Every record stays — only the tag goes.</p>'
+_VIEWS = ('<div class="tag-views"><p>2 saved views filter by this tag. Each keeps its filter:</p><ul><li><b>Public in Peel</b> needs it, so it will find no sources.</li>'
+          '<li><b>Outside Peel</b> leaves it out, so it will stop leaving sources out.</li></ul></div>')
+CHANGE_COMPONENTS = [
+    {"slug": "tag-change", "name": "Tag change summary", "native": "<code>&lt;div&gt;</code> and <code>&lt;p&gt;</code>",
+     "lead": "What merging or deleting a tag will do, said in the dialog before the owner confirms.",
+     "overview": '<p>Use in the Merge tags and Delete dialogs (L2-082), above their buttons. It shows the <a href="tag-pill.html">tag pill</a> that goes, the one that stays for a merge, how many records change, and the saved views that filter by a tag about to be deleted. Nothing in it is a control: Merge into is an ordinary select between the strip and the sentence.</p>',
+     "anatomy": (block(_MERGE()), [("Strip", "The tag that goes, an arrow read as “into”, and the tag that stays."), ("Sentence", "How many records change, how many hold both, which tag stays and which is removed. The tags’ names are in the strong text colour.")]),
+     "variants": [("Merge", block(_MERGE()), "Each record is counted once, whatever kind it is."),
+                  ("Merge a tag nothing holds", block(_MERGE("Twins", "Breastfeeding")), ""),
+                  ("Delete", block(_DOOMED("Prenatal", "3 sources, 3 jobs and 1 campaign will lose this tag.")), "The pill alone, and what loses it by kind."),
+                  ("Delete a tag nothing holds", block(_DOOMED("Twins", "Nothing is tagged with it.")), ""),
+                  ("Delete a tag that saved views filter by", block(_DOOMED("Peel", "2 sources, 1 job and 1 campaign will lose this tag.") + _VIEWS), "Each view is named with what becomes of it. A view keeps its filter, so it never shows more than it was saved to show without the owner being told.")],
+     "sizes": None, "states": None,
+     "responsive": ["The strip wraps: a long name is cut inside its pill, and the tag that stays moves under the arrow when the two do not fit.", "The sentence and the list wrap at every width down to 320px."],
+     "theming": "The strip is the subtle fill; the sentence is muted text with the names in the default text colour, in both themes.", "themes": block(_MERGE() + _VIEWS),
+     "a11y": a11y("Text. The arrow is an image named “into”. The sentence of a merge is a polite live region, because it changes with Merge into.", "The select is described by the sentence, so a screen reader hears what the chosen destination will do. Names are text, never colour alone.",
+                  [("Muted text on the dialog", "--color-fg-muted", "--color-bg-surface-raised", 4.5), ("Names on the dialog", "--color-fg-default", "--color-bg-surface-raised", 4.5), ("Arrow on the strip", "--color-fg-muted", "--color-bg-subtle", 3)] + _TAG_PAIRS),
+     "content": ["Say the number and the kind: “2 records will change to Drop-in.”, “3 sources, 3 jobs and 1 campaign will lose this tag.”", "Say what stays: “Drop-in stays; Drop-ins is removed.”, “Every record stays — only the tag goes.”",
+                 "A tag nothing holds: “Nothing is tagged with it.”", "Name each saved view and what becomes of it: “needs it, so it will find no sources”, “leaves it out, so it will stop leaving sources out”."],
+     "dos": [(block(_MERGE()), "Name the tag that stays.", block(f'<div class="tag-merge">{M.pill("Drop-ins", "slate")}{M.pill("Drop-in", "slate")}</div><p class="tag-effect">2 records will change.</p>'), "Two pills side by side do not say which one survives."),
+             (block(_DOOMED("Peel", "2 sources, 1 job and 1 campaign will lose this tag.") + _VIEWS), "Say what happens to a saved view.", block(_DOOMED("Peel", "2 sources, 1 job and 1 campaign will lose this tag.")), "A view that silently shows every source after its tag is deleted looks like data came back.")],
+     "tokens": ["--color-bg-subtle", "--color-fg-muted", "--color-fg-default", "--color-border-default", "--radius-md", "--text-body-sm", "--text-caption"],
+     "code": '<div class="tag-merge">\n  <span class="tag-pill" data-colour="slate">Drop-ins</span>\n  <svg class="icon" role="img" aria-label="into" viewBox="0 0 24 24">…</svg>\n  <span class="tag-pill" data-colour="slate">Drop-in</span>\n</div>\n<p class="tag-effect" aria-live="polite">2 records will change to <b>Drop-in</b>. 1 already has both, so it keeps one. <b>Drop-in</b> stays; <b>Drop-ins</b> is removed.</p>',
+     "classes": [(".tag-merge", "The strip: the tag that goes, the arrow and the tag that stays."), (".tag-merge__none", "What the strip says when there is no other tag."), (".tag-doomed", "The pill of a tag about to be deleted."),
+                 (".tag-effect", "The sentence that says what will change."), (".tag-views", "The saved views that filter by the tag, or the line that says they are being checked.")],
+     "sources": ["dialogs/merge-tag/default", "dialogs/merge-tag/unused", "dialogs/delete-tag/default", "dialogs/delete-tag/unused", "dialogs/delete-tag/views"]},
+]
+COMPONENTS.extend(CHANGE_COMPONENTS)
 
 _BOTH = ("Prenatal", "Toronto")
 _RECS = lambda has=_BOTH, out=(), any_=False: "".join(M.rec_row(r, has) for r in M.found_records(has, out, any_))
@@ -996,6 +1031,7 @@ These pages come from the base design system, unchanged apart from navigation. T
 - 18 December 2026: added the source manager (L2-063 to L2-076): {len(SM_COMPONENTS)} components ({", ".join(c["name"].lower() for c in SM_COMPONENTS)}) and the source-manager pattern.
 - 18 December 2026: added tags (L2-077, L2-078): the {len(TAG_COMPONENTS)} components {", ".join(c["name"].lower() for c in TAG_COMPONENTS)}, and the twelve `--color-tag-*` tokens with their primitives, from the Tags design. Tags joined the sidebar and the More tab.
 - 18 December 2026: added Find by tag (L2-079): the {len(FIND_COMPONENTS)} components {", ".join(c["name"].lower() for c in FIND_COMPONENTS)}, the outline on a tag pill that a search asked for, and the link on a Manage tags pill that finds its records.
+- 18 December 2026: added merging and deleting a tag (L2-082): the component tag change summary, the Merge and Delete actions of a tag list row with the danger pair on Delete, and the icons for merge, delete and “into”.
 """
 
 

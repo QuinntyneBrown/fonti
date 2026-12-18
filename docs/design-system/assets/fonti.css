@@ -320,10 +320,23 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 var(--space-1); border
 .tag-count[data-zero] b { color: var(--color-fg-muted); }
 .tag-row__by { grid-column: 1 / 4; min-width: 0; color: var(--color-fg-muted); font: var(--text-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag-row__acts { display: flex; justify-content: flex-end; gap: var(--space-1); }
+.tag-row__acts .btn[data-danger]:hover, .tag-row__acts .btn[data-danger]:focus-visible, .tag-row__acts .btn[data-danger][data-state="hover"] { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+/* Merge and delete a tag (L2-082): the tag, an arrow and the tag that stays; what will change; the saved views that filter by it. */
+.tag-merge, .tag-doomed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; margin-bottom: var(--space-4); }
+.tag-merge { padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-bg-subtle); }
+.tag-merge > .icon { flex: none; width: var(--icon-size-sm); height: var(--icon-size-sm); color: var(--color-fg-muted); }
+.tag-merge__none { color: var(--color-fg-muted); font: var(--text-caption); font-style: italic; }
+.tag-effect { margin: var(--space-3) 0 0; color: var(--color-fg-muted); font: var(--text-body-sm); overflow-wrap: anywhere; }
+.tag-effect b { color: var(--color-fg-default); font-weight: var(--font-weight-semibold); }
+.tag-views { margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: var(--border-width-hairline) solid var(--color-border-default); color: var(--color-fg-muted); font: var(--text-body-sm); overflow-wrap: anywhere; }
+.tag-views p { margin: 0; }
+.tag-views ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); }
+.tag-views li + li { margin-top: var(--space-1); }
+.tag-views b { color: var(--color-fg-default); font-weight: var(--font-weight-semibold); }
 .tag-none { margin: 0; padding: var(--space-10) var(--space-4); color: var(--color-fg-muted); font: var(--text-body-sm); text-align: center; overflow-wrap: anywhere; }
 @media (min-width: 48rem) {
   .tag-tools .search { flex: 0 1 18rem; }
-  .tag-heads, .tag-row { grid-template-columns: minmax(0, 2.6fr) 4.5rem 4.5rem 5.5rem minmax(0, 1.5fr) 3rem; }
+  .tag-heads, .tag-row { grid-template-columns: minmax(0, 2.6fr) 4.5rem 4.5rem 5.5rem minmax(0, 1.5fr) 8.5rem; }
   .tag-heads { display: grid; gap: var(--space-4); padding-bottom: var(--space-2); border-bottom: var(--border-width-hairline) solid var(--color-border-default); color: var(--color-fg-muted); font: var(--text-caption); font-weight: var(--font-weight-medium); }
   .tag-heads > :nth-child(n + 2):nth-child(-n + 4), .tag-count { text-align: right; }
   .tag-row__tag, .tag-row__by { grid-column: auto; }
