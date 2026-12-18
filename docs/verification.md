@@ -50,6 +50,7 @@ Each screen has a page object in `e2e/pages/<screen>.page.ts`, which finds thing
 | A filter in the address | `api.sent('GET', '/api/sources')[0].query.get('state')` |
 | A live update (L2-057) | `await api.push('source', { id: 'src_0001', state: 'Approved' })` |
 | Losing the connection | `await api.disconnect()` |
+| A retry, delay or anything else on a timer | `await page.clock.install({ time: new Date('2026-12-17T10:00:00') })` before `page.goto`, then `await page.clock.pauseAt(new Date('2026-12-17T10:00:05'))`. The clock runs in real time until it is paused. Then `await page.clock.runFor(2_000)` moves the page's time on at once. Never wait for real time: CI is slower than your computer, and a 2-second retry can use up a 10-second test |
 
 `push` and `disconnect` drive `/api/stream` through a stand-in for `EventSource`, because a faked response can only be sent whole. The app must read the stream with `EventSource`.
 
