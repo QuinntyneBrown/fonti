@@ -246,7 +246,7 @@ fonti runs --failed
 fonti runs --source src_0001
 ```
 
-Every command accepts `--help`, `--json` for output that scripts can read, and `--verbose` to print each HTTP request. The exit codes are `0` for success, `1` for failure, `2` for invalid input and `3` for a batch where some jobs failed.
+Every command accepts `--help`, `--json` for output that scripts can read, and `--verbose` to print each HTTP request. With `--json`, standard output holds one JSON document and nothing else: progress, such as each campaign step, and problems go to standard error. The exit codes are `0` for success, `1` for failure, `2` for invalid input and `3` for a batch where some jobs failed.
 
 ## Output format
 

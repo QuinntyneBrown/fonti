@@ -65,8 +65,10 @@ internal static class ServeCommand
             }
 
             var link = new Uri(options.BaseAddress, $"sign-in?token={app.Services.GetRequiredService<WebSession>().SignInToken}");
-            context.Write(false, options, $"""
-                Fonti is running at {options.BaseAddress.GetLeftPart(UriPartial.Authority)}
+            var json = result.GetValue(CommandTree.Json);
+            var address = options.BaseAddress.GetLeftPart(UriPartial.Authority);
+            context.Write(json, new { address, signIn = link.AbsoluteUri }, $"""
+                Fonti is running at {address}
                 Open this link to sign in: {link}
                 It works once. Stop Fonti with Ctrl+C.
                 """);
@@ -89,9 +91,9 @@ internal static class ServeCommand
                 // Ctrl+C: jobs stop and campaigns pause at a checkpoint, within 30 seconds (L2-051).
             }
 
-            context.Write(false, options, "Stopping. Jobs stop and campaigns pause at their checkpoint…");
+            context.WriteMessage(json, "Stopping. Jobs stop and campaigns pause at their checkpoint…");
             await app.StopAsync(CancellationToken.None);
-            context.Write(false, options, "Stopped.");
+            context.WriteMessage(json, "Stopped.");
             return ExitCodes.Success;
         });
         return serve;

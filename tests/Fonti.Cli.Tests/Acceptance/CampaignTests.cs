@@ -40,6 +40,20 @@ public sealed class CampaignTests : IDisposable
     }
 
     [Fact]
+    public void With_json_the_result_is_one_document_and_the_progress_goes_to_standard_error()
+    {
+        Steps.OnStep = _ => home.Clock.Advance(TimeSpan.FromMinutes(30));
+
+        var result = CliRunner.Run(home, "campaign", "start", Profile, "--for", "1h", "--json");
+
+        Assert.Equal(0, result.ExitCode);
+        var campaign = JsonDocument.Parse(result.Output).RootElement;
+        Assert.Equal(("cmp_0001", "Ended: Time is up"), (campaign.GetProperty("id").GetString(), campaign.GetProperty("state").GetString()));
+        Assert.Contains("Started cmp_0001 for gta-pregnancy-early-years", result.Error);
+        Assert.Contains("Step 1 of 300, Mississauga · ", result.Error);
+    }
+
+    [Fact]
     public void A_finished_plan_ends_the_campaign_with_Plan_complete()
     {
         var result = CliRunner.Run(home, "campaign", "start", Profile, "--for", "2d");
