@@ -38,6 +38,7 @@ public static class ApplicationServices
         services.TryAddScoped<StopCampaignHandler>();
         services.TryAddScoped<ResumeCampaignHandler>();
         services.TryAddScoped<RunCampaignHandler>();
+        services.TryAddScoped<OnboardSourceHandler>();
         services.TryAddScoped<ICampaignStep, DiscoveryStep>();
         services.TryAddScoped<ImportEventsHandler>();
         return services;

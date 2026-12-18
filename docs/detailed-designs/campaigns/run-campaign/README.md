@@ -24,12 +24,26 @@ A campaign runs a profile's whole pipeline unattended, for up to 30 days: discov
   - **While a step runs**, the handler checks in every 5 seconds (`CheckEvery`). If the owner has asked the campaign to stop, it ends the step and stops at the checkpoint, well within 30 seconds; the unfinished step runs again on resume.
   - **Failures.** A failed step is counted and the campaign carries on. If Fonti is not set up (`SetupException`, such as a missing key), the campaign stops instead, because every step would fail the same way.
   - **Ctrl+C** stops the campaign at its checkpoint.
-- **`DiscoveryStep`** — the `ICampaignStep` for now: discovery for the step's one search, with the profile and the limits of L2-004, which saves candidates and approves them by rule (L2-048). The adapter, first job and schedule of L2-047 come with #28.
+- **`DiscoveryStep`** — the `ICampaignStep`. It runs discovery for the step's one search, with the profile and the limits of L2-004, which saves candidates and approves them by rule (L2-048). A candidate that is not approved stays `Proposed` for review. Each source approved by rule and not yet set up then goes to `OnboardSourceHandler` (L2-047).
+- **`OnboardSourceHandler`** — sets up an approved source without the owner (L2-047):
+  1. It records a fixture with the built-in adapter for the source's type and tests it. If that adapter cannot read the source, or fails its test, the agent generates one (L2-013).
+  2. It runs the first job, which writes the output file.
+  3. When that job succeeds, it schedules the source for every `sourceIntervalHours` of the profile: once a day for the shipped profile (L2-018).
+
+  A source that cannot be set up is marked `Needs attention` with "Could not be set up: …". The step counts it and the campaign carries on; later steps that find it again leave it alone until the owner clears it.
+- **`UsageMeter`** — the day's budget for one step, set by the runner for the step and everything it awaits (`AsyncLocal`):
+  - Every HTTP request, robots.txt and retries included, counts in `RequestLogHandler`.
+  - Every question to the model checks the budget first, and its input and output tokens count after.
+  - Once either is spent, nothing more is sent: `BudgetSpentException`.
+- **Daily budget** (L2-046):
+  - The campaign keeps the local day's requests and tokens, and their limits. Requests are the lower of the profile's and the settings' `max-requests-per-day`, or `--max-requests-per-day` up to 100,000. Tokens are the lower of the profile's and the settings' `max-tokens-per-day`.
+  - A step that runs out is not finished. The campaign waits until the next local midnight, shown as "Waiting for tomorrow's budget", and the step runs again then.
+  - While it waits, it still checks in and can be stopped, and it ends if its time runs out first.
+- **Per-host rules** — every step and job goes through the polite client, so robots.txt, its cache of 24 hours and the delay between requests to a host hold however long a campaign runs (L2-023, L2-024).
 - **`StopCampaignHandler`** and **`ResumeCampaignHandler`**:
   - A running campaign is asked to stop, and does so at its next checkpoint.
   - A campaign that has not checked in for 2 minutes (`Campaign.SilentAfter`) was interrupted by a crash or restart. Stopping it stops it at once, and resuming it carries on from its checkpoint (L2-044).
 - **`fonti campaign start|stop|resume|status`** — `start` and `resume` run the campaign in the terminal and print each checkpoint. `status` lists campaigns, or shows one with its steps, next step, counts and time left (L2-045). `fonti serve` resumes unfinished campaigns from #29.
-- **`CampaignBudget`** — requests and tokens per local day, with "Waiting for tomorrow's budget" (L2-046), comes with #28.
 - **`CoverageQuery`** — counts sources and events per category and municipality for the coverage grid (L2-056), with #34.
 
 ## Requirements

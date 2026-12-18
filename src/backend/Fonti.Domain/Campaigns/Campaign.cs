@@ -19,9 +19,10 @@ public sealed record CampaignStep(string Municipality, string Category, string O
 }
 
 /// <summary>What one step found and did, added to the campaign's progress at its checkpoint.</summary>
+/// <param name="Problems">A source of the step that could not be set up or run, with why; the campaign carries on (L2-047).</param>
 public sealed record StepOutcome(
     int CandidatesFound = 0, int ApprovedByRule = 0, int AwaitingReview = 0, int WorkingAdapters = 0, int JobsRun = 0, int EventsWritten = 0,
-    string? Failure = null);
+    string? Failure = null, IReadOnlyList<string>? Problems = null);
 
 /// <summary>
 /// Discovery and collection for one profile, unattended, for a set time (L2-044, L2-045). Its progress is
@@ -31,6 +32,10 @@ public sealed class Campaign
 {
     public const string PlanComplete = "Plan complete";
     public const string TimeIsUp = "Time is up";
+    public const string WaitingForBudget = "Waiting for tomorrow's budget";
+
+    /// <summary>The most requests a campaign may make in a local day when the owner raises it (L2-046).</summary>
+    public const int MostRequestsPerDay = 100_000;
 
     public static readonly TimeSpan Shortest = TimeSpan.FromHours(1);
     public static readonly TimeSpan Longest = TimeSpan.FromDays(30);
@@ -38,8 +43,15 @@ public sealed class Campaign
     /// <summary>A running campaign that has not checked in for this long was ended by a crash or a restart.</summary>
     public static readonly TimeSpan SilentAfter = TimeSpan.FromMinutes(2);
 
-    public Campaign(string profileId, IReadOnlyList<CampaignStep> plan, TimeSpan duration, DateTimeOffset startedAt)
+    public Campaign(string profileId, IReadOnlyList<CampaignStep> plan, TimeSpan duration, DateTimeOffset startedAt, int maxRequestsPerDay, long maxTokensPerDay)
     {
+        if (maxRequestsPerDay is < 1 or > MostRequestsPerDay || maxTokensPerDay < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxRequestsPerDay), "A campaign makes from 1 to 100,000 requests a day, and uses at least 1 token.");
+        }
+
+        MaxRequestsPerDay = maxRequestsPerDay;
+        MaxTokensPerDay = maxTokensPerDay;
         if (duration < Shortest || duration > Longest)
         {
             throw new ArgumentOutOfRangeException(nameof(duration), "A campaign runs from 1 hour to 30 days.");
@@ -109,6 +121,44 @@ public sealed class Campaign
 
     public int EventsWritten { get; private set; }
 
+    public int SourcesFailed { get; private set; }
+
+    public int MaxRequestsPerDay { get; private set; }
+
+    public long MaxTokensPerDay { get; private set; }
+
+    /// <summary>The local day that <see cref="RequestsToday"/> and <see cref="TokensToday"/> count, as yyyy-MM-dd.</summary>
+    public string? BudgetDay { get; private set; }
+
+    public int RequestsToday { get; private set; }
+
+    public long TokensToday { get; private set; }
+
+    /// <summary>The day's budget is spent; it waits until then, the next local midnight (L2-046).</summary>
+    public DateTimeOffset? WaitingUntil { get; private set; }
+
+    public int RequestsLeft(DateOnly day) => BudgetDay == Day(day) ? Math.Max(0, MaxRequestsPerDay - RequestsToday) : MaxRequestsPerDay;
+
+    public long TokensLeft(DateOnly day) => BudgetDay == Day(day) ? Math.Max(0, MaxTokensPerDay - TokensToday) : MaxTokensPerDay;
+
+    /// <summary>Adds what a step used on a local day to that day's count.</summary>
+    public void Used(DateOnly day, int requests, long tokens)
+    {
+        if (BudgetDay != Day(day))
+        {
+            BudgetDay = Day(day);
+            RequestsToday = 0;
+            TokensToday = 0;
+        }
+
+        RequestsToday += requests;
+        TokensToday += tokens;
+    }
+
+    public void WaitUntil(DateTimeOffset until) => WaitingUntil = until;
+
+    public void StopWaiting() => WaitingUntil = null;
+
     public CampaignStep? NextStep => StepsDone < Plan.Count ? Plan[StepsDone] : null;
 
     /// <summary>Running in the catalog, but nothing has run it for a while: a crash or restart ended its process.</summary>
@@ -137,12 +187,16 @@ public sealed class Campaign
         WorkingAdapters += outcome.WorkingAdapters;
         JobsRun += outcome.JobsRun;
         EventsWritten += outcome.EventsWritten;
+        SourcesFailed += outcome.Problems?.Count ?? 0;
     }
+
+    private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
     public void RequestStop() => StopRequested = State == CampaignState.Running;
 
     public void Stop(DateTimeOffset at)
     {
+        WaitingUntil = null;
         if (!IsInterrupted(at))
         {
             CheckIn(at);
@@ -165,6 +219,7 @@ public sealed class Campaign
         CheckIn(at);
         State = CampaignState.Finished;
         StopRequested = false;
+        WaitingUntil = null;
         Ended = reason;
         EndedAt = at;
     }

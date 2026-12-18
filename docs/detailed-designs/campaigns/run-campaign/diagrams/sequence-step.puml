@@ -9,6 +9,7 @@ box "Backend — Fonti Application and Domain" #ECFDF3
   participant "RunCampaignHandler" as runner
   participant "DiscoveryStep" as step
   participant "DiscoverSourcesHandler" as disc
+  participant "OnboardSourceHandler" as onboard
 end box
 box "Backend — Fonti Infrastructure" #FFF4E5
   database "Catalog" as db
@@ -20,7 +21,10 @@ else plan finished
   runner -> db : Finished, Plan complete (L2-045)
 else time is up
   runner -> db : Finished, Time is up (L2-044)
+else waiting for tomorrow's budget
+  runner -> runner : Wait until local midnight, checking in (L2-046)
 else next step
+  runner -> runner : UsageMeter with what is left of today's requests and tokens
   par every 5 seconds while the step runs
     runner -> db : Check in; stop requested?
     runner -> step : End the step if so (L2-044)
@@ -29,8 +33,15 @@ else next step
   step -> disc : Discover the step's query, limits of L2-004
   disc -> db : Save candidates, approve by rule (L2-048)
   disc --> step : Added and their states
+  loop each source approved by rule, not yet set up
+    step -> onboard : Adapter, fixture and test, or generate one (L2-047)
+    onboard -> db : First job and file, then run once a day (L2-047)
+  end
   step --> runner : Step outcome
-  runner -> db : Checkpoint: step done and counts (L2-044)
+  alt budget spent during the step
+    runner -> db : Usage; wait until local midnight; the step runs again (L2-046)
+  else
+    runner -> db : Checkpoint: step done, counts and usage (L2-044)
+  end
 end
-note over runner : Budgets and the adapter, first job and schedule of each approved source come with #28
 @enduml

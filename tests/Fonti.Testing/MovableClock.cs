@@ -13,6 +13,24 @@ public sealed class MovableClock : TimeProvider
 
     private readonly List<Timer> timers = [];
 
+    private readonly List<(TimeSpan AtLeast, TaskCompletionSource Set)> watches = [];
+
+    /// <summary>Done once code sets a timer at least this far ahead, such as a wait until tomorrow.</summary>
+    public Task TimerSetAtLeast(TimeSpan ahead)
+    {
+        lock (timers)
+        {
+            if (timers.Any(t => t.Due - now >= ahead))
+            {
+                return Task.CompletedTask;
+            }
+
+            var set = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            watches.Add((ahead, set));
+            return set.Task;
+        }
+    }
+
     /// <summary>Moves the time on, and fires every timer that falls due on the way, such as a Task.Delay on this clock.</summary>
     public void Advance(TimeSpan time)
     {
@@ -64,6 +82,11 @@ public sealed class MovableClock : TimeProvider
                 if (Due is not null)
                 {
                     clock.timers.Add(this);
+                    foreach (var watch in clock.watches.Where(w => dueTime >= w.AtLeast).ToList())
+                    {
+                        clock.watches.Remove(watch);
+                        watch.Set.TrySetResult();
+                    }
                 }
             }
 

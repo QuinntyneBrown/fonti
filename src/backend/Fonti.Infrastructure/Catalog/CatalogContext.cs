@@ -148,12 +148,15 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
                 campaign.Property<DateTimeOffset>(time).HasConversion(t => t.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
             }
 
+            campaign.Property(c => c.BudgetDay);
+            campaign.Property(c => c.WaitingUntil).HasConversion(t => t!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
             campaign.Property(c => c.EndedAt).HasConversion(t => t!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
             foreach (var count in new[]
             {
                 nameof(Campaign.DurationMinutes), nameof(Campaign.RunningSeconds), nameof(Campaign.StepsDone), nameof(Campaign.StepsFailed),
                 nameof(Campaign.CandidatesFound), nameof(Campaign.ApprovedByRule), nameof(Campaign.AwaitingReview),
-                nameof(Campaign.WorkingAdapters), nameof(Campaign.JobsRun), nameof(Campaign.EventsWritten),
+                nameof(Campaign.WorkingAdapters), nameof(Campaign.JobsRun), nameof(Campaign.EventsWritten), nameof(Campaign.SourcesFailed),
+                nameof(Campaign.MaxRequestsPerDay), nameof(Campaign.MaxTokensPerDay), nameof(Campaign.RequestsToday), nameof(Campaign.TokensToday),
             })
             {
                 campaign.Property(count);

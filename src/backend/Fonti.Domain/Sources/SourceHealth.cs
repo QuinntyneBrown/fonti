@@ -11,6 +11,9 @@ public sealed record JobRun(DateTimeOffset StartedAt, bool Succeeded, int Items 
 public static class SourceHealth
 {
     public const string NoItems = "Returned no items";
+
+    /// <summary>A campaign approved it but could not give it a working adapter or run its first job (L2-047).</summary>
+    public const string NotSetUp = "Could not be set up";
     public const string Failing = "Failed 3 runs in a row";
     public const string Challenged = "The source asked for a sign-in or a bot check";
     public const int FailuresAllowed = 3;

@@ -29,6 +29,9 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<int>("AwaitingReview")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("BudgetDay")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("CandidatesFound")
                         .HasColumnType("INTEGER");
 
@@ -50,6 +53,12 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<int>("JobsRun")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("MaxRequestsPerDay")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("MaxTokensPerDay")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Plan")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -58,7 +67,13 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("RequestsToday")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("RunningSeconds")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SourcesFailed")
                         .HasColumnType("INTEGER");
 
                     b.Property<long>("StartedAt")
@@ -77,6 +92,12 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("StopRequested")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("TokensToday")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("WaitingUntil")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("WorkingAdapters")

@@ -1,3 +1,4 @@
+using Fonti.Application.Campaigns;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Fonti.Agent;
@@ -65,9 +66,13 @@ public sealed class FakeLanguageModel : ILanguageModel
         return this;
     }
 
+    /// <summary>The tokens each answer uses, counted against a campaign's budget as the real model's are.</summary>
+    public long TokensPerAnswer { get; set; }
+
     public Task<IReadOnlyList<SearchHit>> SearchAsync(ModelQuestion question, int searches, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        Spend();
         Searches.Add(question);
         OnSearch();
         return Task.FromResult<IReadOnlyList<SearchHit>>([.. hits]);
@@ -76,6 +81,7 @@ public sealed class FakeLanguageModel : ILanguageModel
     public Task<JsonElement?> AskAsync(ModelQuestion question, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        Spend();
         Questions.Add(question);
         var data = JsonNode.Parse(question.Data)!;
         if (data["results"] is JsonArray results)
@@ -115,4 +121,10 @@ public sealed class FakeLanguageModel : ILanguageModel
     }
 
     private static Task<JsonElement?> Answer(object answer) => Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(answer));
+
+    private void Spend()
+    {
+        UsageMeter.Current?.BeforeQuestion();
+        UsageMeter.Current?.CountTokens(TokensPerAnswer);
+    }
 }
