@@ -34,4 +34,4 @@
 | Judge source quality | Score sources, compare them and find duplicates | 3 | 95% |
 | Troubleshoot sources | Flag, log and work through broken sources one at a time | 3 | 95% |
 | Mark sources public or private | Record each source's visibility and keep private ones out of exports | 1 | 95% |
-| Tag sources, jobs and campaigns | Keep one set of tags, put them on sources, job runs and campaigns, find records by them and maintain them (L2-077) | 6 | 15% |
+| Tag sources, jobs and campaigns | Keep one set of tags, put them on sources, job runs and campaigns, find records by them, and list, create and edit them in Manage tags (L2-077, L2-078) | 6 | 15% |
