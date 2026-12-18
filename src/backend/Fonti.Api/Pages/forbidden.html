@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wrong address · Fonti</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #f6f5f2; --surface: #fff; --ink: #1d1b18; --muted: #5f5a52; --line: #e3dfd7; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #161513; --surface: #1f1d1a; --ink: #f2efe9; --muted: #b3ada3; --line: #34302a; } }
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
+        font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main { max-width: 34rem; margin: 1.5rem; padding: 2rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+      .brand { font-weight: 600; letter-spacing: -0.01em; margin: 0 0 1.5rem; }
+      h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.75rem; }
+      p { margin: 0 0 0.75rem; }
+      .note { color: var(--muted); font-size: 0.875rem; margin: 0; }
+      code { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 0.9em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="brand">Fonti</p>
+      <h1>Fonti only answers on this computer</h1>
+      <p>This address isn’t one Fonti accepts. Open it as <code>http://127.0.0.1:FONTI_PORT</code> or <code>http://localhost:FONTI_PORT</code>.</p>
+      <p class="note">Fonti refuses other host names so that no web page can reach it through your browser.</p>
+    </main>
+  </body>
+</html>

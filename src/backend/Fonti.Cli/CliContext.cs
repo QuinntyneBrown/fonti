@@ -32,18 +32,16 @@ internal sealed class CliContext(
     };
 
     private ServiceProvider? services;
+    private bool verbose;
 
     private ServiceProvider Services => services ?? throw new InvalidOperationException("The command has not been prepared.");
 
     /// <summary>Creates the data folder and brings the catalog up to date, before the command runs (L2-005).</summary>
     public async Task PrepareAsync(bool verbose, CancellationToken cancellationToken)
     {
-        var registered = new ServiceCollection()
-            .AddFontiInfrastructure(environment, verbose ? error : null)
-            .AddFontiAgent(InfrastructureServices.CreateServiceTransport)
-            .AddFontiAdapters()
-            .AddFontiApplication();
-        replace?.Invoke(registered);
+        this.verbose = verbose;
+        var registered = new ServiceCollection();
+        Register(registered);
         services = registered.BuildServiceProvider(validateScopes: true);
         services.GetRequiredService<DataFolder>().Create();
         services.GetRequiredService<IEventFiles>().Sweep();
@@ -52,6 +50,24 @@ internal sealed class CliContext(
         await scope.ServiceProvider.GetRequiredService<CatalogMigrator>().MigrateAsync(cancellationToken);
         await services.GetRequiredService<KnownSecrets>().MaskAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// Adds Fonti's services, then <paramref name="more"/>, such as the web interface's, then the
+    /// replacements tests make. fonti serve registers them again in its own host.
+    /// </summary>
+    public void Register(IServiceCollection registered, Action<IServiceCollection>? more = null)
+    {
+        registered
+            .AddFontiInfrastructure(environment, verbose ? error : null)
+            .AddFontiAgent(InfrastructureServices.CreateServiceTransport)
+            .AddFontiAdapters()
+            .AddFontiApplication();
+        more?.Invoke(registered);
+        replace?.Invoke(registered);
+    }
+
+    public T Get<T>()
+        where T : notnull => Services.GetRequiredService<T>();
 
     public AsyncServiceScope Scope() => Services.CreateAsyncScope();
 

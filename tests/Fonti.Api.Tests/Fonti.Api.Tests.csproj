@@ -4,4 +4,9 @@
     <ProjectReference Include="..\..\src\backend\Fonti.Api\Fonti.Api.csproj" />
   </ItemGroup>
 
+  <!-- An in-memory server: the tests open no port (tests/BannedSymbols.txt). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+  </ItemGroup>
+
 </Project>

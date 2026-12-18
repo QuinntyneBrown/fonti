@@ -5,4 +5,9 @@
     <ProjectReference Include="..\Fonti.Testing\Fonti.Testing.csproj" />
   </ItemGroup>
 
+  <!-- fonti serve runs on an in-memory server: the tests open no port. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+  </ItemGroup>
+
 </Project>

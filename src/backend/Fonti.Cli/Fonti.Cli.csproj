@@ -1,10 +1,17 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\Fonti.Application\Fonti.Application.csproj" />
     <ProjectReference Include="..\Fonti.Infrastructure\Fonti.Infrastructure.csproj" />
     <ProjectReference Include="..\Fonti.Agent\Fonti.Agent.csproj" />
     <ProjectReference Include="..\Fonti.Adapters\Fonti.Adapters.csproj" />
+    <ProjectReference Include="..\Fonti.Api\Fonti.Api.csproj" />
+    <ProjectReference Include="..\Fonti.Worker\Fonti.Worker.csproj" />
+  </ItemGroup>
+
+  <!-- fonti serve hosts the built web interface from wwwroot beside the command, when it has been built. -->
+  <ItemGroup>
+    <Content Include="..\..\frontend\dist\fonti\browser\**\*" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

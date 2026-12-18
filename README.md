@@ -156,7 +156,20 @@ The first command you run creates the data folder and the catalog (`fonti.db`).
 fonti serve
 ```
 
-This starts the web interface at `http://127.0.0.1:4590`, along with the worker that runs campaigns and scheduled jobs. It prints a one-time sign-in link and opens it in your browser; pass `--no-open` to skip that. The interface listens only on the loopback address, and it refuses any other host name.
+This starts the web interface at `http://127.0.0.1:4590`, along with the worker that runs scheduled jobs and carries on with any campaign that was interrupted. It prints a one-time sign-in link and opens it in your browser:
+
+```text
+Fonti is running at http://127.0.0.1:4590
+Open this link to sign in: http://127.0.0.1:4590/sign-in?token=…
+It works once. Stop Fonti with Ctrl+C.
+```
+
+- `--no-open` prints the link without opening it, and `--port <n>` uses another port.
+- `--host` accepts only `127.0.0.1`, `localhost` or `::1`.
+- The link works once. To sign in another browser, or after a restart, stop Fonti and run `fonti serve` again for a new link.
+- The interface refuses any other host name, and every change needs the session's CSRF token from a Fonti page.
+
+`fonti serve` hosts the interface that `npm run build` in `src/frontend` makes. The build is copied beside the `fonti` command when the backend builds. Without it, only the API answers.
 
 | Screen | What you can do |
 |---|---|

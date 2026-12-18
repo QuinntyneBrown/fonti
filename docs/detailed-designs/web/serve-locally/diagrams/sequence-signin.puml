@@ -7,30 +7,42 @@ skinparam defaultFontName Arial
 skinparam ArrowColor #344054
 actor "Owner" as actor
 box "Frontend — Fonti web interface" #E0F2FE
-  participant "Browser and app shell" as page
+  participant "Sign-in page" as page
+  participant "App shell" as shell
 end box
 box "Backend — Fonti.Api application" #D1FADF
-  participant "HostCheckMiddleware" as host
-  participant "SignInEndpoint" as sign
-  participant "CsrfMiddleware" as csrf
+  participant "HostCheck" as host
+  participant "RequestGuard" as guard
+  participant "SessionEndpoints" as sign
   participant "Feature endpoint" as ep
 end box
 actor -> page : Open link printed by fonti serve (L2-051)
-page -> host : GET /sign-in?token=... Host 127.0.0.1:4590
-host -> host : Host is loopback with port (L2-052)
-host -> sign : Next
+page -> host : POST /api/session with the token, Origin; Host 127.0.0.1:4590
+host -> host : Host is a loopback name with the port, or 403 (L2-052)
+host -> guard : Next
+guard -> guard : Same Origin; the token stands in for the CSRF token
+guard -> sign : Next
 alt token unused
-  sign --> page : Set HttpOnly SameSite=Strict cookie, redirect to /
+  sign --> page : 204, HttpOnly SameSite=Strict session cookie and CSRF cookie (L2-052)
+  page -> shell : Open the dashboard
 else used or unknown
-  sign --> page : "This link was already used"
+  sign --> page : 410, "This link was already used"
 end
-actor -> page : Approve a source
-page -> host : POST with cookie, CSRF token, Origin
-host -> csrf : Next
-alt token or Origin wrong
-  csrf --> page : 403 (L2-052)
+shell -> host : GET /api/session with the cookie
+host -> guard : Next
+alt no session
+  guard --> shell : 401, the shell opens the sign-in page
+else signed in
+  guard -> sign : Next
+  sign --> shell : Address and version for the rail (L2-058)
+end
+actor -> shell : Make a change
+shell -> host : POST, PUT or DELETE with cookie, X-Fonti-Xsrf and Origin
+host -> guard : Next
+alt method, Origin or CSRF token wrong
+  guard --> shell : 403 (L2-052)
 else valid
-  csrf -> ep : Next
-  ep --> page : 200 and a change on /api/stream within 2 s (L2-057)
+  guard -> ep : Next
+  ep --> shell : The change
 end
 @enduml

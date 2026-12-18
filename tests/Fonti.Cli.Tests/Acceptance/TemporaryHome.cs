@@ -27,6 +27,15 @@ internal sealed class TemporaryHome : IDisposable
 
     public FakeImportTargets Imports { get; } = new();
 
+    /// <summary>The server fonti serve runs on: in memory, so that no test opens a port.</summary>
+    public FakeWebServer Server { get; } = new();
+
+    /// <summary>The browser fonti serve opens, which only records the link.</summary>
+    public FakeBrowser Browser { get; } = new();
+
+    /// <summary>Other replacements the test makes.</summary>
+    public Action<IServiceCollection>? More { get; set; }
+
     /// <summary>When set, campaigns run these steps instead of discovery.</summary>
     public FakeCampaignSteps? Steps { get; set; }
 
@@ -55,10 +64,15 @@ internal sealed class TemporaryHome : IDisposable
         {
             services.AddSingleton(adapter);
         }
+
+        services.Replace(ServiceDescriptor.Singleton<IBrowser>(Browser));
+        services.Replace(ServiceDescriptor.Singleton<Microsoft.AspNetCore.Hosting.Server.IServer>(Server.For));
+        More?.Invoke(services);
     }
 
     public void Dispose()
     {
+        Server.Dispose();
         if (Directory.Exists(Path))
         {
             Directory.Delete(Path, recursive: true);

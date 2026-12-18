@@ -68,6 +68,7 @@ export * from './lib/source-list/source-list';
 export * from './lib/source-attention/source-attention';
 export * from './lib/source-panel/source-panel';
 export * from './lib/button/button.directive';
+export * from './lib/button/button-link.directive';
 export * from './lib/link/link.directive';
 export * from './lib/skip-link/skip-link.directive';
 export * from './lib/back-link-admin/back-link-admin.directive';

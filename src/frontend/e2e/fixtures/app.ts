@@ -19,6 +19,19 @@ const CONTENT_TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
+/**
+ * The Content Security Policy fonti serve sends with every page (SecurityHeaders.Policy in Fonti.Api),
+ * so that a test fails as the real page would if the app needed inline script or style (L2-052).
+ */
+export function policy(nonce: string): string {
+  return (
+    `default-src 'self'; script-src 'self'; style-src 'self' 'nonce-${nonce}'; connect-src 'self'; img-src 'self' data:; font-src 'self'; ` +
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  );
+}
+
+let pages = 0;
+
 const files = new Map<string, Buffer | null>();
 
 function read(path: string): Buffer | null {
@@ -51,6 +64,16 @@ export async function serveApp(context: BrowserContext, blocked: string[]): Prom
     if (body === null) {
       blocked.push(`GET ${url.pathname} (not in the build)`);
       await route.fulfill({ status: 404 });
+      return;
+    }
+    if (path === '/index.html') {
+      // As fonti serve does: each page gets its own nonce for Angular's style elements.
+      const nonce = `e2e${++pages}`;
+      await route.fulfill({
+        body: body.toString('utf8').replaceAll('FONTI_CSP_NONCE', nonce),
+        contentType: CONTENT_TYPES['.html'],
+        headers: { 'Content-Security-Policy': policy(nonce) },
+      });
       return;
     }
     await route.fulfill({ body, contentType: CONTENT_TYPES[extname(path)] });
