@@ -1,11 +1,12 @@
 import { Routes } from '@angular/router';
+import { SourcesPage } from './sources-page';
 
 /** The drawer is a child route, so opening and closing a source keeps the list as it is. */
 export const SOURCES_ROUTES: Routes = [
   {
     path: '',
     title: 'Sources · Fonti',
-    loadComponent: () => import('./sources-page').then((m) => m.SourcesPage),
+    component: SourcesPage,
     children: [
       { path: '', children: [] },
       {
