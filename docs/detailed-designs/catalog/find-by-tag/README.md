@@ -13,7 +13,7 @@
 - **kind toggles** — Sources, Jobs and Campaigns, each switched on or off by itself
 - **finder state** — the needed and left-out tags, the match, the text, the kinds and the page, kept in the address
 
-Editing a record's tags beside a result is [its own feature](../edit-record-tags/README.md). Typing the search as a query, and merging or deleting a tag are later features. This design leaves a place for each: a row has a slot for actions, the server filters by a tag condition that a parsed query can build, and the finder reads its tags from the page, which reloads them after any change.
+Editing a record's tags beside a result is [its own feature](../edit-record-tags/README.md), and so are [typing the search as a query](../query-tags/README.md) and [merging or deleting a tag](../merge-delete-tags/README.md). This design leaves a place for each: a row has a slot for actions, the server filters by a tag condition that a parsed query can build, and the finder reads its tags from the page, which reloads them after any change.
 
 ## Description
 
