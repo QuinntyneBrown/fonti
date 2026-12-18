@@ -7,6 +7,7 @@ One short, narrated film for each journey in [journeys.md](../journeys.md), made
 | Set up the workspace | [01-set-up-the-workspace.mp4](01-set-up-the-workspace/01-set-up-the-workspace.mp4) | 2:17 |
 | Set up the first profile | [02-set-up-the-first-profile.mp4](02-set-up-the-first-profile/02-set-up-the-first-profile.mp4) | 2:04 |
 | Import events into a database | [03-import-events-into-a-database.mp4](03-import-events-into-a-database/03-import-events-into-a-database.mp4) | 2:09 |
+| Configure Fonti | [04-configure-fonti.mp4](04-configure-fonti/04-configure-fonti.mp4) | 2:12 |
 
 ## The standard
 
