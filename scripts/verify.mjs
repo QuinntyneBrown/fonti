@@ -90,7 +90,7 @@ async function verifyFrontend() {
 
 // Built once and then tested: faster than letting dotnet test build each test project, and it shows which part is slow.
 async function verifyBackend() {
-  await step('backend build', 'dotnet build src/backend/Fonti.sln --nologo');
+  await step('backend build', 'dotnet build src/backend/Fonti.sln --nologo -p:FontiWithoutInterface=true');
   await step('backend test', 'dotnet test src/backend/Fonti.sln --nologo --no-build');
 }
 

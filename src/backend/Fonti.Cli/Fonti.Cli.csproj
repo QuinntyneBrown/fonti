@@ -9,8 +9,9 @@
     <ProjectReference Include="..\Fonti.Worker\Fonti.Worker.csproj" />
   </ItemGroup>
 
-  <!-- fonti serve hosts the built web interface from wwwroot beside the command, when it has been built. -->
-  <ItemGroup>
+  <!-- fonti serve hosts the built web interface from wwwroot beside the command, when it has been built.
+       scripts/verify.mjs sets FontiWithoutInterface: no test needs it, and the frontend build rewrites dist at the same time. -->
+  <ItemGroup Condition="'$(FontiWithoutInterface)' != 'true'">
     <Content Include="..\..\frontend\dist\fonti\browser\**\*" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
