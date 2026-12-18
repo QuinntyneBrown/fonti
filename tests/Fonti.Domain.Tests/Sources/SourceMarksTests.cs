@@ -12,20 +12,22 @@ public class SourceMarksTests
     private static readonly DateTimeOffset Noon = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public void Tags_are_kept_once_in_lower_case_and_trimmed()
+    public void Tags_are_kept_once_as_written_and_trimmed_whatever_their_capitals()
     {
         var source = Feed();
 
         Assert.Null(source.Tag("  Library  Drop-ins "));
         Assert.Null(source.Tag("library drop-ins"));
 
-        Assert.Equal(["library drop-ins"], source.Tags);
+        Assert.Null(source.Tag("Prenatal classes at hospitals and birth centres in Peel 2027"));
+
+        Assert.Equal(["Library Drop-ins", "Prenatal classes at hospitals and birth centres in Peel 2027"], source.Tags);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("kids!")]
-    [InlineData("a-tag-that-goes-on-for-far-more-than-forty-letters")]
+    [InlineData("a tag that goes on and on for one more than sixty letters in all")]
     public void A_tag_outside_the_rule_is_refused(string tag)
     {
         var source = Feed();

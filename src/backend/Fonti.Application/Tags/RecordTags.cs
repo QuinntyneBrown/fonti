@@ -20,9 +20,7 @@ public sealed record RecordTagView(string Id, string Name, string Colour);
 public sealed class RecordTags(ITagStore tags, ISourceStore sources, IRunStore runs, ICampaignStore campaigns)
 {
     public async Task<IReadOnlyList<TagView>> ListAsync(CancellationToken cancellationToken) =>
-        [.. (await tags.ListAsync(cancellationToken)).Select(use => new TagView(
-            use.Tag.Id, use.Tag.Name, use.Tag.Colour.KebabName(), use.Tag.Description, use.Tag.CreatedBy, use.Tag.CreatedAt,
-            use.Sources, use.Jobs, use.Campaigns))];
+        [.. (await tags.ListAsync(cancellationToken)).Select(TagCatalog.Shown)];
 
     /// <exception cref="NotFoundException">There is no such kind of record, or no record with that ID.</exception>
     public async Task<IReadOnlyList<RecordTagView>> OfAsync(string kind, string id, CancellationToken cancellationToken)

@@ -37,7 +37,7 @@ public sealed record SourceFacts(Source Source, RunResult? LastResult, SourceRun
         "access" => [SourceCriteria.NameOf(Source.Access)],
         "favourite" => [Source.Favourite ? "true" : "false"],
         "troubleshooting" => [Source.Troubleshooting ? "true" : "false"],
-        "tag" => Source.Tags,
+        "tag" => Source.Tags.Select(Fonti.Domain.Tags.Tag.LookupOf),
         "collection" => Collections.Select(c => c.Id),
         "rating" => [Source.Rating?.ToString(CultureInfo.InvariantCulture) ?? "none"],
         "domain" => [Domain],
@@ -61,6 +61,7 @@ public sealed record SourceFacts(Source Source, RunResult? LastResult, SourceRun
     {
         "topic" => Source.Topics.FirstOrDefault(t => t.Slug == value)?.Name ?? value,
         "collection" => Collections.FirstOrDefault(c => c.Id == value)?.Name ?? value,
+        "tag" => Source.Tags.FirstOrDefault(t => Fonti.Domain.Tags.Tag.LookupOf(t) == value) ?? value,
         _ => value,
     };
 }

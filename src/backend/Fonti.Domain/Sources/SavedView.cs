@@ -23,4 +23,39 @@ public sealed class SavedView(string name, string query)
     public void Rename(string name) => Name = name;
 
     public void Show(string query) => Query = query;
+
+    /// <summary>
+    /// Makes a filter by a tag follow the tag to its new name (L2-078). Only the <c>tag=</c> filter
+    /// changes: a <c>tag:</c> word in the search is text the owner typed.
+    /// </summary>
+    /// <param name="from">The lookup name the tag had.</param>
+    /// <param name="to">The name it has now.</param>
+    /// <returns>Whether the view changed.</returns>
+    public bool RenameTag(string from, string to)
+    {
+        var pairs = Query.Split('&');
+        for (var i = 0; i < pairs.Length; i++)
+        {
+            if (pairs[i].StartsWith("tag=", StringComparison.Ordinal))
+            {
+                pairs[i] = "tag=" + string.Join(',', pairs[i][4..].Split(',').Select(value => Renamed(value, from, to)));
+            }
+        }
+
+        var query = string.Join('&', pairs);
+        if (query == Query)
+        {
+            return false;
+        }
+
+        Query = query;
+        return true;
+    }
+
+    private static string Renamed(string value, string from, string to)
+    {
+        var text = Uri.UnescapeDataString(value.Replace('+', ' ')).Trim();
+        var not = text.StartsWith('!');
+        return Tags.Tag.LookupOf(not ? text[1..] : text) == from ? (not ? "!" : "") + Uri.EscapeDataString(to) : value;
+    }
 }
