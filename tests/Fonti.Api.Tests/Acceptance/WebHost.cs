@@ -1,6 +1,9 @@
 using System.Net.Http.Json;
+using Fonti.Adapters;
+using Fonti.Agent;
 using Fonti.Api;
 using Fonti.Application;
+using Fonti.Application.Fetching;
 using Fonti.Infrastructure;
 using Fonti.Testing;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -27,8 +30,13 @@ internal sealed class WebHost : IAsyncDisposable
         File.WriteAllText(Path.Combine(root, "main.js"), "console.log('Fonti');");
         app = FontiWeb.Build(new WebOptions("127.0.0.1", 4590, root, "0.1.0", "/home/owner/.fonti/logs"), services =>
         {
-            services.AddFontiInfrastructure(name => name == "FONTI_HOME" ? Path.Combine(root, "home") : null).AddFontiApplication();
+            services.AddFontiInfrastructure(name => name == "FONTI_HOME" ? Path.Combine(root, "home") : null)
+                .AddFontiAgent(InfrastructureServices.CreateServiceTransport)
+                .AddFontiAdapters()
+                .AddFontiApplication();
             Catalog.Replace(services);
+            services.Replace(ServiceDescriptor.Singleton<IPoliteHttpClient>(Sites));
+            services.Replace(ServiceDescriptor.Singleton<ILanguageModel>(Model));
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
             services.AddSingleton<IHostLifetime, NoopLifetime>();
             services.AddSingleton<IServer>(provider => new TestServer(provider));
@@ -38,6 +46,13 @@ internal sealed class WebHost : IAsyncDisposable
     public FakeCatalog Catalog { get; } = new();
 
     public MovableClock Clock { get; } = new();
+
+    /// <summary>Every site a source reaches, answered from memory.</summary>
+    public FakeSites Sites { get; } = new();
+
+    public FakeLanguageModel Model { get; } = new();
+
+    public AdapterGenerations Generations => app.Services.GetRequiredService<AdapterGenerations>();
 
     /// <summary>Stops the host as Ctrl+C on fonti serve does.</summary>
     public Task StopAsync() => app.StopAsync();

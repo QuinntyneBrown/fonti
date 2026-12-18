@@ -46,6 +46,11 @@ export const TERMS: Record<TermsVerdict, string> = {
   forbids: 'Forbid automated access',
 };
 
+/** Whether a built-in adapter reads this type, so that there is no adapter to generate. */
+export function hasBuiltIn(type: SourceType): boolean {
+  return BUILT_IN.includes(type);
+}
+
 /** Approved, but no built-in adapter reads its type and none has been generated. */
 export function needsAdapter(line: SourceLineDto): boolean {
   return line.state === 'approved' && !line.adapter && !BUILT_IN.includes(line.type);

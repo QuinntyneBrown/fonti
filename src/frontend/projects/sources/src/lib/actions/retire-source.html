@@ -1,0 +1,17 @@
+@let s = source();
+<fn-dialog [(open)]="open" size="sm" [heading]="'Retire ' + s.line.name + '?'">
+  @if (failed() !== undefined) {
+    <fn-alert tone="danger">
+      <p><b>Couldn’t retire it.</b> {{ failed() ?? 'The catalog didn’t answer. Try again.' }}</p>
+    </fn-alert>
+  }
+  <p class="dialog__desc">
+    {{ s.line.name }} stops running for good. Its {{ plural(s.runCount, 'run', 'runs') }} and the
+    {{ plural(s.eventsWritten, 'event', 'events') }} already written stay. You can’t undo this; a later campaign can
+    propose it again.
+  </p>
+  <button footer fnButton [disabled]="busy()" (click)="open.set(false)">Keep it</button>
+  <button footer fnButton variant="danger" [busy]="busy()" (click)="retire()">
+    {{ busy() ? 'Retiring…' : failed() !== undefined ? 'Try again' : 'Retire' }}
+  </button>
+</fn-dialog>

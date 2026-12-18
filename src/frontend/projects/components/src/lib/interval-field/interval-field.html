@@ -1,0 +1,28 @@
+<fn-form-field [controlId]="controlId()" [label]="label()" [help]="help()" [error]="error()">
+  <div class="cluster">
+    <input
+      fnTextField
+      class="interval-field__count"
+      #countInput
+      type="number"
+      min="1"
+      inputmode="numeric"
+      [name]="controlId()"
+      [disabled]="disabled()"
+      [value]="count()"
+      (input)="count.set(countInput.value)"
+    />
+    <select
+      #unitSelect
+      class="select interval-field__unit"
+      aria-label="Unit"
+      [name]="controlId() + '-unit'"
+      [disabled]="disabled()"
+      (change)="unit.set($any(unitSelect.value))"
+    >
+      @for (option of units; track option) {
+        <option [value]="option" [selected]="unit() === option">{{ option }}</option>
+      }
+    </select>
+  </div>
+</fn-form-field>

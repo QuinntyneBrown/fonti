@@ -37,7 +37,7 @@
       </fn-alert>
     } @else if (s.line.state === 'retired') {
       <p class="text-muted src-said">
-        Retired {{ s.retiredAt ? dateTime(s.retiredAt) : '' }}. It can’t run again; its {{ s.runCount }}
+        {{ retired() }} It can’t run again; its {{ s.runCount }}
         {{ s.runCount === 1 ? 'run stays' : 'runs stay' }} in the history.
       </p>
     }
@@ -62,5 +62,59 @@
       <fn-recent-runs [runs]="runs()" [allHref]="s.runCount ? '/jobs?source=' + s.line.id : null" />
     }
   }
-  <button footer fnButton (click)="close()">Close</button>
+  <ng-container ngProjectAs="[footer]">
+    @switch (footer()) {
+      @case ('review') {
+        <button fnButton variant="ghost" (click)="action.set('reject')">Reject</button>
+        <button fnButton variant="primary" (click)="action.set('approve')">Approve</button>
+      }
+      @case ('approved') {
+        <button fnButton variant="ghost" (click)="action.set('retire')">Retire</button>
+        <button fnButton variant="ghost" (click)="action.set('schedule')">Schedule</button>
+      }
+      @case ('repair') {
+        @if (hasAdapter()) {
+          <button fnButton variant="ghost" [busy]="recording()" (click)="record()">
+            {{ recording() ? 'Recording…' : 'Record fixture' }}
+          </button>
+          <button fnButton variant="ghost" [busy]="testing()" (click)="test()">
+            {{ testing() ? 'Testing…' : 'Test adapter' }}
+          </button>
+        }
+        @if (canGenerate()) {
+          <button fnButton variant="primary" (click)="action.set('generate')">Generate a new adapter</button>
+        }
+      }
+      @case ('adapter') {
+        <button fnButton variant="ghost" disabled>Test adapter</button>
+        <button fnButton variant="primary" (click)="action.set('generate')">Generate adapter</button>
+      }
+      @default {
+        <button fnButton [variant]="s ? 'primary' : ''" (click)="close()">Close</button>
+      }
+    }
+  </ng-container>
 </fn-dialog>
+@if (s) {
+  <fn-approve-source
+    [source]="s"
+    [open]="action() === 'approve'"
+    (openChange)="opened('approve', $event)"
+    (done)="changed($event)"
+    (rejectInstead)="action.set('reject')"
+  />
+  <fn-reject-source [source]="s" [open]="action() === 'reject'" (openChange)="opened('reject', $event)" (done)="changed($event)" />
+  <fn-retire-source [source]="s" [open]="action() === 'retire'" (openChange)="opened('retire', $event)" (done)="changed($event)" />
+  <fn-schedule-source
+    [source]="s"
+    [open]="action() === 'schedule'"
+    (openChange)="opened('schedule', $event)"
+    (done)="changed($event)"
+  />
+  <fn-generate-adapter
+    [source]="s"
+    [open]="action() === 'generate'"
+    (openChange)="opened('generate', $event)"
+    (finished)="reload()"
+  />
+}

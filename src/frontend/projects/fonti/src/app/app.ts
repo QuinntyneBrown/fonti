@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { LiveUpdates, ServerErrors, SessionService } from '@fonti/api';
-import { Alert, AppShell, ButtonDirective, Section, Theme, destinations } from '@fonti/components';
+import { Alert, AppShell, ButtonDirective, Section, Theme, ToastOutlet, destinations } from '@fonti/components';
 import { filter, map } from 'rxjs';
 import { ServerErrorPage } from './pages/server-error-page';
 
@@ -14,7 +14,7 @@ const THEME_KEY = 'fonti-theme';
  */
 @Component({
   selector: 'fn-root',
-  imports: [Alert, AppShell, ButtonDirective, RouterOutlet, ServerErrorPage],
+  imports: [Alert, AppShell, ButtonDirective, RouterOutlet, ServerErrorPage, ToastOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   host: { '(click)': 'follow($event)' },

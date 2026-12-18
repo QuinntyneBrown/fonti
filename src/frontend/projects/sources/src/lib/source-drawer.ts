@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { LiveUpdates, SourceDetailsDto, SourceRunDto, SourcesApi } from '@fonti/api';
+import { ActionRefused, LiveUpdates, SourceDetailsDto, SourceRunDto, SourcesApi } from '@fonti/api';
 import {
   Alert,
   ButtonDirective,
@@ -13,6 +13,7 @@ import {
   SampleList,
   Skeleton,
   SourceStatus,
+  Toasts,
   dateTime,
   dayTime,
   duration,
@@ -20,12 +21,33 @@ import {
   plural,
   until,
 } from '@fonti/components';
-import { TERMS, TYPE_NAMES, inARow, needsAdapter, status } from './words';
+import { ApproveSource } from './actions/approve-source';
+import { GenerateAdapter } from './actions/generate-adapter';
+import { RejectSource } from './actions/reject-source';
+import { RetireSource } from './actions/retire-source';
+import { ScheduleSource } from './actions/schedule-source';
+import { TERMS, TYPE_NAMES, address, hasBuiltIn, inARow, needsAdapter, status } from './words';
 
 /** One source in a drawer from the right, over the list, in each of its states (L2-055, L2-008, L2-035). */
 @Component({
   selector: 'fn-source-drawer',
-  imports: [Alert, ButtonDirective, DescriptionList, Dialog, Icon, Quote, RecentRuns, SampleList, Skeleton, SourceStatus],
+  imports: [
+    Alert,
+    ApproveSource,
+    ButtonDirective,
+    DescriptionList,
+    Dialog,
+    GenerateAdapter,
+    Icon,
+    Quote,
+    RecentRuns,
+    RejectSource,
+    RetireSource,
+    SampleList,
+    ScheduleSource,
+    Skeleton,
+    SourceStatus,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './source-drawer.html',
 })
@@ -33,6 +55,7 @@ export class SourceDrawer {
   private readonly api = inject(SourcesApi);
   private readonly live = inject(LiveUpdates);
   private readonly router = inject(Router);
+  private readonly toasts = inject(Toasts);
 
   /** From /sources/:id. */
   readonly id = input.required<string>();
@@ -40,6 +63,10 @@ export class SourceDrawer {
   protected readonly open = signal(true);
   protected readonly source = signal<SourceDetailsDto | null>(null);
   protected readonly problem = signal<'missing' | 'failed' | null>(null);
+  /** The dialog open over the drawer. */
+  protected readonly action = signal<'approve' | 'reject' | 'retire' | 'schedule' | 'generate' | null>(null);
+  protected readonly recording = signal(false);
+  protected readonly testing = signal(false);
   private request = 0;
 
   protected readonly status = computed(() => {
@@ -50,6 +77,33 @@ export class SourceDrawer {
   protected readonly noAdapter = computed(() => {
     const s = this.source();
     return !!s && needsAdapter(s.line);
+  });
+
+  /** "Retired Dec 17, 8:25 p.m." as a sentence, without a second full stop after "p.m.". */
+  protected readonly retired = computed(() => {
+    const at = this.source()?.retiredAt;
+    const words = at ? `Retired ${dateTime(at)}` : 'Retired';
+    return words.endsWith('.') ? words : `${words}.`;
+  });
+
+  /** The buttons the drawer's footer shows, as the mocks have them for each state. */
+  protected readonly footer = computed(() => {
+    const line = this.source()?.line;
+    if (!line || line.state === 'rejected' || line.state === 'retired') return 'close';
+    if (line.state === 'proposed') return 'review';
+    if (line.attention) return 'repair';
+    return needsAdapter(line) ? 'adapter' : 'approved';
+  });
+
+  /** Whether the source has an adapter to record a fixture with and to test. */
+  protected readonly hasAdapter = computed(() => {
+    const line = this.source()?.line;
+    return !!line && (!!line.adapter || hasBuiltIn(line.type));
+  });
+
+  protected readonly canGenerate = computed(() => {
+    const line = this.source()?.line;
+    return !!line && !hasBuiltIn(line.type);
   });
 
   protected readonly facts = computed(() => {
@@ -104,6 +158,59 @@ export class SourceDrawer {
   protected close(): void {
     this.open.set(false);
   }
+
+  protected changed(source: SourceDetailsDto): void {
+    this.source.set(source);
+  }
+
+  protected opened(action: NonNullable<ReturnType<typeof this.action>>, open: boolean): void {
+    if (open) this.action.set(action);
+    else if (this.action() === action) this.action.set(null);
+  }
+
+  protected async record(): Promise<void> {
+    const s = this.source();
+    if (!s) return;
+    this.recording.set(true);
+    try {
+      const fixture = await this.api.recordFixture(s.line.id);
+      this.toasts.show(
+        `Recorded ${plural(fixture.items, 'item', 'items')} from ${address(fixture.url)}. Test the adapter against them next.`,
+        'info',
+      );
+      void this.load(s.line.id);
+    } catch (problem) {
+      this.toasts.show(`Couldn’t record a fixture. ${reason(problem)}`, 'danger', { label: 'Try again', run: () => void this.record() });
+    } finally {
+      this.recording.set(false);
+    }
+  }
+
+  protected async test(): Promise<void> {
+    const s = this.source();
+    if (!s) return;
+    this.testing.set(true);
+    try {
+      const test = await this.api.testAdapter(s.line.id);
+      if (test.passed) this.toasts.show(`The adapter test passed. It found all ${test.expected} expected items.`);
+      else this.toasts.show(`The adapter test failed. It found ${test.found} items, and ${test.expected} were expected.`, 'danger');
+      void this.load(s.line.id);
+    } catch (problem) {
+      this.toasts.show(`Couldn’t test the adapter. ${reason(problem)}`, 'danger', { label: 'Try again', run: () => void this.test() });
+    } finally {
+      this.testing.set(false);
+    }
+  }
+
+  protected reload(): void {
+    const s = this.source();
+    if (s) void this.load(s.line.id);
+  }
+}
+
+/** What Fonti said when it refused, or that it didn't answer. */
+function reason(problem: unknown): string {
+  return problem instanceof ActionRefused && problem.reason ? problem.reason : 'Fonti didn’t answer. Try again.';
 }
 
 function approved(s: SourceDetailsDto): string {

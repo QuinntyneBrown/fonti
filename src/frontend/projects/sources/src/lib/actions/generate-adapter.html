@@ -1,0 +1,40 @@
+@let s = source();
+<fn-dialog
+  [(open)]="open"
+  [heading]="heading()"
+  [description]="running() ? 'You can close this; generation carries on and the source shows the result.' : ''"
+>
+  @if (failure(); as failed) {
+    <fn-alert tone="danger" [heading]="failed.heading">
+      @for (problem of failed.problems; track $index) {
+        <p>{{ problem }}</p>
+      }
+    </fn-alert>
+  } @else if (refused() !== undefined) {
+    <fn-alert tone="danger">
+      <p><b>Couldn’t start generating.</b> {{ refused() ?? 'The catalog didn’t answer. Try again.' }}</p>
+    </fn-alert>
+  }
+  <fn-generation-steps [steps]="steps()" />
+  @if (endedState() === 'registered') {
+    <p>
+      <b>{{ generation()!.items }} of {{ generation()!.items }} expected events found.</b> The adapter is at
+      <code>{{ generation()!.codePath }}</code>.
+    </p>
+  } @else if (!generation()) {
+    <p class="text-muted">
+      About a minute. It makes 1 request to {{ host() }}. You can read the code under
+      <code>adapters/{{ s.line.id }}/</code> before it runs.
+    </p>
+  }
+  <ng-container ngProjectAs="[footer]">
+    @if (endedState() === 'registered') {
+      <button fnButton variant="primary" (click)="open.set(false)">Close</button>
+    } @else {
+      <button fnButton (click)="open.set(false)">{{ generation() ? 'Close' : 'Cancel' }}</button>
+      <button fnButton variant="primary" [busy]="running()" (click)="generate()">
+        {{ running() ? 'Generating…' : endedState() === 'failed' || refused() !== undefined ? 'Try again' : 'Generate' }}
+      </button>
+    }
+  </ng-container>
+</fn-dialog>

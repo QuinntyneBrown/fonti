@@ -1,0 +1,13 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+// As the schedule mock has them: a narrow number beside its unit.
+.interval-field__count {
+  max-inline-size: 6rem;
+}
+
+.interval-field__unit {
+  inline-size: auto;
+}

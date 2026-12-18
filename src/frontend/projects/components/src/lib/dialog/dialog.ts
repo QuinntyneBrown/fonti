@@ -9,11 +9,13 @@ import {
 } from '@angular/core';
 import { ButtonDirective } from '../button/button.directive';
 import { Icon } from '../icon/icon';
+import { ToastOutlet } from '../toasts/toasts';
+
 let nextId = 0;
 
 @Component({
   selector: 'fn-dialog',
-  imports: [ButtonDirective, Icon],
+  imports: [ButtonDirective, Icon, ToastOutlet],
   templateUrl: './dialog.html',
   styleUrl: './dialog.scss',
 })

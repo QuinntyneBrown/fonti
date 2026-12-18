@@ -1,0 +1,22 @@
+<fn-dialog [(open)]="open" size="sm" heading="Reject this source?">
+  @if (failed() !== undefined) {
+    <fn-alert tone="danger">
+      <p><b>Couldn’t reject it.</b> {{ failed() ?? 'The catalog didn’t answer. Your reason is kept; try again.' }}</p>
+    </fn-alert>
+  }
+  <p class="dialog__desc">{{ source().line.name }} won’t run, and later campaigns won’t propose it again.</p>
+  <fn-textarea
+    controlId="reject-reason"
+    label="Reason (required)"
+    help="For example: terms forbid it, outside the GTA, not for parents of babies."
+    required
+    [rows]="3"
+    [error]="invalid()"
+    [disabled]="busy()"
+    [(value)]="reason"
+  />
+  <button footer fnButton [disabled]="busy()" (click)="open.set(false)">Cancel</button>
+  <button footer fnButton variant="danger" [busy]="busy()" (click)="reject()">
+    {{ busy() ? 'Rejecting…' : failed() !== undefined ? 'Try again' : 'Reject' }}
+  </button>
+</fn-dialog>

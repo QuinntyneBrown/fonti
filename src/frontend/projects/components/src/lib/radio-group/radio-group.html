@@ -1,5 +1,6 @@
 <fieldset class="form-group" [disabled]="disabled()">
   <legend class="form-group__legend">{{ legend() }}</legend>
+  <ng-content />
   <div class="form-group__body">
     @for (option of options(); track option.value) {
       <label class="form-group__option choice">
@@ -9,6 +10,8 @@
           [value]="option.value"
           [checked]="value() === option.value"
           [disabled]="!!option.disabled"
+          [attr.aria-invalid]="error() ? true : null"
+          [attr.aria-describedby]="error() ? name() + '-error' : null"
           (change)="value.set(option.value)"
         />
         <span class="choice__text">
@@ -20,4 +23,10 @@
       </label>
     }
   </div>
+  @if (error()) {
+    <p class="field__error" [id]="name() + '-error'" role="alert">
+      <fn-icon name="alert" />
+      {{ error() }}
+    </p>
+  }
 </fieldset>

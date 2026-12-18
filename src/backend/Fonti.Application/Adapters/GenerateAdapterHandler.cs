@@ -13,6 +13,15 @@ public sealed record GeneratedAdapter(Source Source, int Tries, int Items, IRead
     public bool Registered => Problems.Count == 0;
 }
 
+/// <summary>The steps of generating an adapter, in order. Writing the adapter also writes its test.</summary>
+public enum GenerationStep
+{
+    Record,
+    Write,
+    Check,
+    Test,
+}
+
 /// <summary>
 /// Has the agent write an adapter for a source that no built-in adapter fits, and registers it only
 /// if it passes the safety check and its test against a fixture (L2-013, L2-030).
@@ -23,7 +32,8 @@ public sealed class GenerateAdapterHandler(
     /// <summary>The agent gets a second try, told what was wrong with the first.</summary>
     public const int MostTries = 2;
 
-    public async Task<GeneratedAdapter> HandleAsync(string sourceId, CancellationToken cancellationToken)
+    /// <param name="progress">Told as each step starts, for the web interface's live steps.</param>
+    public async Task<GeneratedAdapter> HandleAsync(string sourceId, CancellationToken cancellationToken, IProgress<GenerationStep>? progress = null)
     {
         var source = await sources.FindAsync(sourceId, cancellationToken) ?? throw new SourceNotFoundException();
         RunGate.CheckApproved(source);
@@ -32,13 +42,15 @@ public sealed class GenerateAdapterHandler(
             throw new InvalidInputException($"{source.Id} has the built-in {builtIn.Id} adapter, so there is no adapter to generate.");
         }
 
+        progress?.Report(GenerationStep.Record);
         var recorded = await RecordAsync(source, cancellationToken);
         WrittenAdapter? written = null;
         IReadOnlyList<string> problems = [];
         for (var tries = 1; tries <= MostTries; tries++)
         {
+            progress?.Report(GenerationStep.Write);
             written = await writer.WriteAsync(new AdapterBrief(source, recorded, written, problems), cancellationToken);
-            problems = written is null ? ["The model wrote no adapter."] : await TryAsync(source, recorded with { Expected = written.Expected }, written, cancellationToken);
+            problems = written is null ? ["The model wrote no adapter."] : await TryAsync(source, recorded with { Expected = written.Expected }, written, progress, cancellationToken);
             if (problems.Count == 0)
             {
                 var fixture = recorded with { Expected = written!.Expected };
@@ -66,19 +78,21 @@ public sealed class GenerateAdapterHandler(
         return new Fixture(url, clock.GetUtcNow(), status, headers, body, []);
     }
 
-    private async Task<IReadOnlyList<string>> TryAsync(Source source, Fixture fixture, WrittenAdapter written, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<string>> TryAsync(Source source, Fixture fixture, WrittenAdapter written, IProgress<GenerationStep>? progress, CancellationToken cancellationToken)
     {
         if (written.Expected.Count == 0)
         {
             return ["The test expects no items, so it cannot show that the adapter works."];
         }
 
+        progress?.Report(GenerationStep.Check);
         var built = adapters.Build(written.Code);
         if (built.Reader is not { } reader)
         {
             return built.Problems;
         }
 
+        progress?.Report(GenerationStep.Test);
         var (_, problems) = await AdapterRun.TestAsync(() => reader.ReadAsync(source, null, new ReplayClient(fixture, scrubber), cancellationToken), fixture);
         return problems;
     }
