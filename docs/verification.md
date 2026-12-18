@@ -84,6 +84,15 @@ No test runs a database engine, not even SQLite in memory. No test uses the netw
 - Tests pass on Windows, macOS and Linux. CI runs Linux only, so `verify` on your own computer is the check for the others. Compare JSON by parsing it, never as text: line endings and indenting differ.
 - Test projects need only their project reference. `tests/Directory.Build.props` gives them xUnit and the analyzer.
 
+### Keeping them fast
+
+The backend's share of the two minutes is its build, about 30 seconds in CI, and its tests. Each test project runs in a process of its own, all at the same time, and the machine in CI has four cores. So the tests take as long as the work they give the processor, and about a third of that is each process compiling the code it runs for the first time.
+
+- To see where the time goes, run `dotnet test src/backend/Fonti.sln --no-build --logger "console;verbosity=normal"`, which prints each test's time. Measure a change on a quiet computer, or by the `backend test` line of the CI run: other work on the same computer can double a time.
+- A test that measures the memory of its process goes in `tests/Fonti.Cli.Memory.Tests`, and nowhere else. That project's tests run one at a time, in the collection `MeasuredAlone`, in a process that holds no other test, beside the other projects. In a project with other tests, they would run alone after all of them, and every second of theirs would be a second of the whole run.
+- Set a large test up with as little as it needs. `LargeSourceTests` records and tests its adapter on two items, and only the job it measures reads 100,000. A test needs that many only where the requirement names the number.
+- Moving a `MovableClock` costs what the code does on the way. A waiting campaign saves a check-in every 5 seconds, so 14 hours of waiting is 10,000 saves. Start the clock near the moment the test is about, and move it no further than the behaviour needs.
+
 Fakes have a limit: no test proves that SQLite accepts a migration or a store's own SQL. EF Core checks that the migrations match the model, without a database. After adding a migration or SQL, run the command once by hand with `FONTI_HOME` set to an empty folder.
 
 ## Git workflow

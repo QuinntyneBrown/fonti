@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The fonti command's tests that measure the memory of their process. They have a process of their own,
+       so that no other test's memory is counted, and so that they run beside the other tests and not after them. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\backend\Fonti.Cli\Fonti.Cli.csproj" />
+    <ProjectReference Include="..\Fonti.Testing\Fonti.Testing.csproj" />
+  </ItemGroup>
+
+  <!-- CliRunner and the data folder it runs on are the CLI tests' own. -->
+  <ItemGroup>
+    <Compile Include="..\Fonti.Cli.Tests\Acceptance\CliRunner.cs" Link="Cli\CliRunner.cs" />
+    <Compile Include="..\Fonti.Cli.Tests\Acceptance\TemporaryHome.cs" Link="Cli\TemporaryHome.cs" />
+    <Compile Include="..\Fonti.Cli.Tests\Acceptance\FakeWebServer.cs" Link="Cli\FakeWebServer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

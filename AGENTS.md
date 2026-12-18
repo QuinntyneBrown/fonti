@@ -64,7 +64,8 @@ fonti/
 └── tests/
     ├── BannedSymbols.txt      what no test may use: databases, the network, sleeps
     ├── Fonti.Testing/         fakes that several test projects share, such as FakeCatalog
-    └── Fonti.*.Tests/         one test project per backend project
+    ├── Fonti.*.Tests/         one test project per backend project
+    └── Fonti.Cli.Memory.Tests/ the CLI tests that measure memory, in a process of their own
 ```
 
 Generated adapters, output, logs and `fonti.db` live in the data folder (`~/.fonti` or `FONTI_HOME`), never in the repo.

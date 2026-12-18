@@ -18,6 +18,10 @@ public sealed class CampaignBudgetTests : IDisposable
     // The clock starts at 10:00 in Toronto, so the next local day starts 14 hours later.
     private static readonly DateTimeOffset Midnight = new(2026, 12, 19, 0, 0, 0, TimeSpan.FromHours(-5));
 
+    // A waiting campaign saves a check-in every 5 seconds. A test that waits for midnight starts at 23:00,
+    // so that it makes 720 of them and not 10,000.
+    private static readonly TimeSpan UntilLateEvening = TimeSpan.FromHours(13);
+
     private readonly TemporaryHome home = new() { Steps = new FakeCampaignSteps() };
 
     public CampaignBudgetTests() => CliRunner.Run(home, "config", "set", "contact", "https://fonti.example");
@@ -30,6 +34,7 @@ public sealed class CampaignBudgetTests : IDisposable
     public async Task At_the_day_s_request_budget_the_campaign_waits_for_tomorrow_and_then_carries_on()
     {
         Steps.RequestsPerStep = 10;
+        home.Clock.Advance(UntilLateEvening);
         var running = Task.Run(() => CliRunner.Run(home, "campaign", "start", Profile, "--max-requests-per-day", "25"));
         await home.Clock.TimerSetAtLeast(TimeSpan.FromHours(1)).WaitAsync(Patience);
 
