@@ -1,8 +1,9 @@
 using System.Text.Json;
+using Fonti.Cli.Tests.Acceptance;
 using Fonti.Testing;
 using Xunit.Abstractions;
 
-namespace Fonti.Cli.Tests.Acceptance;
+namespace Fonti.Cli.Memory.Tests;
 
 /// <summary>Traces to: L2-021, L2-032 — a file of 100,000 events is checked and imported one event at a time.</summary>
 [Collection(MeasuredAlone.Name)]

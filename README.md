@@ -323,7 +323,7 @@ fonti/
 │   ├── backend/           .NET 10: Fonti.Cli, Fonti.Api, Fonti.Worker, Fonti.Application,
 │   │                      Fonti.Domain, Fonti.Infrastructure, Fonti.Agent, Fonti.Adapters
 │   └── frontend/          Angular workspace: the fonti app and one library per area
-├── tests/                 Fonti.*.Tests, one per backend project
+├── tests/                 Fonti.*.Tests, one per backend project, and Fonti.Cli.Memory.Tests
 ├── scripts/               verify.mjs and ship.mjs
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md and GEMINI.md import it)
 └── README.md

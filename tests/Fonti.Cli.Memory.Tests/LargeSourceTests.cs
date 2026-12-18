@@ -7,10 +7,11 @@
 using System.Text;
 using System.Text.Json;
 using Fonti.Domain.Sources;
+using Fonti.Cli.Tests.Acceptance;
 using Fonti.Testing;
 using Xunit.Abstractions;
 
-namespace Fonti.Cli.Tests.Acceptance;
+namespace Fonti.Cli.Memory.Tests;
 
 [Collection(MeasuredAlone.Name)]
 public sealed class LargeSourceTests(ITestOutputHelper log) : IDisposable
@@ -46,7 +47,11 @@ public sealed class LargeSourceTests(ITestOutputHelper log) : IDisposable
         Assert.InRange(workingSet, 0, 500 * Megabyte);
     }
 
-    /// <summary>An approved, tested source of <see cref="Items"/> dated events of about 590 bytes each, a feed of 59 MB, which it returns.</summary>
+    /// <summary>
+    /// An approved source whose adapter has passed its test, and its feed of <see cref="Items"/> dated events of about
+    /// 590 bytes each, 59 MB. The adapter is recorded and tested on the first two items, as it is on a source of any
+    /// size: a fixture is held whole, and what is measured here is the job.
+    /// </summary>
     private byte[] Ready()
     {
         CliRunner.Run(home, "sources");
@@ -58,8 +63,18 @@ public sealed class LargeSourceTests(ITestOutputHelper log) : IDisposable
             catalog.SaveChanges();
         }
 
+        home.Sites.Has(Feed, FeedOf(2), Rss);
+        Assert.Equal(0, CliRunner.Run(home, "source", "src_0001", "--max-size", "100").ExitCode);
+        Assert.Equal(0, CliRunner.Run(home, "approve", "src_0001").ExitCode);
+        Assert.Equal(0, CliRunner.Run(home, "adapter", "record", "src_0001").ExitCode);
+        Assert.Equal(0, CliRunner.Run(home, "adapter", "test", "src_0001").ExitCode);
+        return FeedOf(Items);
+    }
+
+    private static byte[] FeedOf(int items)
+    {
         var text = new StringBuilder("<rss version=\"2.0\" xmlns:ev=\"http://purl.org/rss/1.0/modules/event/\"><channel><title>Events</title>");
-        for (var n = 1; n <= Items; n++)
+        for (var n = 1; n <= items; n++)
         {
             text.Append($"<item><guid>https://library.example/events/{n}</guid><title>Baby story time, session {n}</title>")
                 .Append($"<link>https://library.example/events/{n}</link><description>Songs, rhymes and stories for babies up to 18 months and their parents ")
@@ -69,13 +84,7 @@ public sealed class LargeSourceTests(ITestOutputHelper log) : IDisposable
                 .Append("<ev:location>Central Library, 301 Burnhamthorpe Rd W, Mississauga</ev:location></item>");
         }
 
-        var feed = Encoding.UTF8.GetBytes(text.Append("</channel></rss>").ToString());
-        home.Sites.Has(Feed, feed, Rss);
-        Assert.Equal(0, CliRunner.Run(home, "source", "src_0001", "--max-size", "100").ExitCode);
-        Assert.Equal(0, CliRunner.Run(home, "approve", "src_0001").ExitCode);
-        Assert.Equal(0, CliRunner.Run(home, "adapter", "record", "src_0001").ExitCode);
-        Assert.Equal(0, CliRunner.Run(home, "adapter", "test", "src_0001").ExitCode);
-        return feed;
+        return Encoding.UTF8.GetBytes(text.Append("</channel></rss>").ToString());
     }
 
     private long BytesInOutput() =>
@@ -109,7 +118,10 @@ public sealed class LargeSourceTests(ITestOutputHelper log) : IDisposable
     }
 }
 
-/// <summary>Tests that measure memory, which run when no other test does.</summary>
+/// <summary>
+/// Tests that measure the memory of their process, which run one at a time. This project holds nothing else,
+/// so no other test runs in the process meanwhile.
+/// </summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class MeasuredAlone
 {
