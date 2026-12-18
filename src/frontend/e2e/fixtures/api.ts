@@ -125,7 +125,8 @@ function fakeEventSource(): void {
     constructor(readonly url: string) {
       super();
       streams.push(this);
-      setTimeout(() => {
+      // Not setTimeout, which page.clock stops: the stream opens whether or not the test moves the clock.
+      queueMicrotask(() => {
         if (this.readyState === 0) {
           this.readyState = 1;
           fire(this, new Event('open'));
