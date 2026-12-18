@@ -4,17 +4,19 @@ LAYOUT_WITH_LEGEND()
 title Components — Serve the web interface locally
 
 Container_Boundary(b, "Fonti.Api") {
-  Component(host, "HostCheckMiddleware", "Middleware", "Loopback Host only")
-  Component(sess, "SessionMiddleware", "Middleware", "Session cookie required")
-  Component(csrf, "CsrfMiddleware", "Middleware", "Token and Origin on changes")
-  Component(sign, "SignInEndpoint", "Endpoint", "One-time token for a cookie")
-  Component(sse, "EventsStream", "Endpoint", "Server-sent events")
+  Component(headers, "SecurityHeaders", "Middleware", "CSP with a nonce for each page")
+  Component(host, "HostCheck", "Middleware", "Loopback Host with the port only")
+  Component(errors, "ServerErrors", "Middleware", "500 with a reference")
+  Component(guard, "RequestGuard", "Middleware", "Session on the API; Origin and CSRF token on changes")
+  Component(sign, "SessionEndpoints", "Endpoint", "One-time token for a cookie")
   Component(eps, "Feature endpoints", "Minimal API routes", "Sources, jobs, campaigns, profiles, settings")
+  Component(pages, "AppPages", "Static files", "Built interface and the wrong address page")
 }
 
-Rel(host, sess, "Next")
-Rel(sess, csrf, "Next")
-Rel(csrf, eps, "Next")
-Rel(host, sign, "Sign-in route skips the session check")
-Rel(sess, sse, "Next")
+Rel(headers, host, "Next")
+Rel(host, errors, "Next")
+Rel(errors, guard, "Next")
+Rel(guard, sign, "Sign-in needs no session")
+Rel(guard, eps, "Next")
+Rel(guard, pages, "Pages hold no data")
 @enduml

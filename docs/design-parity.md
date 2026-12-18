@@ -68,5 +68,7 @@ Mocks and components link the same files in [design-system](design-system/README
 | The sheet’s caption says “−4.5% tracking” for headings too, but its headings are drawn at −2.5% | The implementation follows what is drawn |
 | Navigation is a side rail from 768px and a bottom bar below it. The design draws a top bar | `L2-058` asks for Oggio Admin’s side rail. The rail takes the design’s colours, shapes and weights |
 | The address is `127.0.0.1:4590`. The design shows port 4317 | `L2-051` sets the port; the design’s is sample data |
+| The wrong address page is served by `fonti serve` itself, in system fonts on a plain card, without the side panel | The browser must not load the app for a host name Fonti refuses, so the page has to stand alone (`L2-052`) |
+| “Page not found” names the section the address was in, and the button goes back to it. The mock shows the sources case | One page serves every section |
 | The indicator also has a “Reconnecting” state | `L2-057` needs one; the design shows only the connected state |
 | Extra steps the design does not name: sand, spring deep, control edges, subtle text, and the success, warning and danger colours | The mocks need quiet panels, hover states, 3:1 control edges and status colours. Each is derived from the design's palette and passes WCAG 2.2 AA |

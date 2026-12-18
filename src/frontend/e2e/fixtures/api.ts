@@ -3,6 +3,9 @@ import { serveApp } from './app';
 
 type Handler = (route: Route) => Promise<void> | void;
 
+/** What GET /api/session answers once the browser is signed in. */
+export const SIGNED_IN = { address: '127.0.0.1:4590', version: '0.1.0' };
+
 /** A request the app sent to the fake API. */
 export interface SentRequest {
   query: URLSearchParams;
@@ -18,7 +21,10 @@ export class FakeApi {
   private readonly requests = new Map<string, SentRequest[]>();
   readonly unexpected: string[] = [];
 
-  constructor(private readonly page: Page) {}
+  constructor(private readonly page: Page) {
+    // Signed in, as after opening the link fonti serve printed. A test of signing in changes it.
+    this.json('GET', '/api/session', SIGNED_IN);
+  }
 
   async install(): Promise<void> {
     await this.page.addInitScript(fakeEventSource);
@@ -47,6 +53,11 @@ export class FakeApi {
   /** Answers `method path` with JSON, now and every time it is asked again. */
   json(method: string, path: string, body: unknown, status = 200): void {
     this.handlers.set(`${method} ${path}`, (route) => route.fulfill({ status, json: body }));
+  }
+
+  /** Answers `method path` as fonti serve does when it has stopped: the request fails. */
+  fail(method: string, path: string): void {
+    this.handlers.set(`${method} ${path}`, (route) => route.abort('connectionrefused'));
   }
 
   /** Like `json`, but each answer waits until the test calls the function it returns. Use it to see a loading state. */

@@ -4,8 +4,7 @@ using Fonti.Cli.Commands;
 namespace Fonti.Cli;
 
 /// <summary>
-/// The fonti commands and their options. Each command's behaviour arrives in the slice that
-/// implements it; until then it reports that it is not available yet and exits with code 1.
+/// The fonti commands and their options.
 /// </summary>
 internal static class CommandTree
 {
@@ -48,32 +47,9 @@ internal static class CommandTree
         root.Subcommands.Add(RunsCommand.Build(context));
         root.Subcommands.Add(Group("config", "Change Fonti's settings",
             ConfigSetCommand.Build(context)));
-        root.Subcommands.Add(Leaf("serve", "Start the local web interface and the worker",
-            Opt<int>("--port", "The port on 127.0.0.1 to listen on"),
-            Opt<bool>("--no-open", "Do not open the browser")));
+        root.Subcommands.Add(ServeCommand.Build(context));
 
         return root;
-    }
-
-    private static Command Leaf(string name, string description, params Symbol[] symbols)
-    {
-        var command = new Command(name, description);
-        foreach (var symbol in symbols)
-        {
-            switch (symbol)
-            {
-                case Argument argument: command.Arguments.Add(argument); break;
-                case Option option: command.Options.Add(option); break;
-            }
-        }
-
-        command.SetAction(result =>
-        {
-            var path = string.Join(' ', Path(result.CommandResult.Command));
-            result.InvocationConfiguration.Error.WriteLine($"fonti {path} is not available yet.");
-            return ExitCodes.Failure;
-        });
-        return command;
     }
 
     private static Command Group(string name, string description, params Command[] subcommands)
@@ -94,17 +70,4 @@ internal static class CommandTree
         Description = description,
         Arity = optional ? ArgumentArity.ZeroOrOne : ArgumentArity.ExactlyOne,
     };
-
-    private static Option<T> Opt<T>(string name, string description) => new(name) { Description = description };
-
-    private static IEnumerable<string> Path(Command command)
-    {
-        var names = new Stack<string>();
-        for (Symbol? s = command; s is Command { } c && c is not RootCommand; s = c.Parents.FirstOrDefault())
-        {
-            names.Push(c.Name);
-        }
-
-        return names;
-    }
 }

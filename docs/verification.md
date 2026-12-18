@@ -26,6 +26,8 @@ CI runs the same file, so a change that passes here passes there. Add a check to
 
 There is no web server, no port and no backend. [`e2e/fixtures/app.ts`](../src/frontend/e2e/fixtures/app.ts) answers the browser's requests from the production build, and [`e2e/fixtures/api.ts`](../src/frontend/e2e/fixtures/api.ts) fakes the API. This is why worktrees can run tests at the same time without reaching each other's app.
 
+- The fixture serves each page with the Content Security Policy that `fonti serve` sends, so a screen that needs inline script or style fails as it would for real.
+- Every test starts signed in: `GET /api/session` answers with the address and version. A test of signing in, or of an error, answers it differently.
 - Import `test` and `expect` from `../fixtures/api`, never from `@playwright/test`. Lint enforces it.
 - Fake every API request the screen makes: `api.json('GET', '/api/sources', [...])`. A request that is not faked, or that goes to any other address, fails the test.
 - Test behaviour: what a person sees and does. Find elements by role, label or text. Do not assert on CSS classes, component internals or signals.
@@ -62,6 +64,7 @@ No test runs a database engine, not even SQLite in memory. No test uses the netw
 | `IPoliteHttpClient` | `FakeSites`: `sites.Has(url, body)`. `Visits` lists what was requested |
 | `ILanguageModel` | `FakeLanguageModel`: `model.Finds(url)` sets what a search returns |
 | `HttpClient` itself | A fake `HttpMessageHandler`, such as `FakeWeb` |
+| `fonti serve`, or the web host in `Fonti.Api` | An in-memory `TestServer`: `home.Server` in CLI tests, which records the addresses it was told to listen on and can act as a busy port, and `WebHost` in API tests. `home.Browser` records the link instead of opening a browser |
 | The time | `MovableClock`. It stands still until the test calls `Advance`, so assert the exact time. Its local zone is Toronto on every computer |
 | A pause between requests | `FakeClock`, which moves on by itself when Fonti pauses |
 

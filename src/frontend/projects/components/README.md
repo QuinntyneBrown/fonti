@@ -56,6 +56,8 @@ one `input[fnTextField]`, `textarea[fnTextarea]` or `select[fnSelect]`.
 Both paths associate help and errors with their control.
 Use native directives for buttons or links that also need a router directive or a direct
 parent-child CSS selector.
+For a link that looks like a button, such as "Go to the dashboard", use `a[fnButton]` with the
+same `variant`, `size` and `block` inputs as `button[fnButton]`.
 
 ## Catalog
 

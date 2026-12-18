@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { NotFoundPage } from './pages/not-found-page';
 
 export const routes: Routes = [
   {
@@ -20,5 +21,6 @@ export const routes: Routes = [
     path: 'settings',
     loadChildren: () => import('@fonti/settings').then((m) => m.SETTINGS_ROUTES),
   },
-  { path: '**', redirectTo: '' },
+  { path: 'sign-in', loadChildren: () => import('@fonti/settings').then((m) => m.SIGN_IN_ROUTES) },
+  { path: '**', title: 'Page not found · Fonti', component: NotFoundPage },
 ];

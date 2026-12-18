@@ -11,32 +11,62 @@ skinparam class {
 }
 title Class structure — Serve the web interface locally
 
-class ServeOptions {
-  +string Host = "127.0.0.1"
-  +int Port = 4590
-  +bool NoOpen
+class ServeCommand <<Fonti.Cli>> {
+  --port = 4590
+  --host = 127.0.0.1
+  --no-open
 }
-class SignInToken {
-  +string Value
-  +DateTimeOffset IssuedAt
-  +bool Used
-  +Consume(): Result
+class WebOptions {
+  +string Host
+  +int Port
+  +string? Root
+  +string Version
+  +string Logs
+  +Address: string
 }
-class Session {
-  +string Id
-  +string CsrfToken
-  +DateTimeOffset CreatedAt
+class FontiWeb {
+  +Build(options, register): WebApplication
 }
-class HostCheckMiddleware {
-  +InvokeAsync(context: HttpContext): Task
+class WebSession {
+  +SignInToken: string
+  +SignIn(token): (Session, Xsrf)?
+  +IsSignedIn(session): bool
+  +Accepts(session, xsrf): bool
+  +SignOut(session)
 }
-class CsrfMiddleware {
-  +InvokeAsync(context: HttpContext): Task
+class SecurityHeaders <<middleware>> {
+  +Policy(nonce): string
 }
-class EventsStream {
-  +Publish(change: Change): void
+class HostCheck <<middleware>>
+class ServerErrors <<middleware>>
+class RequestGuard <<middleware>>
+class SessionEndpoints {
+  POST /api/session
+  GET /api/session
+  DELETE /api/session
 }
-SignInToken ..> Session : exchanged for
-HostCheckMiddleware ..> ServeOptions
-CsrfMiddleware ..> Session
+class AppPages {
+  +ServeAsync(context)
+  +ForbiddenAsync(context)
+}
+class CampaignWorker <<Fonti.Worker>> {
+  +Every = 30 s
+  +TickAsync()
+}
+class Scheduler <<Fonti.Worker>> {
+  +Every = 1 min
+}
+ServeCommand ..> FontiWeb : builds and starts
+ServeCommand ..> WebOptions
+FontiWeb ..> SecurityHeaders
+FontiWeb ..> HostCheck
+FontiWeb ..> ServerErrors
+FontiWeb ..> RequestGuard
+FontiWeb ..> SessionEndpoints
+FontiWeb ..> AppPages
+HostCheck ..> AppPages : wrong address page
+RequestGuard ..> WebSession
+SessionEndpoints ..> WebSession
+ServeCommand ..> CampaignWorker : hosts
+ServeCommand ..> Scheduler : hosts
 @enduml

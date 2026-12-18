@@ -10,14 +10,32 @@
 
 ## Description
 
-- **`ServeCommand`** — `fonti serve [--port] [--no-open]` in `Fonti.Cli`. Refuses non-loopback `--host` values, reports a busy port, starts `Fonti.Api` and `Fonti.Worker` in one process, prints the sign-in link and opens the default browser (L2-051).
-- **`SignInEndpoint`** — exchanges the one-time token for an `HttpOnly`, `SameSite=Strict` session cookie; a used or unknown token returns the "already used" page.
-- **`HostCheckMiddleware`** — refuses any request whose `Host` is not a loopback name with the server's port, with 403 (L2-052).
-- **`SessionMiddleware`** — returns 401 without the session cookie.
-- **`CsrfMiddleware`** — requires a valid CSRF token and a same-origin `Origin` on `POST`, `PUT` and `DELETE`.
-- **`SecurityHeaders`** — a Content Security Policy that allows scripts, styles and connections only from the same origin, with no inline script.
-- **`EventsStream`** — `/api/stream`, a server-sent events endpoint that pushes source, job and campaign changes within 2 seconds (L2-057).
-- **`GracefulShutdown`** — on Ctrl+C, stops jobs after their current request and pauses campaigns at a checkpoint within 30 seconds.
+- **`ServeCommand`** — `fonti serve [--port 4590] [--host 127.0.0.1] [--no-open]` in `Fonti.Cli` (L2-051):
+  - It refuses a `--host` that is not a loopback address with exit code 2, and a port outside 1 to 65535.
+  - It builds the web host from the same services as every other command, adds the worker's, and starts it. A busy port ends it with "Port n is in use." and exit code 1.
+  - It prints the address and the one-time link, and opens the link in the default browser unless `--no-open` is given.
+  - On Ctrl+C it stops the host, which gives jobs and campaigns 30 seconds to reach a checkpoint, and exits with 0.
+- **`FontiWeb`** — builds the ASP.NET Core host in `Fonti.Api`, a library. It listens on the chosen loopback address only (L2-027) and runs the middleware in this order: `SecurityHeaders`, `HostCheck`, `ServerErrors`, `RequestGuard`, then the endpoints and the pages.
+- **`WebSession`** — the one-time token and the sessions, in memory, so a restart of `fonti serve` needs its new link:
+  - The token is 32 random bytes; it works once, and a wrong token does not use it up.
+  - Each session has its own CSRF token. Comparisons take constant time.
+- **`SessionEndpoints`** — `POST /api/session` exchanges the token for an `HttpOnly`, `SameSite=Strict` session cookie and a `fonti-xsrf` cookie that the page's script reads. A used or unknown token gets 410, "This link was already used". `GET` gives the address and version for the rail, and `DELETE` signs out.
+- **`HostCheck`** — refuses with 403 any request whose `Host` is not `127.0.0.1`, `localhost` or `[::1]` with the server's port (L2-052):
+  - Pages get a self-contained "Fonti only answers on this computer" page. Its one style element is allowed by its hash, and it has no script.
+  - The API gets a JSON problem.
+- **`RequestGuard`** — the API needs the session cookie, or answers 401. A change must be a `POST`, `PUT` or `DELETE` from this origin (`Origin` equals `http://` and the `Host`), with the session's token in `X-Fonti-Xsrf`; otherwise 403. The sign-in exchange has no session yet, so its one-time token stands in for the CSRF token. The built pages hold no data, so a browser that is not signed in can load the sign-in page.
+- **`SecurityHeaders`** — a Content Security Policy on every response: `script-src 'self'`, `connect-src 'self'`, `style-src 'self'` with a nonce, and no inline script. `index.html` carries `ngCspNonce`, which Angular puts on the style elements it adds for components. The build does not inline critical CSS, because that adds an inline `onload` handler.
+- **`ServerErrors`** — a fault becomes a 500 with a reference such as `F-500-7c2e` and the day's log file. The exception goes only to the log.
+- **`AppPages`** — serves the build from `wwwroot` beside the `fonti` command. A path without an extension gets `index.html` with the page's nonce; nothing outside the build is served.
+- **`Scheduler`** and **`CampaignWorker`** in `Fonti.Worker` — hosted by `fonti serve`:
+  - The scheduler runs due sources every minute (L2-018).
+  - The campaign worker looks when it starts and every 30 seconds for a running campaign that nothing has checked in for two minutes, and carries on with it from its checkpoint (L2-044). A campaign that a terminal is running is left alone.
+  - When `fonti serve` stops, a campaign pauses at its checkpoint, still running, rather than stopping. The next `fonti serve` therefore carries on with it.
+- **Web interface** (Angular):
+  - `SessionService` and `provideFontiApi` in `@fonti/api`. Angular's XSRF support sends `X-Fonti-Xsrf`. An interceptor sends a 401 to the sign-in page, and reports a 500 while a page loads.
+  - `SignInPage` in `@fonti/settings`, with four states: signing in, used, missing link and no answer.
+  - The shell in the application uses `fn-app-shell` from `@fonti/components`: the rail from 768 px, the header and bottom bar below. It routes the navigation's plain links without loading the application again, keeps the appearance chosen, and shows the not-found and server-error pages.
+- **Later slices** — `EventsStream`, `/api/stream`, which pushes changes within 2 seconds (L2-057), comes with #30.
 
 ## Requirements
 

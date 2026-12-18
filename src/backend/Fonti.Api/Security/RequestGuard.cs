@@ -1,0 +1,60 @@
+using Microsoft.AspNetCore.Http;
+
+namespace Fonti.Api.Security;
+
+/// <summary>
+/// The rules every request to the API meets (L2-052): a session cookie, and for a change a POST, PUT
+/// or DELETE from this origin with the session's CSRF token. The built pages hold no data, so the
+/// browser may load them to show the sign-in page.
+/// </summary>
+public sealed class RequestGuard(RequestDelegate next, WebSession sessions)
+{
+    public async Task InvokeAsync(HttpContext context)
+    {
+        var request = context.Request;
+        var safe = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method);
+        if (!safe && Refusal(context) is { } why)
+        {
+            await RefuseAsync(context, StatusCodes.Status403Forbidden, why);
+            return;
+        }
+
+        if (request.Path.StartsWithSegments("/api") && !SignsIn(request) && !sessions.IsSignedIn(request.Cookies[WebSession.Cookie]))
+        {
+            await RefuseAsync(context, StatusCodes.Status401Unauthorized, "Open the link that fonti serve printed to sign in.");
+            return;
+        }
+
+        await next(context);
+    }
+
+    private string? Refusal(HttpContext context)
+    {
+        var request = context.Request;
+        if (!(HttpMethods.IsPost(request.Method) || HttpMethods.IsPut(request.Method) || HttpMethods.IsDelete(request.Method)))
+        {
+            return "Fonti changes things only with POST, PUT or DELETE.";
+        }
+
+        if (!string.Equals(request.Headers.Origin, $"http://{request.Host.Value}", StringComparison.OrdinalIgnoreCase))
+        {
+            return "The request did not come from a Fonti page.";
+        }
+
+        // The one-time token in the sign-in link does the CSRF token's work: the page has no session yet.
+        if (!SignsIn(request) && !sessions.Accepts(request.Cookies[WebSession.Cookie], request.Headers[WebSession.XsrfHeader]))
+        {
+            return "The request has no valid CSRF token. Reload the page.";
+        }
+
+        return null;
+    }
+
+    private static bool SignsIn(HttpRequest request) => HttpMethods.IsPost(request.Method) && request.Path == SessionEndpoints.Path;
+
+    private static Task RefuseAsync(HttpContext context, int status, string title)
+    {
+        context.Response.StatusCode = status;
+        return context.Response.WriteAsJsonAsync(new { title, status });
+    }
+}

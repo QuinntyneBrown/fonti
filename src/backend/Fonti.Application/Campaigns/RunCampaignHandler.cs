@@ -18,9 +18,26 @@ public sealed partial class RunCampaignHandler(
 
     /// <param name="checkpoint">Told after each step, such as to print progress.</param>
     /// <param name="waiting">Told when the day's budget is spent and the campaign waits for the next day.</param>
+    /// <param name="pauseWhenCancelled">
+    /// fonti serve stopping pauses the campaign at its checkpoint rather than stopping it, so that the
+    /// next fonti serve carries on with it (L2-044, L2-051). Ctrl+C in a terminal stops it.
+    /// </param>
     public async Task<Campaign> RunAsync(
-        string id, Action<Campaign, CampaignStep, StepOutcome>? checkpoint, CancellationToken cancellationToken, Action<Campaign>? waiting = null)
+        string id, Action<Campaign, CampaignStep, StepOutcome>? checkpoint, CancellationToken cancellationToken,
+        Action<Campaign>? waiting = null, bool pauseWhenCancelled = false)
     {
+        void Cancelled(Campaign c, DateTimeOffset now)
+        {
+            if (pauseWhenCancelled)
+            {
+                c.CheckIn(now);
+            }
+            else
+            {
+                c.Stop(now);
+            }
+        }
+
         var campaign = await campaigns.FindAsync(id, cancellationToken) ?? throw new CampaignNotFoundException();
         var profile = await profiles.LoadAsync(campaign.ProfileId, cancellationToken);
         while (true)
@@ -48,7 +65,7 @@ public sealed partial class RunCampaignHandler(
 
             if (campaign.WaitingUntil is { } until)
             {
-                campaign = await WaitAsync(campaign, until < now + TimeLeft(campaign, now) ? until : now + TimeLeft(campaign, now), cancellationToken);
+                campaign = await WaitAsync(campaign, until < now + TimeLeft(campaign, now) ? until : now + TimeLeft(campaign, now), Cancelled, cancellationToken);
                 continue;
             }
 
@@ -75,8 +92,8 @@ public sealed partial class RunCampaignHandler(
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                // Ctrl+C, or the service stopping: stop at this checkpoint, saved.
-                await campaigns.ChangeAsync(id, c => Spent(c, day, meter).Stop(clock.GetUtcNow()), CancellationToken.None);
+                // Ctrl+C, or the service stopping: stop or pause at this checkpoint, saved.
+                await campaigns.ChangeAsync(id, c => Cancelled(Spent(c, day, meter), clock.GetUtcNow()), CancellationToken.None);
                 throw;
             }
             catch (SetupException)
@@ -146,7 +163,7 @@ public sealed partial class RunCampaignHandler(
         MeteredAsync(steps, meter, profile, step, cancellationToken);
 
     /// <summary>Waits until the time given, checking in and looking for a stop as a step does.</summary>
-    private async Task<Campaign> WaitAsync(Campaign campaign, DateTimeOffset until, CancellationToken cancellationToken)
+    private async Task<Campaign> WaitAsync(Campaign campaign, DateTimeOffset until, Action<Campaign, DateTimeOffset> cancelled, CancellationToken cancellationToken)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var watching = WatchAsync(campaign.Id, stop);
@@ -164,7 +181,7 @@ public sealed partial class RunCampaignHandler(
         }
         catch (OperationCanceledException)
         {
-            await campaigns.ChangeAsync(campaign.Id, c => c.Stop(clock.GetUtcNow()), CancellationToken.None);
+            await campaigns.ChangeAsync(campaign.Id, c => cancelled(c, clock.GetUtcNow()), CancellationToken.None);
             throw;
         }
         finally

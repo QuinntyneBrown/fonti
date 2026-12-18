@@ -1,0 +1,206 @@
+// Acceptance Test
+// Traces to: L2-051, L2-027, L2-052, L2-044, L2-018
+// Description: fonti serve listens on a loopback address only, prints a one-time sign-in link and
+// opens it, reports a busy port, hosts the worker that runs due sources and carries on with
+// interrupted campaigns, and on Ctrl+C pauses them at a checkpoint.
+
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Fonti.Application.Runs;
+using Fonti.Application.Sources;
+using Fonti.Domain.Runs;
+using Fonti.Domain.Sources;
+using Fonti.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Fonti.Cli.Tests.Acceptance;
+
+public sealed partial class ServeTests : IDisposable
+{
+    private const string Profile = "gta-pregnancy-early-years";
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
+    private readonly TemporaryHome home = new();
+
+    public ServeTests() => CliRunner.Run(home, "config", "set", "contact", "https://fonti.example");
+
+    public void Dispose() => home.Dispose();
+
+    [Fact]
+    public async Task It_listens_on_127_0_0_1_port_4590_prints_a_one_time_link_and_opens_it()
+    {
+        var (output, _) = await ServeAsync(() => Task.CompletedTask);
+
+        Assert.Equal(["http://127.0.0.1:4590"], home.Server.Addresses);
+        Assert.Contains("Fonti is running at http://127.0.0.1:4590", output.Output);
+        var link = Assert.Single(home.Browser.Opened);
+        Assert.Matches("^http://127\\.0\\.0\\.1:4590/sign-in\\?token=[A-Za-z0-9_-]{43}$", link.AbsoluteUri);
+        Assert.Contains($"Open this link to sign in: {link.AbsoluteUri}", output.Output);
+        Assert.Equal(0, output.ExitCode);
+    }
+
+    [Fact]
+    public async Task Another_port_and_no_open()
+    {
+        var (output, _) = await ServeAsync(() => Task.CompletedTask, "--port", "4600", "--no-open");
+
+        Assert.Equal(["http://127.0.0.1:4600"], home.Server.Addresses);
+        Assert.Empty(home.Browser.Opened);
+        Assert.Contains("Open this link to sign in: http://127.0.0.1:4600/sign-in?token=", output.Output);
+    }
+
+    [Theory]
+    [InlineData("localhost", "http://127.0.0.1:4590")]
+    [InlineData("::1", "http://[::1]:4590")]
+    public async Task Another_loopback_address(string host, string address)
+    {
+        await ServeAsync(() => Task.CompletedTask, "--host", host);
+
+        Assert.Equal([address], home.Server.Addresses);
+    }
+
+    [Theory]
+    [InlineData("0.0.0.0")]
+    [InlineData("192.168.1.20")]
+    [InlineData("::")]
+    [InlineData("fonti.example")]
+    public void Any_other_address_is_refused_with_exit_code_2(string host)
+    {
+        var result = CliRunner.Run(home, "serve", "--host", host);
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Contains("Fonti listens only on this computer. Use 127.0.0.1, localhost or ::1.", result.Error);
+        Assert.Empty(home.Server.Addresses);
+    }
+
+    [Fact]
+    public void A_port_in_use_ends_it_with_exit_code_1()
+    {
+        home.Server.PortInUse = true;
+
+        var result = CliRunner.Run(home, "serve", "--port", "4591");
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("Port 4591 is in use.", result.Error);
+    }
+
+    [Fact]
+    public async Task The_printed_link_signs_a_browser_in_once()
+    {
+        await ServeAsync(async () =>
+        {
+            var token = home.Browser.Opened.Single().Query["?token=".Length..];
+            using var browser = home.Server.Client();
+
+            using var first = await browser.SendAsync(SignIn(token));
+            using var again = await browser.SendAsync(SignIn(token));
+
+            Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.Gone), (first.StatusCode, again.StatusCode));
+        });
+    }
+
+    [Fact]
+    public async Task It_runs_sources_whose_interval_has_passed()
+    {
+        var jobs = new FakeJobs(home);
+        home.More = services => services.Replace(ServiceDescriptor.Singleton<IJobRunner>(jobs));
+        CliRunner.Run(home, "sources");
+        AddScheduledSource(TimeSpan.FromHours(6));
+        home.Clock.Advance(TimeSpan.FromHours(7));
+
+        await ServeAsync(() => jobs.Ran.Task.WaitAsync(Patience));
+
+        Assert.Equal("src_0001", await jobs.Ran.Task);
+    }
+
+    [Fact]
+    public async Task It_carries_on_with_an_interrupted_campaign_and_pauses_it_on_Ctrl_C()
+    {
+        var first = home.Steps = new FakeCampaignSteps { CrashAt = 2 };
+        Assert.Throws<InvalidOperationException>(() => CliRunner.Run(home, "campaign", "start", Profile));
+        home.Clock.Advance(TimeSpan.FromMinutes(3));
+        first.CrashAt = null;
+        first.HoldAt = 5;
+
+        var (output, _) = await ServeAsync(() => first.Holding.Task.WaitAsync(Patience));
+
+        Assert.Equal(0, output.ExitCode);
+        Assert.Equal(first.Ran[2], first.Ran[3]);
+        Assert.Equal(("Running", 4), Status());
+        home.Clock.Advance(TimeSpan.FromMinutes(3));
+        Assert.Equal(("Interrupted", 4), Status());
+
+        var second = home.Steps = new FakeCampaignSteps { HoldAt = 0 };
+        await ServeAsync(() => second.Holding.Task.WaitAsync(Patience));
+
+        Assert.Equal(first.Ran[5], second.Ran[0]);
+    }
+
+    [Fact]
+    public async Task A_campaign_another_terminal_runs_is_left_alone()
+    {
+        var steps = home.Steps = new FakeCampaignSteps { HoldAt = 0 };
+        var terminal = Task.Run(() => CliRunner.Run(home, "campaign", "start", Profile));
+        await steps.Holding.Task.WaitAsync(Patience);
+
+        await ServeAsync(() => Task.CompletedTask);
+
+        Assert.Single(steps.Ran);
+        CliRunner.Run(home, "campaign", "stop", "cmp_0001");
+        home.Clock.Advance(Application.Campaigns.RunCampaignHandler.CheckEvery);
+        await terminal.WaitAsync(Patience);
+    }
+
+    /// <summary>Runs fonti serve until <paramref name="whileRunning"/> is done, then stops it as Ctrl+C does.</summary>
+    private async Task<(CliResult Result, string[] Lines)> ServeAsync(Func<Task> whileRunning, params string[] options)
+    {
+        using var stop = new CancellationTokenSource();
+        var started = home.Server.NextStart();
+        var serving = Task.Run(() => CliRunner.Run(home, stop.Token, ["serve", .. options]));
+        await Task.WhenAny(started, serving).WaitAsync(Patience);
+        Assert.False(serving.IsCompleted, serving.IsCompleted ? serving.Result.Error : null);
+        await whileRunning();
+        await stop.CancelAsync();
+        var result = await serving.WaitAsync(Patience);
+        return (result, result.Output.Split('\n'));
+    }
+
+    private static HttpRequestMessage SignIn(string token)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/session") { Content = JsonContent.Create(new { token }) };
+        request.Headers.Add("Origin", "http://127.0.0.1:4590");
+        return request;
+    }
+
+    private (string State, int StepsDone) Status()
+    {
+        var status = JsonDocument.Parse(CliRunner.Run(home, "campaign", "status", "cmp_0001", "--json").Output).RootElement;
+        return (status.GetProperty("state").GetString()!, status.GetProperty("stepsDone").GetInt32());
+    }
+
+    private void AddScheduledSource(TimeSpan every)
+    {
+        using var context = home.Catalog.CreateDbContext();
+        var source = new Source("Events", new Uri("https://library.example/events.rss"), SourceType.Rss);
+        source.Approve(TermsVerdict.Allows, home.Clock.GetUtcNow());
+        source.Schedule(every);
+        context.Add(source);
+        context.SaveChanges();
+    }
+
+    /// <summary>Records the first job the worker runs.</summary>
+    private sealed class FakeJobs(TemporaryHome home) : IJobRunner
+    {
+        public TaskCompletionSource<string> Ran { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<JobOutcome> RunAsync(RunJob job, CancellationToken cancellationToken)
+        {
+            Ran.TrySetResult(job.SourceId);
+            _ = home;
+            return Task.FromResult(new JobOutcome(job.SourceId, RunResult.Succeeded, 1, null));
+        }
+    }
+}

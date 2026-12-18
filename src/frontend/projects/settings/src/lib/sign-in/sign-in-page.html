@@ -1,0 +1,28 @@
+<fn-auth-page [address]="address" [heading]="heading()">
+  @switch (state()) {
+    @case ('signing-in') {
+      <p>Exchanging the one-time link from your terminal for a session in this browser.</p>
+      <p class="inline-status"><fn-spinner label="Signing in" /> This takes a second.</p>
+    }
+    @case ('used') {
+      <p>
+        Each link from <code>fonti serve</code> signs in one browser, once. To sign in again, stop Fonti
+        with Ctrl+C and run <code>fonti serve</code> to get a new link.
+      </p>
+      <a fnButton block href="/">Go to Fonti</a>
+      <small>If this browser is already signed in, that works.</small>
+    }
+    @case ('missing') {
+      <p>
+        This browser isn’t signed in. Use the link that <code>fonti serve</code> printed when it
+        started; it opens Fonti and signs you in.
+      </p>
+      <pre class="src-code">Fonti is running at http://{{ address }}
+Open this link to sign in: http://{{ address }}/sign-in?token=…</pre>
+    }
+    @case ('error') {
+      <p>Fonti didn’t answer. Check that it is still running in your terminal, then try the link again.</p>
+      <button fnButton block (click)="signIn()"><fn-icon name="refresh" />Try again</button>
+    }
+  }
+</fn-auth-page>
