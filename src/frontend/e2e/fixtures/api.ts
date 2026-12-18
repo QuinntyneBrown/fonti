@@ -26,6 +26,7 @@ export const NO_SOURCES: SourcePageDto = {
   pages: 1,
   rows: [],
   needAttention: [],
+  choices: { types: [], topics: [], categories: [] },
 };
 
 /** A request the app sent to the fake API. */
@@ -37,6 +38,7 @@ export const NO_JOBS: JobPageDto = {
   pages: 1,
   rows: [],
   queued: [],
+  topics: [],
 };
 
 /** No campaigns yet, and no profile to start one for. */

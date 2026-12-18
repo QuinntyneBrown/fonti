@@ -17,14 +17,22 @@ public enum SourceTab
 
 /// <param name="Search">Part of a name or address, case ignored.</param>
 /// <param name="Page">From 1.</param>
-public sealed record SourceQuery(SourceTab Tab = SourceTab.All, string? Search = null, int Page = 1);
+/// <param name="Topic">A topic's slug.</param>
+/// <param name="Category">A category's name, as the source's events carry it.</param>
+public sealed record SourceQuery(
+    SourceTab Tab = SourceTab.All, string? Search = null, int Page = 1, SourceType? Type = null, string? Topic = null, string? Category = null);
+
+/// <summary>What the filter menus offer: only the types, topics and categories the catalog holds (L2-055).</summary>
+public sealed record SourceChoices(IReadOnlyList<SourceType> Types, IReadOnlyList<TopicChoice> Topics, IReadOnlyList<string> Categories);
+
+public sealed record TopicChoice(string Slug, string Name);
 
 /// <summary>One page of the Sources screen.</summary>
-/// <param name="Counts">How many sources each tab holds, before the search.</param>
+/// <param name="Counts">How many sources each tab holds with the filters, before the search.</param>
 /// <param name="Matching">How many match the tab and the search.</param>
 /// <param name="NeedAttention">Every source that needs attention, for "Needs you" (L2-035).</param>
 public sealed record SourcePage(
-    IReadOnlyDictionary<SourceTab, int> Counts, int Matching, int Page, int Pages, IReadOnlyList<SourceLine> Rows, IReadOnlyList<SourceLine> NeedAttention);
+    IReadOnlyDictionary<SourceTab, int> Counts, int Matching, int Page, int Pages, IReadOnlyList<SourceLine> Rows, IReadOnlyList<SourceLine> NeedAttention, SourceChoices Choices);
 
 /// <param name="LastCount">Events the last run wrote, when it is one of the last 30 days' runs.</param>
 /// <param name="Queued">Whether it waits in fonti serve's queue for a slot (L2-054).</param>
@@ -60,9 +68,12 @@ public sealed class SourceViews(ISourceStore sources, IRunStore runs, JobQueue q
     public async Task<SourcePage> ListAsync(SourceQuery query, CancellationToken cancellationToken)
     {
         var all = await sources.ListAsync(new SourceFilter(), cancellationToken);
-        var counts = Enum.GetValues<SourceTab>().ToDictionary(tab => tab, tab => all.Count(s => In(s.Source, tab)));
+        var filtered = all.Where(s => (query.Type is not { } type || s.Source.Type == type)
+            && (string.IsNullOrEmpty(query.Topic) || s.Source.Topics.Any(t => t.Slug == query.Topic))
+            && (string.IsNullOrEmpty(query.Category) || s.Source.Categories.Contains(query.Category))).ToList();
+        var counts = Enum.GetValues<SourceTab>().ToDictionary(tab => tab, tab => filtered.Count(s => In(s.Source, tab)));
         var search = query.Search?.Trim();
-        var matching = all
+        var matching = filtered
             .Where(s => In(s.Source, query.Tab))
             .Where(s => string.IsNullOrEmpty(search)
                 || s.Source.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
@@ -81,8 +92,14 @@ public sealed class SourceViews(ISourceStore sources, IRunStore runs, JobQueue q
             page,
             pages,
             [.. shown.Select(s => Line(s.Source, s.LastRun, recent))],
-            [.. attention.Select(s => Line(s.Source, s.LastRun, recent))]);
+            [.. attention.Select(s => Line(s.Source, s.LastRun, recent))],
+            Choices(all));
     }
+
+    private static SourceChoices Choices(IReadOnlyList<SourceSummary> all) => new(
+        [.. all.Select(s => s.Source.Type).Distinct().Order()],
+        [.. all.SelectMany(s => s.Source.Topics).DistinctBy(t => t.Slug).OrderBy(t => t.Slug, StringComparer.Ordinal).Select(t => new TopicChoice(t.Slug, t.Name))],
+        [.. all.SelectMany(s => s.Source.Categories).Distinct().Order(StringComparer.Ordinal)]);
 
     public async Task<SourceDetails> FindAsync(string id, CancellationToken cancellationToken)
     {

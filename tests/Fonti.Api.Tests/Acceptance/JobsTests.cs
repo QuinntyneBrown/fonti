@@ -1,6 +1,6 @@
 // Acceptance Test
 // Traces to: L2-054, L2-016, L2-034, L2-050
-// Description: the Jobs screen lists runs by result and source, queues a source or every due one,
+// Description: the Jobs screen lists runs by result, source and topic, queues a source or every due one,
 // runs them as a batch does, cancels a running job, and opens a run with its record, log, reasons
 // left out, first events and file.
 
@@ -58,6 +58,32 @@ public sealed class JobsTests : IAsyncLifetime
         Assert.Equal(["run_0002"], Ids(failed));
         Assert.Equal("Returned no items", failed.GetProperty("rows")[0].GetProperty("error").GetString());
         Assert.Equal(["run_0002"], Ids(peel));
+    }
+
+    [Fact]
+    public async Task A_topic_filters_the_runs_and_their_counts_to_its_sources()
+    {
+        var now = host.Clock.GetUtcNow();
+        var early = Topic.Named("Pregnancy and early years");
+        var seniors = Topic.Named("Seniors programs");
+        var library = Source("Mississauga Library · events", Feed);
+        library.AddTo(early);
+        var centre = Source("Peel Seniors Centres", "https://seniors.example/feed");
+        centre.AddTo(seniors);
+        Add(library, centre);
+        AddRuns(
+            Finished("src_0001", now.AddHours(-3), run => run.Succeed(12, "a.json", 1, now.AddHours(-3).AddSeconds(38))),
+            Finished("src_0002", now.AddHours(-2), run => run.Fail("Returned no items", 1, now.AddHours(-2).AddSeconds(12))),
+            Finished("src_0001", now.AddHours(-1), run => run.Fail("The feed answered 500.", 1, now.AddHours(-1).AddSeconds(3))));
+
+        var older = await GetAsync($"/api/jobs?topic={seniors.Slug}");
+        var failedEarly = await GetAsync($"/api/jobs?topic={early.Slug}&result=failed");
+
+        Assert.Equal(["run_0002"], Ids(older));
+        Assert.Equal(1, older.GetProperty("counts").GetProperty("all").GetInt32());
+        Assert.Equal(["run_0003"], Ids(failedEarly));
+        Assert.Equal((2, 1), (failedEarly.GetProperty("counts").GetProperty("all").GetInt32(), failedEarly.GetProperty("counts").GetProperty("failed").GetInt32()));
+        Assert.Equal([early.Slug, seniors.Slug], [.. older.GetProperty("topics").EnumerateArray().Select(t => t.GetProperty("slug").GetString()!)]);
     }
 
     [Fact]

@@ -16,7 +16,7 @@
   <fn-skeleton shape="row" />
   <fn-skeleton shape="row" />
   <fn-skeleton shape="row" />
-} @else if (!l.counts.all) {
+} @else if (!l.counts.all && !filtered()) {
   <fn-empty-state heading="No sources yet" icon="sources">
     <p class="text-muted">A campaign searches for feeds, APIs and pages for a profile, and adds each one it finds here.</p>
     <a fnButton variant="primary" href="/campaigns">Start a campaign</a>
@@ -42,7 +42,16 @@
     [opened]="opened()"
     (actionSelected)="openRow($event)"
   >
-    <p empty class="src-none">No {{ label().toLowerCase() }} sources.</p>
+    <fn-filter-menus filters [menus]="menus()" (menuChange)="choose($event)" (cleared)="clearFilters()" />
+    @if (filtered()) {
+      <div empty class="src-none" role="status">
+        <p><b>No {{ current() === 'all' ? '' : label().toLowerCase() + ' ' }}sources match these filters.</b></p>
+        <p>Choose another type, topic or category, or clear the filters.</p>
+        <button type="button" class="btn btn--link" (click)="clearFilters()">Clear filters</button>
+      </div>
+    } @else {
+      <p empty class="src-none">No {{ label().toLowerCase() }} sources.</p>
+    }
     @if (l.pages > 1 || l.matching) {
       <nav class="cluster cluster--between" aria-label="Pages">
         <p class="text-muted">{{ showing() }}</p>

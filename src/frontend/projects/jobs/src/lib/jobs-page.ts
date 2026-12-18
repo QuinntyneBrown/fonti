@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { ActionRefused, JobPageDto, JobsApi, JobTab, LiveUpdates } from '@fonti/api';
+import { ActionRefused, JobPageDto, JobQuery, JobsApi, JobTab, LiveUpdates } from '@fonti/api';
 import {
   ButtonDirective,
   ButtonLinkDirective,
   EmptyState,
+  FilterMenu,
+  FilterMenus,
   Icon,
   PageHeader,
   Pagination,
@@ -20,9 +22,9 @@ import { PAGE_SIZE, TABS, queuedMessage, queuedRow, runRow } from './words';
 import { RunAnnouncements } from './run-announcements';
 
 /**
- * Job runs newest first, by result and searched by source, with the sources waiting for a slot;
- * Run all due queues every due source, and a running job can be cancelled (L2-054). The tab,
- * search and page live in the address.
+ * Job runs newest first, by result and topic and searched by source, with the sources waiting for a
+ * slot; Run all due queues every due source, and a running job can be cancelled (L2-054). The tab,
+ * topic, search and page live in the address.
  */
 @Component({
   selector: 'fn-jobs-page',
@@ -31,6 +33,7 @@ import { RunAnnouncements } from './run-announcements';
     ButtonLinkDirective,
     CancelRun,
     EmptyState,
+    FilterMenus,
     Icon,
     PageHeader,
     Pagination,
@@ -52,6 +55,8 @@ export class JobsPage {
   readonly result = input<string>();
   readonly search = input<string>();
   readonly page = input<string>();
+  /** A topic's slug: only the runs of its sources. */
+  readonly topic = input<string>();
 
   protected readonly list = signal<JobPageDto | null>(null);
   protected readonly failed = signal(false);
@@ -64,6 +69,16 @@ export class JobsPage {
   protected readonly label = computed(() => TABS.find((t) => t.tab === this.current())!.label);
   protected readonly pageNumber = computed(() => Math.max(1, Number(this.page()) || 1));
   protected readonly query = computed(() => this.search() ?? '');
+  private readonly chosenTopic = computed(() => this.topic() ?? '');
+
+  protected readonly menus = computed<FilterMenu[]>(() => [
+    {
+      key: 'topic',
+      label: 'Topic',
+      value: this.chosenTopic(),
+      options: (this.list()?.topics ?? []).map((t) => ({ value: t.slug, label: t.name })),
+    },
+  ]);
 
   protected readonly filters = computed(() => {
     const counts = this.list()?.counts;
@@ -73,7 +88,7 @@ export class JobsPage {
   /** No run and nothing queued, and no search that could explain it. */
   protected readonly nothingYet = computed(() => {
     const list = this.list();
-    return !!list && !this.query() && !list.counts.all && !list.counts.queued;
+    return !!list && !this.query() && !this.chosenTopic() && !list.counts.all && !list.counts.queued;
   });
 
   protected readonly subtitle = computed(() => {
@@ -107,7 +122,7 @@ export class JobsPage {
   constructor() {
     // Reload when the address changes, and when the live stream says a job changed.
     effect(() => {
-      const query = { tab: this.current(), search: this.query(), page: this.pageNumber() };
+      const query = { tab: this.current(), search: this.query(), page: this.pageNumber(), topic: this.chosenTopic() };
       this.live.jobs();
       untracked(() => void this.load(query));
     });
@@ -116,6 +131,10 @@ export class JobsPage {
   protected chooseTab(label: string): void {
     const tab = TABS.find((t) => t.label === label)?.tab ?? 'all';
     this.go({ result: tab === 'all' ? null : tab, page: null });
+  }
+
+  protected choose(menu: { key: string; value: string }): void {
+    this.go({ [menu.key]: menu.value || null, page: null });
   }
 
   protected find(search: string): void {
@@ -133,7 +152,7 @@ export class JobsPage {
   }
 
   protected reload(): void {
-    void this.load({ tab: this.current(), search: this.query(), page: this.pageNumber() });
+    void this.load({ tab: this.current(), search: this.query(), page: this.pageNumber(), topic: this.chosenTopic() });
   }
 
   protected tryAgain(): void {
@@ -157,7 +176,7 @@ export class JobsPage {
     void this.router.navigate([], { queryParams, queryParamsHandling: 'merge', replaceUrl });
   }
 
-  private async load(query: { tab: JobTab; search: string; page: number }): Promise<void> {
+  private async load(query: JobQuery): Promise<void> {
     const request = ++this.request;
     try {
       const list = await this.api.list(query);

@@ -1,7 +1,7 @@
 // Acceptance Test
-// Traces to: L2-020, L2-039, L2-040, L2-042, L2-049, L2-050
-// Description: a job writes only the events its profile covers, in Oggio's import format, and the run
-// record counts what it left out and why.
+// Traces to: L2-020, L2-039, L2-040, L2-042, L2-049, L2-050, L2-055
+// Description: a job writes only the events its profile covers, in Oggio's import format, the run
+// record counts what it left out and why, and the source keeps the categories it has written in.
 
 using System.Security.Cryptography;
 using System.Text;
@@ -104,6 +104,20 @@ public sealed class OggioOutputTests : IDisposable
     }
 
     [Fact]
+    public void A_source_keeps_every_category_its_jobs_have_written_events_in()
+    {
+        Ready(Header + Storytime);
+        home.Model.Sorts("Baby storytime", "drop-ins").Sorts("New parent circle", "parent-support", "Online");
+        Assert.Equal(0, CliRunner.Run(home, "run", "src_0001").ExitCode);
+        Assert.Equal(["Drop-ins and play"], Source().Categories);
+
+        home.Sites.Has(Csv, Header + "2,New parent circle,2026-12-19T19:00:00,,Zoom,Toronto Public Health,,,,\n", "text/csv");
+        Assert.Equal(0, CliRunner.Run(home, "run", "src_0001").ExitCode);
+
+        Assert.Equal(["Drop-ins and play", "Postpartum and parent support"], Source().Categories);
+    }
+
+    [Fact]
     public void An_online_event_is_written_as_online()
     {
         Ready(Header + "1,New parent circle,2026-12-19T19:00:00,,Zoom,Toronto Public Health,,,,\n");
@@ -144,6 +158,12 @@ public sealed class OggioOutputTests : IDisposable
     }
 
     private List<JsonElement> Events() => [.. JsonDocument.Parse(File.ReadAllText(FinalFile)).RootElement.GetProperty("events").EnumerateArray()];
+
+    private Source Source()
+    {
+        using var catalog = home.Catalog.CreateDbContext();
+        return catalog.Sources.Single();
+    }
 
     private List<Run> Runs()
     {

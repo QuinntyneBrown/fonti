@@ -2,12 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { LiveUpdates, SourcePageDto, SourcesApi, SourceTab } from '@fonti/api';
+import { LiveUpdates, SourcePageDto, SourceQuery, SourcesApi, SourceTab, SourceType } from '@fonti/api';
 import {
   AttentionItem,
   ButtonDirective,
   ButtonLinkDirective,
   EmptyState,
+  FilterMenu,
+  FilterMenus,
   Icon,
   PageHeader,
   Pagination,
@@ -18,7 +20,7 @@ import {
   count,
   plural,
 } from '@fonti/components';
-import { PAGE_SIZE, TABS, inARow, row } from './words';
+import { PAGE_SIZE, TABS, TYPE_NAMES, inARow, row } from './words';
 
 /**
  * The sources by tab, searched by name or address, 50 to a page, with what needs the owner; a
@@ -31,6 +33,7 @@ import { PAGE_SIZE, TABS, inARow, row } from './words';
     ButtonDirective,
     ButtonLinkDirective,
     EmptyState,
+    FilterMenus,
     Icon,
     PageHeader,
     Pagination,
@@ -49,10 +52,13 @@ export class SourcesPage {
 
   private readonly route = inject(ActivatedRoute);
 
-  /** From the address: ?tab=&search=&page=. */
+  /** From the address: ?tab=&search=&page=&type=&topic=&category=. */
   readonly tab = input<string>();
   readonly search = input<string>();
   readonly page = input<string>();
+  readonly type = input<string>();
+  readonly topic = input<string>();
+  readonly category = input<string>();
 
   /** The source open in the drawer, from /sources/:id. */
   protected readonly opened = toSignal(
@@ -71,6 +77,24 @@ export class SourcesPage {
   protected readonly label = computed(() => TABS.find((t) => t.tab === this.current())!.label);
   protected readonly pageNumber = computed(() => Math.max(1, Number(this.page()) || 1));
   protected readonly query = computed(() => this.search() ?? '');
+  /** The filter menus' choices, '' for All (L2-055). */
+  private readonly chosen = computed(() => ({
+    type: (this.type() ?? '') as SourceType | '',
+    topic: this.topic() ?? '',
+    category: this.category() ?? '',
+  }));
+  protected readonly filtered = computed(() => Object.values(this.chosen()).some((value) => value !== ''));
+
+  /** Type, Topic and Category, offering only what the catalog holds. */
+  protected readonly menus = computed<FilterMenu[]>(() => {
+    const choices = this.list()?.choices;
+    const chosen = this.chosen();
+    return [
+      { key: 'type', label: 'Type', value: chosen.type, options: (choices?.types ?? []).map((t) => ({ value: t, label: TYPE_NAMES[t] })) },
+      { key: 'topic', label: 'Topic', value: chosen.topic, options: (choices?.topics ?? []).map((t) => ({ value: t.slug, label: t.name })) },
+      { key: 'category', label: 'Category', value: chosen.category, options: (choices?.categories ?? []).map((c) => ({ value: c, label: c })) },
+    ];
+  });
 
   protected readonly filters = computed(() => {
     const counts = this.list()?.counts;
@@ -95,6 +119,7 @@ export class SourcesPage {
     if (this.current() !== 'all') params.set('tab', this.current());
     if (this.query()) params.set('search', this.query());
     if (this.pageNumber() > 1) params.set('page', String(this.pageNumber()));
+    for (const [key, value] of Object.entries(this.chosen())) if (value) params.set(key, value);
     const query = params.toString();
     return query ? `?${query}` : '';
   });
@@ -137,7 +162,7 @@ export class SourcesPage {
   constructor() {
     // Reload when the address changes, and when the live stream says a source or a job changed.
     effect(() => {
-      const query = { tab: this.current(), search: this.query(), page: this.pageNumber() };
+      const query = { tab: this.current(), search: this.query(), page: this.pageNumber(), ...this.chosen() };
       this.live.sources();
       this.live.jobs();
       untracked(() => void this.load(query));
@@ -151,6 +176,14 @@ export class SourcesPage {
 
   protected find(search: string): void {
     this.go({ search: search || null, page: null }, true);
+  }
+
+  protected choose(menu: { key: string; value: string }): void {
+    this.go({ [menu.key]: menu.value || null, page: null });
+  }
+
+  protected clearFilters(): void {
+    this.go({ type: null, topic: null, category: null, page: null });
   }
 
   protected toPage(page: number): void {
@@ -168,7 +201,7 @@ export class SourcesPage {
   protected retry(): void {
     this.list.set(null);
     this.failed.set(false);
-    void this.load({ tab: this.current(), search: this.query(), page: this.pageNumber() });
+    void this.load({ tab: this.current(), search: this.query(), page: this.pageNumber(), ...this.chosen() });
   }
 
   private openedId(): string | null {
@@ -179,7 +212,7 @@ export class SourcesPage {
     void this.router.navigate([], { queryParams, queryParamsHandling: 'merge', replaceUrl });
   }
 
-  private async load(query: { tab: SourceTab; search: string; page: number }): Promise<void> {
+  private async load(query: SourceQuery): Promise<void> {
     const request = ++this.request;
     try {
       const list = await this.api.list(query);

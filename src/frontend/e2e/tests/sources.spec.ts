@@ -1,7 +1,7 @@
 // Acceptance Test
 // Traces to: L2-055, L2-008, L2-035, L2-052
-// Description: the Sources screen lists sources by tab, searches by name or address and pages by
-// 50; a source opens in a drawer over the list with its details, sample and recent runs; a source
+// Description: the Sources screen lists sources by tab, filters them by type, topic and category,
+// searches by name or address and pages by 50; a source opens in a drawer over the list with its details, sample and recent runs; a source
 // that needs attention shows why, with its failed runs, under Needs you and in its drawer. Text
 // from a source is shown as written, never as markup.
 
@@ -63,6 +63,44 @@ test('a search with no match says so, and Clear search shows every source again'
   await expect(sources.search).toHaveValue('');
   await expect(sources.rows()).toHaveCount(3);
   await expect(page).toHaveURL('/sources');
+});
+
+test('type, topic and category narrow the list and its counts, stay in the address, and Clear filters shows every source again', async ({ page, api }) => {
+  api.json('GET', '/api/sources', SOURCES);
+  const sources = new SourcesPage(page);
+  await sources.open();
+  await expect(sources.rows()).toHaveCount(3);
+  await expect(sources.menu('Type').getByRole('option')).toHaveText(['All', 'RSS feed', 'JSON API', 'Web page']);
+  await expect(sources.menu('Category').getByRole('option')).toHaveText(['All', 'Drop-ins and play', 'Health care', 'Prenatal classes and workshops']);
+
+  const counts = { all: 2, approved: 1, attention: 0, review: 1, rejected: 0, retired: 0 };
+  api.json('GET', '/api/sources', { ...SOURCES, counts, matching: 2, pages: 1, rows: [LIBRARY, TRILLIUM], needAttention: [] });
+  await sources.menu('Type').selectOption({ label: 'RSS feed' });
+  await expect(page).toHaveURL('/sources?type=rss');
+  await sources.menu('Topic').selectOption({ label: 'Pregnancy and the early years in the GTA' });
+  api.json('GET', '/api/sources', { ...SOURCES, counts, matching: 1, pages: 1, rows: [LIBRARY], needAttention: [] });
+  await sources.menu('Category').selectOption({ label: 'Drop-ins and play' });
+
+  await expect(page).toHaveURL('/sources?type=rss&topic=gta-pregnancy-early-years&category=Drop-ins%20and%20play');
+  await expect(sources.rows()).toHaveCount(1);
+  await expect(sources.tab('All')).toContainText('2');
+  await expect(sources.pages).toContainText('Showing 1–1 of 1');
+  const sent = api.sent('GET', '/api/sources').at(-1)?.query;
+  expect([sent?.get('type'), sent?.get('topic'), sent?.get('category')]).toEqual(['rss', 'gta-pregnancy-early-years', 'Drop-ins and play']);
+
+  await page.reload();
+  await expect(sources.menu('Category')).toHaveValue('Drop-ins and play');
+  await expect(sources.menu('Type')).toHaveValue('rss');
+
+  api.json('GET', '/api/sources', { ...SOURCES, counts: { all: 0, approved: 0, attention: 0, review: 0, rejected: 0, retired: 0 }, matching: 0, pages: 1, rows: [], needAttention: [] });
+  await sources.menu('Type').selectOption({ label: 'Web page' });
+  await expect(page.getByText('No sources match these filters.')).toBeVisible();
+
+  api.json('GET', '/api/sources', SOURCES);
+  await sources.list.getByRole('button', { name: 'Clear filters' }).first().click();
+  await expect(page).toHaveURL('/sources');
+  await expect(sources.rows()).toHaveCount(3);
+  await expect(sources.menu('Type')).toHaveValue('');
 });
 
 test('Next shows the next 50 sources', async ({ page, api }) => {

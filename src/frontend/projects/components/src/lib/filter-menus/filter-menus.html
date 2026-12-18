@@ -1,0 +1,16 @@
+<div class="filter-menus" role="group" aria-label="Filters">
+  @for (menu of menus(); track menu.key) {
+    <label class="filter-menu" [attr.data-chosen]="menu.value ? '' : null">
+      <span>{{ menu.label }}</span>
+      <select #select [attr.aria-label]="menu.label" (change)="menuChange.emit({ key: menu.key, value: select.value })">
+        <option value="" [selected]="!menu.value">All</option>
+        @for (option of menu.options; track option.value) {
+          <option [value]="option.value" [selected]="option.value === menu.value">{{ option.label }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (chosen()) {
+    <button type="button" class="btn btn--link btn--sm" (click)="cleared.emit()">Clear filters</button>
+  }
+</div>

@@ -70,6 +70,7 @@ export * from './lib/category-list/category-list';
 export * from './lib/chips/chips';
 export * from './lib/source-status/source-status';
 export * from './lib/source-list/source-list';
+export * from './lib/filter-menus/filter-menus';
 export * from './lib/run-list/run-list';
 export * from './lib/recent-runs/recent-runs';
 export * from './lib/format/format';

@@ -19,8 +19,13 @@ end box
 actor -> page : Open Sources, choose the Awaiting review tab
 page -> client : list(tab=review, page=1)
 client -> ep : GET /api/sources?tab=review
-ep --> client : Counts per tab, 50 rows and Needs you within 300 ms (L2-060)
+ep --> client : Counts per tab, 50 rows, Needs you and the menus' choices within 300 ms (L2-060)
 client --> page : Show rows (L2-055)
+actor -> page : Choose Type "Web page" in fn-filter-menus
+page -> client : list(tab=review, type=html, page=1)
+client -> ep : GET /api/sources?tab=review&type=html
+ep --> client : Counts and rows among web pages only
+client --> page : /sources?tab=review&type=html keeps the choice (L2-055)
 actor -> page : Open Trillium Health
 page -> drawer : /sources/src_0005?tab=review opens the drawer over the list (L2-055)
 drawer -> client : get(src_0005)

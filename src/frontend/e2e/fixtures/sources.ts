@@ -59,6 +59,11 @@ export const SOURCES: SourcePageDto = {
   pages: 3,
   rows: [LIBRARY, PEEL, TRILLIUM],
   needAttention: [PEEL],
+  choices: {
+    types: ['rss', 'jsonApi', 'html'],
+    topics: [{ slug: 'gta-pregnancy-early-years', name: 'Pregnancy and the early years in the GTA' }],
+    categories: ['Drop-ins and play', 'Health care', 'Prenatal classes and workshops'],
+  },
 };
 
 const run = (id: string, hours: number, extra: Partial<SourceDetailsDto['recentRuns'][number]> = {}) => ({

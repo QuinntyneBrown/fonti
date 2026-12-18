@@ -37,7 +37,8 @@
     (queryChange)="find($event)"
     (actionSelected)="act($event)"
   >
-    <p empty class="src-none">No {{ label() === 'All' ? '' : label().toLowerCase() + ' ' }}runs.</p>
+    <fn-filter-menus filters [menus]="menus()" (menuChange)="choose($event)" (cleared)="choose({ key: 'topic', value: '' })" />
+    <p empty class="src-none">No {{ label() === 'All' ? '' : label().toLowerCase() + ' ' }}runs{{ topic() ? ' in this topic' : '' }}.</p>
     @if (l.pages > 1 && showing()) {
       <nav class="cluster cluster--between" aria-label="Pages">
         <p class="text-muted">{{ showing() }}</p>

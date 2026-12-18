@@ -43,6 +43,19 @@ export interface SourcePageDto {
   pages: number;
   rows: SourceLineDto[];
   needAttention: SourceLineDto[];
+  /** What the filter menus offer: only what the catalog holds. */
+  choices: SourceChoicesDto;
+}
+
+export interface TopicChoiceDto {
+  slug: string;
+  name: string;
+}
+
+export interface SourceChoicesDto {
+  types: SourceType[];
+  topics: TopicChoiceDto[];
+  categories: string[];
 }
 
 export interface SourceRunDto {
@@ -134,6 +147,11 @@ export interface SourceQuery {
   tab?: SourceTab;
   search?: string;
   page?: number;
+  type?: SourceType | '';
+  /** A topic's slug. */
+  topic?: string;
+  /** A category's name. */
+  category?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -147,6 +165,9 @@ export class SourcesApi {
     if (query.tab && query.tab !== 'all') params = params.set('tab', query.tab);
     if (query.search?.trim()) params = params.set('search', query.search.trim());
     if (query.page && query.page > 1) params = params.set('page', query.page);
+    if (query.type) params = params.set('type', query.type);
+    if (query.topic) params = params.set('topic', query.topic);
+    if (query.category) params = params.set('category', query.category);
     return firstValueFrom(this.http.get<SourcePageDto>(`${this.base}/sources`, { params, context: this.context }));
   }
 

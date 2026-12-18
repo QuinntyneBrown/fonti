@@ -17,18 +17,21 @@
       }
     </div>
   }
-  <form class="search" role="search" (submit)="$event.preventDefault()">
-    <fn-icon name="search" />
-    <input
-      #search
-      class="input"
-      type="search"
-      [attr.aria-label]="words().search"
-      [placeholder]="words().placeholder"
-      [value]="query()"
-      (input)="query.set(search.value)"
-    />
-  </form>
+  <div class="src-find">
+    <form class="search" role="search" (submit)="$event.preventDefault()">
+      <fn-icon name="search" />
+      <input
+        #search
+        class="input"
+        type="search"
+        [attr.aria-label]="words().search"
+        [placeholder]="words().placeholder"
+        [value]="query()"
+        (input)="query.set(search.value)"
+      />
+    </form>
+    <ng-content select="[filters]" />
+  </div>
   <div class="src-table">
     <div class="src-heads">
       @if (selectable()) {

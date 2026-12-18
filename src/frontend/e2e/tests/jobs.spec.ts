@@ -1,6 +1,6 @@
 // Acceptance Test
 // Traces to: L2-054, L2-016, L2-034, L2-050
-// Description: the Jobs screen lists runs newest first by result and source with the queue, runs a
+// Description: the Jobs screen lists runs newest first by result, source and topic with the queue, runs a
 // source or every due source, cancels a running job after asking, and opens a run with its record,
 // stats, first events, reasons left out, details, log and file; a failed run offers Retry.
 
@@ -37,6 +37,27 @@ test('the Jobs screen lists the queue and the runs, newest first, with what each
   await expect(failed.getByRole('button', { name: 'Retry Peel Public Health · prenatal classes' })).toBeVisible();
 });
 
+
+test('a topic lists only the runs of its sources and stays in the address', async ({ page, api }) => {
+  api.json('GET', '/api/jobs', jobs([RUNNING, SUCCEEDED, FAILED]));
+  const screen = new JobsPage(page);
+  await screen.open();
+  await expect(screen.rows()).toHaveCount(3);
+  await expect(screen.menu('Topic').getByRole('option')).toHaveText(['All', 'Pregnancy and the early years in the GTA', 'Seniors programs in Peel']);
+
+  api.json('GET', '/api/jobs', jobs([SUCCEEDED], { counts: { all: 1, running: 0, queued: 0, succeeded: 1, failed: 0, cancelled: 0 } }));
+  await screen.menu('Topic').selectOption({ label: 'Seniors programs in Peel' });
+
+  await expect(page).toHaveURL('/jobs?topic=peel-seniors');
+  await expect(screen.rows()).toHaveCount(1);
+  await expect(screen.tab('All')).toContainText('1');
+  expect(api.sent('GET', '/api/jobs').at(-1)?.query.get('topic')).toBe('peel-seniors');
+
+  api.json('GET', '/api/jobs', jobs([RUNNING, SUCCEEDED, FAILED]));
+  await screen.list.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL('/jobs');
+  await expect(screen.rows()).toHaveCount(3);
+});
 test('the result tabs and the search ask for the runs they show, and say when none match', async ({ page, api }) => {
   api.json('GET', '/api/jobs', jobs([RUNNING, SUCCEEDED, FAILED]));
   const screen = new JobsPage(page);

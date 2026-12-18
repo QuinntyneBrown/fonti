@@ -41,6 +41,7 @@ The mocks link these files directly, so a token change shows in every mock.
 | [Connection indicator](components/connection-indicator.html) | The address Fonti listens on, with a dot while this page is connected. | pages/dashboard/default, pages/sources/default |
 | [Server line](components/server-line.html) | Where Fonti listens and which version it is, at the foot of the side rail. | pages/dashboard/default, pages/jobs/default |
 | [Stat row](components/stat-row.html) | The four numbers that matter, under a page heading, each with one line of context. | pages/dashboard/default, pages/run/default, pages/campaign/default |
+| [Filter menus](components/filter-menus.html) | A row of menus beside a list’s search, one for each way the list can be narrowed: Type, Topic, Category. | pages/sources/filtered, pages/sources/no-match, pages/jobs/filtered |
 | [Campaign card](components/campaign-card.html) | One campaign with its state, its time window, its plan progress and what it found. | pages/dashboard/default, pages/campaigns/default, pages/campaign/default |
 | [Coverage grid](components/coverage-grid.html) | Sources and events found for each category in each municipality, so gaps in a campaign show at a glance. | pages/campaign/default, pages/campaign/starting, pages/campaign/complete |
 | [Run log](components/run-log.html) | A run’s log lines with their times, shown as plain text in code type. | pages/run/default, pages/run/failed, pages/run/running |
@@ -133,4 +134,4 @@ These pages come from the base design system, unchanged apart from navigation. T
 
 ## Changelog
 
-- 17 December 2026: adopted the base design system; kept the 45 components Fonti's mocks use; added 13 Fonti components.
+- 17 December 2026: adopted the base design system; kept the 45 components Fonti's mocks use; added 14 Fonti components.

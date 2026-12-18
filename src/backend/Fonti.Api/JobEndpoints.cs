@@ -11,9 +11,9 @@ public static class JobEndpoints
 {
     public static void Map(WebApplication app)
     {
-        app.MapGet("/api/jobs", async (JobViews views, CancellationToken cancellationToken, string? result = null, string? search = null, int page = 1) =>
+        app.MapGet("/api/jobs", async (JobViews views, CancellationToken cancellationToken, string? result = null, string? search = null, int page = 1, string? topic = null) =>
             Enum.TryParse<JobTab>(result ?? nameof(JobTab.All), ignoreCase: true, out var tab) && Enum.IsDefined(tab)
-                ? Results.Ok(await views.ListAsync(new JobQuery(tab, search, page), cancellationToken))
+                ? Results.Ok(await views.ListAsync(new JobQuery(tab, search, page, topic), cancellationToken))
                 : Results.Problem(title: "No such result. Use all, running, queued, succeeded, failed or cancelled.", statusCode: StatusCodes.Status400BadRequest));
         app.MapGet("/api/jobs/due", (JobViews views, CancellationToken cancellationToken) => AnswerAsync(() => views.DueAsync(cancellationToken)));
         app.MapPost("/api/jobs/due", (JobActions actions, CancellationToken cancellationToken) =>
