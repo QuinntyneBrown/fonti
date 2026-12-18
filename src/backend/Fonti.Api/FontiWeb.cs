@@ -45,6 +45,7 @@ public static class FontiWeb
         SourceEndpoints.Map(app);
         SourceActionEndpoints.Map(app);
         JobEndpoints.Map(app);
+        CampaignEndpoints.Map(app);
         app.Map("/api/{**rest}", () => Results.Problem(statusCode: 404, title: "Fonti has no such address."));
         app.MapFallback("/{**path}", async (HttpContext context, AppPages pages) => await pages.ServeAsync(context));
         return app;

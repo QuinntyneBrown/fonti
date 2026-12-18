@@ -143,6 +143,12 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
                     plan => JsonSerializer.Serialize(plan, (JsonSerializerOptions?)null),
                     json => JsonSerializer.Deserialize<List<CampaignStep>>(json, (JsonSerializerOptions?)null)!,
                     new ValueComparer<IReadOnlyList<CampaignStep>>((a, b) => a!.SequenceEqual(b!), plan => plan.Count, plan => plan.ToList()));
+            campaign.Property(c => c.Coverage)
+                .HasDefaultValue(Array.Empty<CoverageCount>())
+                .HasConversion(
+                    coverage => JsonSerializer.Serialize(coverage, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<List<CoverageCount>>(json, (JsonSerializerOptions?)null)!,
+                    new ValueComparer<IReadOnlyList<CoverageCount>>((a, b) => a!.SequenceEqual(b!), coverage => coverage.Count, coverage => coverage.ToList()));
             foreach (var time in new[] { nameof(Campaign.StartedAt), nameof(Campaign.CheckedInAt) })
             {
                 campaign.Property<DateTimeOffset>(time).HasConversion(t => t.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));

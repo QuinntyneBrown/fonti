@@ -6,4 +6,9 @@ export const CAMPAIGNS_ROUTES: Routes = [
     title: 'Campaigns · Fonti',
     loadComponent: () => import('./campaigns-page').then((m) => m.CampaignsPage),
   },
+  {
+    path: ':id',
+    title: 'Campaign · Fonti',
+    loadComponent: () => import('./campaign-page').then((m) => m.CampaignPage),
+  },
 ];

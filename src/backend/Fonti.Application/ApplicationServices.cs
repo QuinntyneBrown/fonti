@@ -28,6 +28,8 @@ public static class ApplicationServices
         services.TryAddScoped<Dashboard.ChangeMarks>();
         services.TryAddSingleton<IJobRunner, ScopedJobRunner>();
         services.TryAddSingleton<JobQueue>();
+        services.TryAddSingleton<ICampaignRunner, CampaignRunner>();
+        services.TryAddScoped<CampaignViews>();
         services.TryAddScoped<Jobs.JobViews>();
         services.TryAddScoped<Jobs.JobActions>();
         services.TryAddScoped<EventSelection>();

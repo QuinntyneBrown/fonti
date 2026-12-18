@@ -182,6 +182,8 @@ It works once. Stop Fonti with Ctrl+C.
 
 Jobs you start from the interface run inside `fonti serve`, up to 4 at once and one per site. Cancel stops one after its current request; a run that `fonti run` started in a terminal stops with <kbd>Ctrl</kbd>+<kbd>C</kbd> there.
 
+A campaign you start from the interface runs inside `fonti serve` for 1 to 720 hours. Stop pauses it at its next checkpoint; Resume, or the next `fonti serve`, carries on from there.
+
 Every screen shows a change within 2 seconds, including one that a `fonti` command in another terminal makes. If the connection drops, a banner says "Lost connection to Fonti. Retrying…" and the page reconnects on its own.
 
 To stop Fonti, press <kbd>Ctrl</kbd>+<kbd>C</kbd>. Running jobs stop cleanly, and campaigns pause at a checkpoint.
