@@ -51,6 +51,10 @@ Each screen has a page object in `e2e/pages/<screen>.page.ts`, which finds thing
 
 `push` and `disconnect` drive `/api/stream` through a stand-in for `EventSource`, because a faked response can only be sent whole. The app must read the stream with `EventSource`.
 
+## Building the backend
+
+`dotnet build` copies the built interface from `src/frontend/dist` into `wwwroot` beside the `fonti` command, so that `fonti serve` can host it. `verify.mjs` builds with `-p:FontiWithoutInterface=true` instead. No backend test needs the interface, and the frontend build rewrites `dist` at the same time, so copying it would fail the build at random. To try `fonti serve` by hand, build the frontend first, then run `dotnet build` without that property.
+
 ## Backend tests
 
 No test runs a database engine, not even SQLite in memory. No test uses the network, reads the real time or waits for it to pass. [`tests/BannedSymbols.txt`](../tests/BannedSymbols.txt) makes breaking these rules a build error. Do not suppress it: use one of these instead.
