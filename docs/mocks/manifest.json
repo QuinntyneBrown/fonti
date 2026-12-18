@@ -230,6 +230,7 @@
       "route": "/tags",
       "requirements": [
         "L2-079",
+        "L2-080",
         "L2-077",
         "L2-074",
         "L2-058",
@@ -250,7 +251,17 @@
         "no-tags",
         "picking",
         "long",
-        "edge"
+        "edge",
+        "editing",
+        "editing-create",
+        "editing-invalid",
+        "editing-busy",
+        "editing-failed",
+        "editing-offline",
+        "editing-full",
+        "editing-leaving",
+        "editing-none",
+        "left"
       ],
       "not_applicable": {}
     },

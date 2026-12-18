@@ -1337,7 +1337,7 @@ RECORDS = [
 ]
 KINDS = (('source', 'Source', 'Sources', 'sources', 'sources'), ('job', 'Job', 'Jobs', 'jobs', 'run'), ('campaign', 'Campaign', 'Campaigns', 'campaigns', 'campaign'))
 TAG_COLOUR = {t[0]: t[1] for t in TAGS}
-FIND_REQS = ['L2-079', 'L2-077', 'L2-074', 'L2-058', 'L2-059', 'L2-060']
+FIND_REQS = ['L2-079', 'L2-080', 'L2-077', 'L2-074', 'L2-058', 'L2-059', 'L2-060']
 
 
 def rec_tags(r):
@@ -1421,7 +1421,7 @@ def rec_tools(counts, off=(), text=''):
             f'<div class="search" role="search">{I("search")}<input class="input" type="search" aria-label="Search titles and tags" placeholder="Search titles and tags" value="{text}">{clear}</div></div>')
 
 
-def rec_row(r, has=(), text=''):
+def rec_row(r, has=(), text='', editor=''):
     kind, title, status, tone, context, _, private = r
     _, label, _, icon, page = next(k for k in KINDS if k[0] == kind)
     held = rec_tags(r)
@@ -1433,7 +1433,100 @@ def rec_row(r, has=(), text=''):
     vis = ' <span aria-hidden="true">·</span> <span class="src-vis" data-vis="Private">Private</span>' if private else ''
     return (f'<li class="rec-row"><div class="rec-row__main"><span class="rec-row__mark" aria-hidden="true">{I(icon)}</span><div class="rec-row__body">'
             f'<p class="rec-row__meta">{label} <span aria-hidden="true">·</span> <span{f" data-tone=\"{tone}\"" if tone else ""}>{status}</span>{vis}</p>'
-            f'{link}<p class="rec-row__context">{context}</p><ul class="rec-row__tags" aria-label="Tags">{pills}</ul></div></div><div class="rec-row__acts"></div></li>')
+            f'{link}<p class="rec-row__context">{context}</p><ul class="rec-row__tags" aria-label="Tags">{pills}</ul></div></div><div class="rec-row__acts">{edit_tags(title, editor)}</div></li>')
+
+
+# ── Edit tags beside a record (L2-080) ──────────────────────────────────────
+MORE_TAGS = ['Weekend', 'Evening', 'French', 'Mandarin', 'Registration', 'Stroller-friendly']
+EDIT_HINT = '<p class="tag-editor__hint">↑ ↓ choose · Enter or comma adds · Esc closes</p>'
+
+
+def edit_tags(title, editor=''):
+    """The action beside a row, with its editor under it when it is open."""
+    return (f'<div class="rec-edit"><button type="button" class="rec-edit__trigger" aria-haspopup="dialog" aria-expanded="{"true" if editor else "false"}" '
+            f'aria-label="Edit tags for {title}">{I("pencil")}Edit tags</button>{editor}</div>')
+
+
+def tag_editor(title, held, text='', note='', alert='', saving=False, leaving=False, full=False):
+    """The editor of one record's tags: what it holds, a box that finds or makes a tag, and up to six tags it does not hold, the most used first."""
+    pills = ''.join(f'<li><span class="tag-chosen" data-colour="{TAG_COLOUR.get(t, "slate")}"><span>{t}</span>'
+                    f'<button type="button" aria-label="Remove {t} from {title}" title="Remove {t}">{I("x")}</button></span></li>' for t in held) or '<li data-none>No tags yet</li>'
+    q = text.strip().lower()
+    left = sorted((t for t in TAGS if t[0] not in held and q in t[0].lower()), key=lambda t: (-sum(tag_use(t[0])), t[0].lower()))[:6]
+    create = bool(q) and not note and not any(t[0].lower() == q for t in TAGS)
+    opts = [f'<li role="option" class="tag-option" id="tag-edit-opt-{i}" aria-selected="{"true" if i == 0 else "false"}" aria-label="{t[0]}, on {sum(tag_use(t[0]))} records">'
+            f'{pill(t[0], t[1], True)}<span class="tag-option__n">{sum(tag_use(t[0]))}</span></li>' for i, t in enumerate(left)]
+    if create:
+        opts.append(f'<li role="option" class="tag-option" data-create id="tag-edit-opt-{len(opts)}" aria-selected="{"true" if not opts else "false"}">{I("plus")}<span>Create tag <b>“{text.strip()}”</b></span></li>')
+    if full or saving and not opts:
+        opts = []
+    listbox = f'<ul class="tag-editor__options" id="tag-edit-options" role="listbox" aria-label="Tags to add">{"".join(opts)}</ul>' if opts else ''
+    combo = (f'aria-expanded="{"true" if opts else "false"}"' + (' aria-controls="tag-edit-options" aria-activedescendant="tag-edit-opt-0"' if opts else ''))
+    box = (f'<input class="tag-editor__box" type="text" role="combobox" aria-label="Find or create a tag" aria-autocomplete="list" {combo} autocomplete="off" '
+           f'placeholder="Find or create a tag" value="{text}"{" aria-describedby=\"tag-edit-note\"" if note else ""}>')
+    said = f'<p class="tag-editor__note" id="tag-edit-note">{note}</p>' if note else ''
+    if full:
+        said = '<p class="tag-editor__note" id="tag-edit-note">A record can have at most 20 tags. Remove one to add another.</p>'
+    status = '<p class="tag-editor__status" role="status"><span class="spinner" aria-hidden="true"></span>Saving…</p>' if saving else ''
+    gone = '<p class="tag-editor__leaving" role="status">No longer matches this search. It leaves the list when you close this.</p>' if leaving else ''
+    return (f'<div class="tag-editor" role="dialog" aria-label="Edit tags for {title}"{" aria-busy=\"true\"" if saving else ""}><p class="tag-editor__title">{title}</p>'
+            f'<ul class="tag-editor__held" aria-label="Tags on this record">{pills}</ul>{gone}{box}{said}{listbox}{alert}{status}{EDIT_HINT}</div>')
+
+
+def edit_alert(title, text):
+    return (f'<div class="alert alert--danger tag-editor__alert" role="alert">{I("alert")}<div class="alert__body"><p class="alert__title">{title}</p><p>{text}</p>'
+            f'<div class="alert__actions"><button type="button">Try again</button></div></div></div>')
+
+
+def editing_page(state):
+    """Edit tags beside a result (L2-080): the design's edit-tags-popover scenario, then the states the design does not draw."""
+    both = ('Prenatal', 'Toronto')
+    rows = found_records(both, (), False)
+    first = rows[0]
+    title, held = first[1], rec_tags(first)
+    note = ''
+    kw, tools, summary = {}, (2, 2, 1), rec_summary(5, both, (), False)
+    if state == 'editing-create':
+        kw = dict(text='New')
+        note = '<p class="mock-note">“New” is no tag’s name, so Create tag is offered after the tags that contain it. The new tag is Slate, has no description and is on this record at once (L2-077).</p>'
+    elif state == 'editing-invalid':
+        kw = dict(text='prenatal', note='“Prenatal” is already on this record.')
+        note = ('<p class="mock-note">The same place says “Keep it to 60 characters or fewer.” for a name over 60 characters and “Use letters, digits, spaces or hyphens.” for any other character. '
+                'Nothing is offered while it does.</p>')
+    elif state == 'editing-busy':
+        kw = dict(saving=True)
+        note = '<p class="mock-note">One change is sent at a time. A choice made while it is being saved is not sent.</p>'
+    elif state == 'editing-failed':
+        kw = dict(alert=edit_alert('Couldn’t add “Online”.', 'A record can have at most 20 tags.'))
+        note = '<p class="mock-note">Fonti refused the change and said why. The tags and every number are as Fonti last confirmed them. Try again sends the same change.</p>'
+    elif state == 'editing-offline':
+        kw = dict(alert=edit_alert('Couldn’t remove “Free”.', 'Fonti isn’t answering. Start it again with <span class="mono">fonti serve</span>, then try again.'))
+    elif state == 'editing-full':
+        held = [t[0] for t in TAGS] + MORE_TAGS
+        TAG_COLOUR.update({t: 'slate' for t in MORE_TAGS})
+        first = first[:5] + (held,) + first[6:]
+        kw = dict(full=True)
+        note = '<p class="mock-note">A record holds at most 20 tags (L2-077). Backspace and the remove buttons still work.</p>'
+    elif state == 'editing-leaving':
+        held = ['Prenatal', 'Free']
+        first = first[:5] + (held,) + first[6:]
+        kw, tools, summary = dict(leaving=True), (1, 2, 1), rec_summary(4, both, (), False)
+        note = '<p class="mock-note">Toronto was removed, so the record no longer has both tags. The numbers and the line above count without it; the row stays until the editor closes.</p>'
+    if state == 'editing-none':
+        run = ('job', 'run_4809', 'Cancelled', '', 'Started Dec 15 · 0 events', [], False)
+        body = (tag_finder(out=('Online',)) + rec_tools((0, 1, 0)) + '<p class="rec-summary" role="status">1 record, leaving out ‘Online’</p>'
+                f'<div style="min-height: 28rem;"><ul class="rec-list" aria-label="Records">{rec_row(run, editor=tag_editor(run[1], []))}</ul></div>'
+                '<p class="mock-note">A job run with no tags. The editor is the same for a source, a job run and a campaign; tagging a run never runs it again.</p>')
+        return tags_heading() + tag_panel('find', body)
+    if state == 'left':
+        rest = rows[1:]
+        said = ('<p class="rec-notice" role="status">“' + title + '” no longer matches this search, so it left the list. Your search is unchanged.</p>')
+        body = (tag_finder(both) + rec_tools((1, 2, 1)) + f'<p class="rec-summary" role="status">{rec_summary(4, both, (), False)}</p>' + said +
+                f'<ul class="rec-list" aria-label="Records">{"".join(rec_row(r, both) for r in rest)}</ul>')
+        return tags_heading() + tag_panel('find', body)
+    lis = rec_row(first, both, editor=tag_editor(title, held, **kw)) + ''.join(rec_row(r, both) for r in rows[1:])
+    body = tag_finder(both) + rec_tools(tools) + f'<p class="rec-summary" role="status">{summary}</p><ul class="rec-list" aria-label="Records">{lis}</ul>' + note
+    return tags_heading() + tag_panel('find', body)
 
 
 def rec_summary(n, has, out, any_, text='', off=()):
@@ -1473,6 +1566,8 @@ def find_results(has=(), out=(), any_=False, text='', off=(), **finder):
 def tags_page(state):
     """Find by tag (L2-079): the design's scenarios, then the states the design does not draw."""
     both = ('Prenatal', 'Toronto')
+    if state == 'left' or state.startswith('editing'):
+        return editing_page(state)
     if state == 'loading':
         body = tag_finder(both) + rec_tools(('–', '–', '–')) + '<div class="rec-list">' + skeleton_rows(5) + '</div>'
         return tags_heading(None) + tag_panel('find', body)
@@ -1612,7 +1707,8 @@ PAGES = {
                  ['default', 'loading', 'error', 'starting', 'waiting', 'stopped', 'complete'],
                  {'empty': 'A campaign has a plan from its first second; just started is the starting state.'}),
     'tags': ('Find by tag', '/tags', FIND_REQS, tags_page,
-             ['default', 'loading', 'empty', 'error', 'offline', 'no-results', 'searched', 'filtered', 'no-match', 'any', 'no-tags', 'picking', 'long', 'edge'], {}),
+             ['default', 'loading', 'empty', 'error', 'offline', 'no-results', 'searched', 'filtered', 'no-match', 'any', 'no-tags', 'picking', 'long', 'edge',
+              'editing', 'editing-create', 'editing-invalid', 'editing-busy', 'editing-failed', 'editing-offline', 'editing-full', 'editing-leaving', 'editing-none', 'left'], {}),
     'tags-manage': ('Manage tags', '/tags?tab=manage', TAG_REQS, tags_manage_page, ['default', 'loading', 'empty', 'error', 'no-results', 'searched', 'edge'], {}),
     'profiles': ('Profiles', '/profiles', ['L2-038'], profiles_page, ['default', 'loading', 'empty', 'error'], {}),
     'profile': ('Profile', f'/profiles/{PROFILE_ID}', ['L2-038', 'L2-039', 'L2-040', 'L2-041', 'L2-042', 'L2-043', 'L2-048'], profile_page,
