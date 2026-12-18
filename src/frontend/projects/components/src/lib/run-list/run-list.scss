@@ -1,0 +1,10 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+.src-table {
+  margin-top: var(--space-3);
+}
+.src-row {
+  overflow-wrap: anywhere;
+}

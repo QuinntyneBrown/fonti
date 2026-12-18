@@ -1,5 +1,9 @@
 using System.Net.Http.Json;
 using Fonti.Api;
+using Fonti.Application;
+using Fonti.Infrastructure;
+using Fonti.Testing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.TestHost;
@@ -23,16 +27,28 @@ internal sealed class WebHost : IAsyncDisposable
         File.WriteAllText(Path.Combine(root, "main.js"), "console.log('Fonti');");
         app = FontiWeb.Build(new WebOptions("127.0.0.1", 4590, root, "0.1.0", "/home/owner/.fonti/logs"), services =>
         {
+            services.AddFontiInfrastructure(name => name == "FONTI_HOME" ? Path.Combine(root, "home") : null).AddFontiApplication();
+            Catalog.Replace(services);
+            services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
             services.AddSingleton<IHostLifetime, NoopLifetime>();
             services.AddSingleton<IServer>(provider => new TestServer(provider));
         });
     }
+
+    public FakeCatalog Catalog { get; } = new();
+
+    public MovableClock Clock { get; } = new();
+
+    /// <summary>Stops the host as Ctrl+C on fonti serve does.</summary>
+    public Task StopAsync() => app.StopAsync();
 
     public Fonti.Api.Security.WebSession Sessions => app.Services.GetRequiredService<Fonti.Api.Security.WebSession>();
 
     public static async Task<WebHost> StartAsync()
     {
         var host = new WebHost();
+        host.app.Services.GetRequiredService<Fonti.Infrastructure.DataFolders.DataFolder>().Create();
+        await host.app.Services.GetRequiredService<Fonti.Infrastructure.Profiles.ProfileFiles>().InstallAsync(CancellationToken.None);
         await host.app.StartAsync();
         return host;
     }

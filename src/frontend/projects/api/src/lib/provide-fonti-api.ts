@@ -1,4 +1,5 @@
 import {
+  HttpContextToken,
   HttpErrorResponse,
   HttpInterceptorFn,
   provideHttpClient,
@@ -9,6 +10,9 @@ import { EnvironmentProviders, inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { ServerErrors } from './server-errors';
 import { SessionService } from './session';
+
+/** Set on a request whose screen shows its own error state, rather than the server error page. */
+export const SHOWS_ITS_OWN_ERRORS = new HttpContextToken<boolean>(() => false);
 
 /**
  * Notices a 401, which means this browser is no longer signed in, and a 500 while a page loads,
@@ -21,7 +25,7 @@ const watchForProblems: HttpInterceptorFn = (request, next) => {
     catchError((problem: unknown) => {
       if (problem instanceof HttpErrorResponse) {
         if (problem.status === 401) session.signedOut();
-        if (problem.status === 500 && request.method === 'GET') {
+        if (problem.status === 500 && request.method === 'GET' && !request.context.get(SHOWS_ITS_OWN_ERRORS)) {
           const body = (problem.error ?? {}) as { reference?: string; log?: string };
           errors.report({ reference: body.reference ?? 'unknown', log: body.log ?? 'the Fonti logs folder' });
         }

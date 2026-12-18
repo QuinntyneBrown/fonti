@@ -23,6 +23,8 @@ public static class ApplicationServices
         services.TryAddScoped<GenerateAdapterHandler>();
         services.TryAddScoped<RunJobHandler>();
         services.TryAddScoped<RunBatchHandler>();
+        services.TryAddScoped<Dashboard.DashboardHandler>();
+        services.TryAddScoped<Dashboard.ChangeMarks>();
         services.TryAddSingleton<IJobRunner, ScopedJobRunner>();
         services.TryAddScoped<EventSelection>();
         services.TryAddScoped<DiscoverSourcesHandler>();

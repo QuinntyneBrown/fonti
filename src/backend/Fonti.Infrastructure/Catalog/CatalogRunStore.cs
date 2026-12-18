@@ -35,6 +35,21 @@ public sealed class CatalogRunStore(IDbContextFactory<CatalogContext> catalogs) 
             runs = runs.Where(r => r.Result == RunResult.Failed);
         }
 
+        if (filter.Results is { } results)
+        {
+            runs = runs.Where(r => results.Contains(r.Result));
+        }
+
+        if (filter.StartedSince is { } since)
+        {
+            runs = runs.Where(r => r.StartedAt >= since);
+        }
+
+        if (filter.Kind is { } kind)
+        {
+            runs = runs.Where(r => r.Kind == kind);
+        }
+
         return await runs.OrderByDescending(r => r.StartedAt).ThenByDescending(r => r.Number).Take(filter.Limit).ToListAsync(cancellationToken);
     }
 }

@@ -20,5 +20,13 @@ public sealed record RunFilter
 
     public bool FailedOnly { get; init; }
 
+    /// <summary>Only runs with one of these results, such as the running and queued jobs.</summary>
+    public IReadOnlyList<RunResult>? Results { get; init; }
+
+    /// <summary>Only runs that started at or after this time.</summary>
+    public DateTimeOffset? StartedSince { get; init; }
+
+    public RunKind? Kind { get; init; }
+
     public int Limit { get; init; } = 50;
 }

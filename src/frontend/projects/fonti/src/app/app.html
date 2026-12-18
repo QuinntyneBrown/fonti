@@ -4,10 +4,39 @@
   <fn-app-shell
     [active]="active()"
     [address]="address()"
-    [live]="session.state() !== 'unreachable'"
+    [live]="connected()"
     [version]="session.session()?.version ?? ''"
-    [(theme)]="theme"
+    [theme]="theme()"
+    (themeChange)="chooseTheme($event)"
   >
+    <div class="banner-slot">
+      @switch (live.connection()) {
+        @case ('lost') {
+          <fn-alert banner tone="warning" heading="Lost connection to Fonti. Retrying…">
+            <p>Jobs and campaigns carry on if Fonti is still running. This page updates when it reconnects.</p>
+            <button fnButton actions size="sm" (click)="live.retryNow()">Retry now</button>
+          </fn-alert>
+        }
+        @case ('reconnected') {
+          <fn-alert banner tone="success" heading="Reconnected">
+            <p>Everything on this page is up to date.</p>
+          </fn-alert>
+        }
+        @case ('stopping') {
+          <fn-alert banner tone="info" heading="Fonti is stopping">
+            <p>Running jobs finish their current request and the campaign pauses at its next checkpoint.</p>
+          </fn-alert>
+        }
+        @case ('stopped') {
+          <fn-alert banner tone="danger" heading="Fonti has stopped">
+            <p>
+              Run <code>fonti serve</code> in your terminal to start it again. A running campaign resumes from its
+              last checkpoint.
+            </p>
+          </fn-alert>
+        }
+      }
+    </div>
     @if (errors.current(); as error) {
       <fn-server-error-page [error]="error" />
     } @else if (session.state() === 'failed') {

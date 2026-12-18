@@ -14,7 +14,8 @@ Mocks and components link the same files in [design-system](design-system/README
 | Type: Inter Tight, Inter, JetBrains Mono | `tokens/tokens.css`, `assets/fonts` | Matches |
 | Connection indicator | `.conn` in `assets/fonti.css`, `connection-indicator` | Matches |
 | Navigation: surfaces, current item, weights, corners | `.side-nav`, `app-shell`, `sidebar-navigation` | Matches, in a side rail (see below) |
-| Terminal banner of `fonti serve` | `Fonti.Cli` | Not yet: `fonti serve` is not built |
+| Terminal banner of `fonti serve` | `Fonti.Cli` | Not yet: `fonti serve` prints its address and sign-in link as plain lines, without the banner |
+| Dashboard and connection banner | `dashboard` library, `run-list`, `stat-row`, `source-attention`, `.banner-slot` in the shell | Built from the HTML mocks, as the design has no screens; the run list reuses the source list's row styles |
 
 ## Colour
 

@@ -6,7 +6,7 @@ export interface AttentionItem {
   href: string;
   reason: string;
   count?: number;
-  action: 'Retry' | 'Review';
+  action: 'Retry' | 'Review' | 'Open';
 }
 
 @Component({
@@ -16,6 +16,7 @@ export interface AttentionItem {
   styleUrl: './source-attention.scss',
 })
 export class SourceAttention {
+  readonly heading = input('Needs attention');
   readonly items = input.required<readonly AttentionItem[]>();
   protected readonly visible = computed(() => this.items().slice(0, 5));
   readonly actionSelected = output<AttentionItem>();
