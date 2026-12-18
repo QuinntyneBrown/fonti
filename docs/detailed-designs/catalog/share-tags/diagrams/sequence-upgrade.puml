@@ -1,0 +1,38 @@
+@startuml
+title UML sequence behaviour — Upgrade a catalog made before shared tags
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Backend — fonti command" #D1FADF
+  participant "CliContext" as cli
+  participant "CatalogMigrator" as migrator
+  participant "ICatalogDatabase" as file
+  participant "SourceTagUpgrade" as upgrade
+  participant "TagRows" as rows
+end box
+database "Catalog\nfonti.db" as db
+actor -> cli : Any fonti command, such as fonti serve
+cli -> migrator : MigrateAsync
+migrator -> file : OpenAsync
+file --> migrator : Applied migrations: AddTagCatalog is missing
+migrator -> file : BackUpAsync, then MigrateAsync
+file -> db : Create Tags and TagAssignments; no row changes
+migrator -> upgrade : RunAsync
+upgrade -> db : Sources whose legacy tags are not []
+db --> upgrade : src_0001 ["prenatal","toronto"], src_0002 ["prenatal"]
+upgrade -> rows : SetAsync(Source, names by source)
+rows -> db : 2 tags, created by the owner, date unknown; 3 assignments in order (L2-077)
+upgrade -> db : Legacy tags = [] and the rows above, in one save
+upgrade --> migrator : Done
+note over migrator, file : A failure in either step restores the backup (L2-005)
+actor -> cli : The next fonti command
+cli -> migrator : MigrateAsync
+migrator -> file : OpenAsync
+file --> migrator : Every migration is applied
+migrator -> upgrade : RunAsync
+upgrade -> db : Sources whose legacy tags are not []
+db --> upgrade : None: nothing is written (L2-077)
+@enduml
