@@ -3,17 +3,25 @@ using Fonti.Domain;
 using Fonti.Domain.Runs;
 using Fonti.Domain.Secrets;
 using Fonti.Domain.Sources;
+using Fonti.Domain.Tags;
 using Fonti.Infrastructure.Http;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.ValueGeneration;
 
 namespace Fonti.Infrastructure.Catalog;
 
 /// <summary>The catalog: one SQLite file in the data folder.</summary>
 public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : DbContext(options)
 {
+    /// <summary>
+    /// The JSON list of tag names each source kept before shared tags, in the Tags column of Sources.
+    /// Only <see cref="SourceTagUpgrade"/> reads it, and it leaves it empty (L2-077).
+    /// </summary>
+    internal const string LegacyTags = "LegacyTags";
+
     public DbSet<Source> Sources => Set<Source>();
 
     public DbSet<Topic> Topics => Set<Topic>();
@@ -30,6 +38,11 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
     public DbSet<Collection> Collections => Set<Collection>();
 
     public DbSet<SavedView> SavedViews => Set<SavedView>();
+
+    public DbSet<Tag> Tags => Set<Tag>();
+
+    /// <summary>Which sources, job runs and campaigns hold which tags.</summary>
+    public DbSet<TagAssignment> TagAssignments => Set<TagAssignment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -83,11 +96,7 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.Property(s => s.Troubleshooting);
             source.Property(s => s.Visibility).HasConversion(visibility => visibility.KebabName(), name => EnumNames.Parse<Visibility>(name)).HasDefaultValueSql("'unknown'");
             source.Ignore(s => s.Tags);
-            source.Property<List<string>>("tags").HasColumnName("Tags").HasDefaultValueSql("'[]'")
-                .HasConversion(
-                    tags => JsonSerializer.Serialize(tags, (JsonSerializerOptions?)null),
-                    json => JsonSerializer.Deserialize<List<string>>(json, (JsonSerializerOptions?)null)!,
-                    new ValueComparer<List<string>>((a, b) => a!.SequenceEqual(b!), tags => tags.Aggregate(0, HashCode.Combine), tags => tags.ToList()));
+            source.Property<string>(LegacyTags).HasColumnName("Tags").IsRequired().HasDefaultValueSql("'[]'").HasValueGenerator<NoLegacyTags>();
             source.Ignore(s => s.TroubleshootingLog);
             source.Property<List<TroubleshootingEntry>>("troubleshootingLog").HasColumnName("TroubleshootingLog").HasDefaultValueSql("'[]'")
                 .HasConversion(
@@ -220,12 +229,44 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             view.Property(v => v.Position);
         });
 
+        modelBuilder.Entity<Tag>(tag =>
+        {
+            tag.HasKey(t => t.Number);
+            tag.Property(t => t.Number).ValueGeneratedOnAdd();
+            tag.Ignore(t => t.Id);
+            tag.Property(t => t.Name);
+            tag.Property(t => t.LookupName);
+            tag.HasIndex(t => t.LookupName).IsUnique();
+            tag.Property(t => t.Colour).HasConversion(colour => colour.KebabName(), name => EnumNames.Parse<TagColour>(name));
+            tag.Property(t => t.Description);
+            tag.Property(t => t.CreatedBy);
+            tag.Property(t => t.CreatedAt).HasConversion(time => time!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+        });
+
+        modelBuilder.Entity<TagAssignment>(assignment =>
+        {
+            assignment.ToTable("TagAssignments");
+            assignment.HasKey(a => new { a.Kind, a.RecordId, a.TagNumber });
+            assignment.Property(a => a.Kind).HasConversion(kind => kind.KebabName(), name => EnumNames.Parse<RecordKind>(name));
+            assignment.Property(a => a.Position);
+            assignment.HasOne(a => a.Tag).WithMany().HasForeignKey(a => a.TagNumber).OnDelete(DeleteBehavior.Cascade);
+            assignment.HasIndex(a => a.TagNumber);
+        });
+
         modelBuilder.Entity<RobotsFile>(file =>
         {
             file.HasKey(f => f.Origin);
             file.Property(f => f.FetchedAt).HasConversion(time => time.ToUnixTimeSeconds(), seconds => DateTimeOffset.FromUnixTimeSeconds(seconds));
         });
     }
+}
+
+/// <summary>A new source has no legacy tags, on any database.</summary>
+internal sealed class NoLegacyTags : ValueGenerator<string>
+{
+    public override bool GeneratesTemporaryValues => false;
+
+    public override string Next(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry) => "[]";
 }
 
 /// <summary>Lets `dotnet ef migrations add` build the context without the application.</summary>

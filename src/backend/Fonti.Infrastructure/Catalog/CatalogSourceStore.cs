@@ -1,12 +1,17 @@
 using System.Text.Json;
 using Fonti.Application.Sources;
 using Fonti.Domain.Sources;
+using Fonti.Domain.Tags;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fonti.Infrastructure.Catalog;
 
-/// <summary>Keeps sources and their topics in the catalog.</summary>
-public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalogs) : ISourceStore
+/// <summary>
+/// Keeps sources and their topics in the catalog. A source's tags are assignments of shared tags
+/// (L2-077): they are read into each source, and written only for a source whose tags a change altered,
+/// so that a job that saves a source never undoes what the owner tagged meanwhile (L2-063).
+/// </summary>
+public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalogs, TimeProvider? clock = null) : ISourceStore
 {
     private const int Attempts = 5;
 
@@ -33,7 +38,13 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
         }
 
         await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
-        return await catalog.Sources.AsNoTracking().Include(s => s.Topics).SingleOrDefaultAsync(s => s.Number == number, cancellationToken);
+        var source = await catalog.Sources.AsNoTracking().Include(s => s.Topics).SingleOrDefaultAsync(s => s.Number == number, cancellationToken);
+        if (source is not null)
+        {
+            await ReadTagsAsync(catalog, [source], cancellationToken);
+        }
+
+        return source;
     }
 
     public async Task<SourceMemory> MemoryAsync(string id, CancellationToken cancellationToken)
@@ -82,15 +93,18 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
                 return null;
             }
 
+            await ReadTagsAsync(catalog, [source], cancellationToken);
+            var tags = source.Tags;
             change(source);
             try
             {
+                await WriteTagsAsync(catalog, [(source, tags)], cancellationToken);
                 await catalog.SaveChangesAsync(cancellationToken);
                 return source;
             }
-            catch (DbUpdateConcurrencyException) when (attempt < Attempts)
+            catch (DbUpdateException) when (attempt < Attempts)
             {
-                // Another run changed its state first. Read it again and decide on that.
+                // Another run changed its state first, or added the same tag. Read it again and decide on that.
             }
         }
     }
@@ -110,6 +124,8 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
             var found = await catalog.Sources.Where(s => numbers.Contains(s.Number)).ToListAsync(cancellationToken);
             var present = found.Select(s => s.Id).ToHashSet();
             var refused = ids.Distinct().Where(id => !present.Contains(id)).ToDictionary(id => id, _ => "No source with that ID.");
+            await ReadTagsAsync(catalog, found, cancellationToken);
+            var tags = found.Select(s => (Source: s, Before: s.Tags)).ToList();
             foreach (var source in found)
             {
                 // A refusal changes nothing, except what the rules keep on purpose, such as a terms verdict.
@@ -121,12 +137,13 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
 
             try
             {
+                await WriteTagsAsync(catalog, tags, cancellationToken);
                 await catalog.SaveChangesAsync(cancellationToken);
                 return refused;
             }
-            catch (DbUpdateConcurrencyException) when (attempt < Attempts)
+            catch (DbUpdateException) when (attempt < Attempts)
             {
-                // A job changed one of them first. Read them again and decide on that.
+                // A job changed one of them first, or the same tag was added twice. Read them again and decide on that.
             }
         }
     }
@@ -156,6 +173,7 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
         }
 
         var found = await sources.OrderBy(s => s.Number).ToListAsync(cancellationToken);
+        await ReadTagsAsync(catalog, found, cancellationToken, all: filter.IsEmpty);
         var lastRuns = catalog.Runs.Where(r => r.SourceId != null).GroupBy(r => r.SourceId).Select(g => g.Max(r => r.Number));
         var results = await catalog.Runs.Where(r => lastRuns.Contains(r.Number))
             .ToDictionaryAsync(r => r.SourceId!, r => r.Result, cancellationToken);
@@ -171,7 +189,9 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
             approved = approved.Where(s => s.Topics.Any(t => t.Slug == topic));
         }
 
-        return await approved.OrderBy(s => s.Number).AsNoTracking().ToListAsync(cancellationToken);
+        var found = await approved.OrderBy(s => s.Number).AsNoTracking().ToListAsync(cancellationToken);
+        await ReadTagsAsync(catalog, found, cancellationToken);
+        return found;
     }
 
     public async Task<IReadOnlyList<TopicSummary>> ListTopicsAsync(CancellationToken cancellationToken)
@@ -205,6 +225,45 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
         }
 
         await catalog.SaveChangesAsync(cancellationToken);
+        if (saved is not null)
+        {
+            await ReadTagsAsync(catalog, [saved], cancellationToken);
+        }
+
         return new SavedSource(source, saved is null);
+    }
+
+    /// <summary>Gives each source the names of the tags assigned to it, in order.</summary>
+    /// <param name="all">The sources are every source, so every assignment is read without naming them.</param>
+    private static async Task ReadTagsAsync(CatalogContext catalog, IReadOnlyList<Source> sources, CancellationToken cancellationToken, bool all = false)
+    {
+        if (sources.Count == 0)
+        {
+            return;
+        }
+
+        var names = await TagRows.NamesAsync(catalog, RecordKind.Source, all ? null : [.. sources.Select(s => s.Id)], cancellationToken);
+        foreach (var source in sources)
+        {
+            Show(source, [.. names[source.Id]]);
+        }
+    }
+
+    private static void Show(Source source, IReadOnlyList<string> tags) => source.Restore(source.Marks with { Tags = tags }, MarkField.Tags);
+
+    /// <summary>Writes the assignments of the sources whose tags are not what they were before the change, and no others.</summary>
+    private async Task WriteTagsAsync(CatalogContext catalog, IReadOnlyList<(Source Source, IReadOnlyList<string> Before)> changes, CancellationToken cancellationToken)
+    {
+        var changed = changes.Where(c => !c.Before.SequenceEqual(c.Source.Tags)).ToDictionary(c => c.Source.Id, c => c.Source.Tags);
+        if (changed.Count == 0)
+        {
+            return;
+        }
+
+        var shown = await TagRows.SetAsync(catalog, RecordKind.Source, changed, (clock ?? TimeProvider.System).GetUtcNow(), cancellationToken);
+        foreach (var (source, _) in changes.Where(c => shown.ContainsKey(c.Source.Id)))
+        {
+            Show(source, shown[source.Id]);
+        }
     }
 }
