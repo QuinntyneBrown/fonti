@@ -79,9 +79,13 @@ const PAGE = 50;
 const listed = (value: string | null) => (value ? value.split(',') : []);
 
 /** What Fonti answers to a search of these records, by the rules of L2-079. It refuses a tag that is not one. */
-export function findTagged(query: URLSearchParams, records: readonly TaggedRecordDto[] = RECORDS): TaggedPageDto | Refused {
+export function findTagged(
+  query: URLSearchParams,
+  records: readonly TaggedRecordDto[] = RECORDS,
+  tags: readonly Pick<TagDto, 'id'>[] = DESIGN_TAGS,
+): TaggedPageDto | Refused {
   const [has, not, kinds] = [listed(query.get('has')), listed(query.get('not')), listed(query.get('kinds'))];
-  if ([...has, ...not].some((id) => !DESIGN_TAGS.some((t) => t.id === id))) return new Refused('No tag with that ID.');
+  if ([...has, ...not].some((id) => !tags.some((t) => t.id === id))) return new Refused('No tag with that ID.');
   const text = (query.get('search') ?? '').toLowerCase();
   const found = records.filter((record) => {
     const ids = record.tags.map((t) => t.id);

@@ -1,0 +1,108 @@
+@let item = record();
+@let offered = options();
+<button
+  #trigger
+  type="button"
+  class="rec-edit__trigger"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="'Edit tags for ' + item.title"
+  (click)="openChange.emit(!open())"
+>
+  <fn-icon name="pencil" />Edit tags
+</button>
+@if (open()) {
+  <div #dialog class="tag-editor" role="dialog" [attr.aria-label]="'Edit tags for ' + item.title" [attr.aria-busy]="saving() ? 'true' : null" (keydown.escape)="escape($event)">
+    <p class="tag-editor__title">{{ item.title }}</p>
+    <ul class="tag-editor__held" aria-label="Tags on this record">
+      @for (tag of item.tags; track tag.id) {
+        <li>
+          <span class="tag-chosen" [attr.data-colour]="tag.colour">
+            <span>{{ tag.name }}</span>
+            <button type="button" [attr.aria-label]="'Remove ' + tag.name + ' from ' + item.title" [title]="'Remove ' + tag.name" (click)="remove(tag)">
+              <fn-icon name="x" />
+            </button>
+          </span>
+        </li>
+      } @empty {
+        <li data-none>No tags yet</li>
+      }
+    </ul>
+    @if (leaving()) {
+      <p class="tag-editor__leaving" role="status">No longer matches this search. It leaves the list when you close this.</p>
+    }
+    <input
+      #box
+      class="tag-editor__box"
+      type="text"
+      role="combobox"
+      aria-label="Find or create a tag"
+      aria-autocomplete="list"
+      autocomplete="off"
+      placeholder="Find or create a tag"
+      [attr.aria-expanded]="offered.length > 0"
+      [attr.aria-controls]="offered.length ? id() + '-options' : null"
+      [attr.aria-activedescendant]="offered.length ? id() + '-' + active() : null"
+      [attr.aria-describedby]="offer().problem ? id() + '-note' : null"
+      [value]="text()"
+      (input)="typed($event)"
+      (keydown)="key($event)"
+    />
+    @if (offer().problem; as problem) {
+      <p class="tag-editor__note" [id]="id() + '-note'">{{ problem }}</p>
+    }
+    @if (offered.length) {
+      <!-- A press in the list must not take the focus from the box, which is where the keyboard chooses an option. -->
+      <ul class="tag-editor__options" [id]="id() + '-options'" role="listbox" aria-label="Tags to add" (mousedown)="$event.preventDefault()">
+        @for (option of offered; track option.tag?.id ?? ''; let i = $index) {
+          @if (option.tag; as tag) {
+            <li
+              role="option"
+              class="tag-option"
+              [id]="id() + '-' + i"
+              tabindex="-1"
+              [attr.aria-selected]="i === active()"
+              (click)="choose(option)"
+              (keydown.enter)="choose(option)"
+            >
+              <!-- The option is named by what it shows: "Online, on 4 records". -->
+              <fn-tag-pill [name]="tag.name" [colour]="tag.colour" size="sm" />
+              <span class="tag-option__n"><span class="sr-only">, on </span>{{ used(tag) }}<span class="sr-only"> {{ used(tag) === 1 ? 'record' : 'records' }}</span></span>
+            </li>
+          } @else {
+            <li
+              role="option"
+              class="tag-option"
+              data-create
+              tabindex="-1"
+              [id]="id() + '-' + i"
+              [attr.aria-selected]="i === active()"
+              (click)="choose(option)"
+              (keydown.enter)="choose(option)"
+            >
+              <fn-icon name="plus" /><span>Create tag <b>“{{ option.name }}”</b></span>
+            </li>
+          }
+        }
+      </ul>
+    }
+    @if (failed(); as failure) {
+      <div class="alert alert--danger tag-editor__alert" role="alert">
+        <fn-icon name="alert" />
+        <div class="alert__body">
+          <p class="alert__title">{{ failure.what }}</p>
+          @if (failure.offline) {
+            <p>Fonti isn’t answering. Start it again with <span class="mono">fonti serve</span>, then try again.</p>
+          } @else if (failure.reason) {
+            <p>{{ failure.reason }}</p>
+          }
+          <div class="alert__actions"><button type="button" (click)="tryAgain()">Try again</button></div>
+        </div>
+      </div>
+    }
+    @if (saving()) {
+      <p class="tag-editor__status" role="status"><span class="spinner" aria-hidden="true"></span>Saving…</p>
+    }
+    <p class="tag-editor__hint">↑ ↓ choose · Enter or comma adds · Esc closes</p>
+  </div>
+}

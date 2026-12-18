@@ -1454,8 +1454,9 @@ def tag_editor(title, held, text='', note='', alert='', saving=False, leaving=Fa
     q = text.strip().lower()
     left = sorted((t for t in TAGS if t[0] not in held and q in t[0].lower()), key=lambda t: (-sum(tag_use(t[0])), t[0].lower()))[:6]
     create = bool(q) and not note and not any(t[0].lower() == q for t in TAGS)
-    opts = [f'<li role="option" class="tag-option" id="tag-edit-opt-{i}" aria-selected="{"true" if i == 0 else "false"}" aria-label="{t[0]}, on {sum(tag_use(t[0]))} records">'
-            f'{pill(t[0], t[1], True)}<span class="tag-option__n">{sum(tag_use(t[0]))}</span></li>' for i, t in enumerate(left)]
+    opts = [f'<li role="option" class="tag-option" id="tag-edit-opt-{i}" aria-selected="{"true" if i == 0 else "false"}">'
+            f'{pill(t[0], t[1], True)}<span class="tag-option__n"><span class="sr-only">, on </span>{sum(tag_use(t[0]))}<span class="sr-only"> record{"" if sum(tag_use(t[0])) == 1 else "s"}</span></span></li>'
+            for i, t in enumerate(left)]
     if create:
         opts.append(f'<li role="option" class="tag-option" data-create id="tag-edit-opt-{len(opts)}" aria-selected="{"true" if not opts else "false"}">{I("plus")}<span>Create tag <b>“{text.strip()}”</b></span></li>')
     if full or saving and not opts:

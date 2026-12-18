@@ -88,6 +88,11 @@ export class TagsPage {
     void this.load();
   }
 
+  /** A record's tags changed in Find by tag: the tags are read again for their use and for a tag that was made. */
+  protected refresh(): void {
+    void this.load();
+  }
+
   protected tryAgain(): void {
     this.failed.set(false);
     this.tags.set(null);

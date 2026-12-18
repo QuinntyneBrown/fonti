@@ -80,7 +80,8 @@
     <p class="text-muted">Sources, job runs and campaigns show here as soon as the catalog has some. Discover or import sources to begin.</p>
     <a fnButton href="/sources">Go to sources</a>
   </fn-empty-state>
-} @else if (!matching()) {
+} @else if (!rows().length) {
+  <ng-container [ngTemplateOutlet]="notice" />
   @if (noneHasAll()) {
     <fn-empty-state class="rec-panel" heading="Nothing has all of those tags" icon="tag">
       <p class="text-muted">No record carries {{ together() }} together.</p>
@@ -93,7 +94,20 @@
   }
 } @else {
   <p class="rec-summary" role="status">{{ summary() }}</p>
-  <fn-record-list [records]="found.rows" [asked]="foundBy().has" [text]="foundBy().text" [busy]="busy()" />
+  <ng-container [ngTemplateOutlet]="notice" />
+  <fn-record-list [records]="rows()" [asked]="foundBy().has" [text]="foundBy().text" [busy]="busy()">
+    <ng-template let-record>
+      <fn-record-tags
+        [record]="record"
+        [tags]="tags() ?? []"
+        [open]="editing() === key(record)"
+        [leaving]="leaving() && editing() === key(record)"
+        (openChange)="edit(record, $event)"
+        (changed)="retagged(record, $event)"
+        (closed)="closed(record)"
+      />
+    </ng-template>
+  </fn-record-list>
   @if (showing()) {
     <nav class="cluster cluster--between" aria-label="Pages">
       <p class="text-muted">{{ showing() }}</p>
@@ -101,3 +115,8 @@
     </nav>
   }
 }
+<ng-template #notice>
+  @if (left(); as title) {
+    <p class="rec-notice" role="status">“{{ title }}” no longer matches this search, so it left the list. Your search is unchanged.</p>
+  }
+</ng-template>
