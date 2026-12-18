@@ -31,6 +31,8 @@ export interface SourceLineDto {
   topics: string[];
   /** The adapter it uses, or null for a built-in one chosen by type, or none yet. */
   adapter: string | null;
+  /** Whether it waits in fonti serve's queue for a slot (L2-054). */
+  queued: boolean;
 }
 
 /** GET /api/sources (L2-055). */

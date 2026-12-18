@@ -52,6 +52,11 @@ internal sealed class WebHost : IAsyncDisposable
 
     public FakeLanguageModel Model { get; } = new();
 
+    /// <summary>The data folder, as FONTI_HOME names it.</summary>
+    public string Home => Path.Combine(root, "home");
+
+    public Fonti.Application.Runs.JobQueue Jobs => app.Services.GetRequiredService<Fonti.Application.Runs.JobQueue>();
+
     public AdapterGenerations Generations => app.Services.GetRequiredService<AdapterGenerations>();
 
     /// <summary>Stops the host as Ctrl+C on fonti serve does.</summary>

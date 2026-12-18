@@ -12,7 +12,7 @@ public sealed record Marks(string Sources, string Jobs, string Campaigns);
 /// rather than listening inside the process, so that it also sees changes a fonti command in
 /// another terminal makes.
 /// </summary>
-public sealed class ChangeMarks(ISourceStore sources, IRunStore runs, ICampaignStore campaigns)
+public sealed class ChangeMarks(ISourceStore sources, IRunStore runs, ICampaignStore campaigns, JobQueue queue)
 {
     public async Task<Marks> ReadAsync(CancellationToken cancellationToken)
     {
@@ -22,7 +22,7 @@ public sealed class ChangeMarks(ISourceStore sources, IRunStore runs, ICampaignS
         var everyCampaign = await campaigns.ListAsync(cancellationToken);
         return new Marks(
             Join(all.Select(s => $"{s.Source.Number}:{s.Source.State}:{s.Source.Attention}:{s.Source.LastRunAt?.ToUnixTimeMilliseconds()}:{s.Source.EveryMinutes}:{s.LastRun}")),
-            Join(recent.Concat(active).Select(r => $"{r.Number}:{r.Result}:{r.Count}")),
+            Join(recent.Concat(active).Select(r => $"{r.Number}:{r.Result}:{r.Count}").Concat(queue.Queued.Select(q => $"q:{q.SourceId}"))),
             Join(everyCampaign.Select(c => $"{c.Number}:{c.State}:{c.StepsDone}:{c.StopRequested}:{c.WaitingUntil?.ToUnixTimeMilliseconds()}:{c.EventsWritten}")));
     }
 

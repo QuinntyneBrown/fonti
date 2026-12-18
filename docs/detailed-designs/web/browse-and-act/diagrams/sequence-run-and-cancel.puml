@@ -1,0 +1,43 @@
+@startuml
+title UML sequence behaviour — Run a source now, then cancel it
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "Source drawer, Jobs screen, run page" as page
+  participant "JobsApi" as client
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "JobEndpoints" as ep
+  participant "JobActions" as actions
+  participant "JobQueue" as queue
+  participant "RunJobHandler" as handler
+end box
+database "Catalog" as catalog
+actor -> page : Run now (L2-054)
+page -> client : runSource(src_0001)
+client -> ep : POST /api/sources/src_0001/run
+ep -> actions : RunAsync
+actions -> catalog : Find the source
+actions -> actions : The checks a job makes: approved, adapter tested (L2-015)
+actions -> queue : Add, unless it is already queued or running
+ep --> page : 202, or 409 "already queued or running", or 400 with why
+page --> actor : "Queued Mississauga Library · events. It starts when a slot is free."
+queue ->> handler : When a slot is free: up to 4 at once, one per host (L2-016)
+handler -> catalog : Run record, Running
+page -> client : The live stream says a job changed (L2-057)
+page --> actor : The button shows Queued, then Running, and is disabled (L2-054)
+actor -> page : Cancel, then "Cancel run"
+page -> client : cancel(run_0009)
+client -> ep : POST /api/runs/run_0009/cancel
+ep -> actions : CancelAsync
+actions -> queue : Cancel the source's job
+queue ->> handler : Its token is cancelled
+handler -> handler : Stops after its current request; the temporary file is deleted (L2-034)
+handler -> catalog : Run record, Cancelled; cursor unchanged
+ep --> page : 202, or 409 "The run had already finished."
+page --> actor : "Cancelled by you." with Run again
+@enduml

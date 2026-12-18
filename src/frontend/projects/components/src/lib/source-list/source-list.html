@@ -4,7 +4,7 @@
     <ng-content select="[actions]" />
   </div>
   @if (filters().length) {
-    <div class="src-tabs" role="group" aria-label="Status">
+    <div class="src-tabs" role="group" [attr.aria-label]="words().filters">
       @for (item of filters(); track item.label) {
         <button
           type="button"
@@ -23,8 +23,8 @@
       #search
       class="input"
       type="search"
-      aria-label="Search sources by name or address"
-      placeholder="Search by name or address"
+      [attr.aria-label]="words().search"
+      [placeholder]="words().placeholder"
       [value]="query()"
       (input)="query.set(search.value)"
     />
@@ -45,12 +45,9 @@
       } @else {
         <span></span>
       }
-      <span>Source</span>
-      <span>Schedule</span>
-      <span>Last run&ngsp;</span>
-      <span>Status</span>
-      <span>Upcoming</span>
-      <span>Health</span>
+      @for (head of words().heads; track head) {
+        <span>{{ head }}</span>
+      }
       <span class="sr-only">Action</span>
     </div>
     @for (row of rows(); track row.id) {
@@ -85,42 +82,55 @@
             <small>{{ row.next }}</small>
           </p>
           <p class="src-last">
-            <span class="src-word">Last run&ngsp;</span>
+            <span class="src-word">{{ words().last }}</span>
             {{ row.last ?? '—' }}
             <small>{{ row.result }}</small>
           </p>
           <p class="src-live">
             <b>{{ row.events ?? '—' }}</b>
-            <span class="src-word">&ngsp;upcoming events</span>
+            <span class="src-word">{{ words().live }}</span>
           </p>
           <p class="src-health" [attr.data-level]="row.healthLevel">
             <b>{{ row.health ?? '—' }}</b>
-            <span class="src-word">&ngsp;healthy</span>
+            <span class="src-word">{{ words().health }}</span>
           </p>
           @if (row.reason) {
             <p class="src-reason">{{ row.reason }}</p>
           }
         </div>
-        <button
-          type="button"
-          class="src-go"
-          [disabled]="row.disabled || row.action === 'Running'"
-          (click)="actionSelected.emit(row)"
-        >
-          @if (row.action === 'Retry') {
-            <fn-icon name="retry" size="sm" />
-          } @else if (row.action === 'Run') {
-            <fn-icon name="play" size="sm" />
-          }
-          {{ row.action }}
-          <span class="sr-only">&ngsp;{{ row.name }}</span>
-        </button>
+        @if (row.actionHref) {
+          <a class="src-go" [href]="row.actionHref">
+            {{ row.action }}
+            <span class="sr-only">&ngsp;{{ row.name }}</span>
+          </a>
+        } @else {
+          <button
+            type="button"
+            class="src-go"
+            [disabled]="row.disabled || row.action === 'Running' || row.action === 'Queued'"
+            (click)="actionSelected.emit(row)"
+          >
+            @switch (row.action) {
+              @case ('Retry') {
+                <fn-icon name="retry" size="sm" />
+              }
+              @case ('Run') {
+                <fn-icon name="play" size="sm" />
+              }
+              @case ('Cancel') {
+                <fn-icon name="stop" size="sm" />
+              }
+            }
+            {{ row.action }}
+            <span class="sr-only">&ngsp;{{ row.name }}</span>
+          </button>
+        }
       </article>
     } @empty {
       @if (query()) {
         <div class="src-none" role="status">
-          <p><b>No sources match “{{ query() }}”.</b></p>
-          <p>Try fewer words, or search by address.</p>
+          <p><b>{{ words().noMatch }} “{{ query() }}”.</b></p>
+          <p>{{ words().tryInstead }}</p>
           <button type="button" class="btn btn--link" (click)="query.set('')">Clear search</button>
         </div>
       } @else {

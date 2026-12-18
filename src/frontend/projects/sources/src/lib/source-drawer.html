@@ -59,7 +59,7 @@
       </section>
     }
     @if (s.line.state !== 'proposed' && s.line.state !== 'rejected') {
-      <fn-recent-runs [runs]="runs()" [allHref]="s.runCount ? '/jobs?source=' + s.line.id : null" />
+      <fn-recent-runs [runs]="runs()" [allHref]="s.runCount ? '/jobs?search=' + s.line.id : null" />
     }
   }
   <ng-container ngProjectAs="[footer]">
@@ -71,6 +71,12 @@
       @case ('approved') {
         <button fnButton variant="ghost" (click)="action.set('retire')">Retire</button>
         <button fnButton variant="ghost" (click)="action.set('schedule')">Schedule</button>
+        <button fnButton variant="primary" [busy]="queuing()" [disabled]="!!runWord()" (click)="run(false)">
+          @if (!runWord()) {
+            <fn-icon name="play" />
+          }
+          {{ runWord() ?? 'Run now' }}
+        </button>
       }
       @case ('repair') {
         @if (hasAdapter()) {
@@ -82,7 +88,12 @@
           </button>
         }
         @if (canGenerate()) {
-          <button fnButton variant="primary" (click)="action.set('generate')">Generate a new adapter</button>
+          <button fnButton variant="ghost" (click)="action.set('generate')">Generate a new adapter</button>
+        }
+        @if (hasAdapter()) {
+          <button fnButton variant="primary" [busy]="queuing()" [disabled]="!!runWord()" (click)="run(true)">
+            {{ runWord() ?? 'Clear and retry' }}
+          </button>
         }
       }
       @case ('adapter') {

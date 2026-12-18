@@ -17,9 +17,37 @@ export interface SourceRow {
   health?: string | null;
   healthLevel?: 'fair' | 'bad';
   reason?: string;
-  action: 'Open' | 'Review' | 'Run' | 'Running' | 'Retry';
+  action: 'Open' | 'Review' | 'Run' | 'Running' | 'Retry' | 'Cancel' | 'Queued';
+  /** Makes the action a link, such as Open on a run. */
+  actionHref?: string;
   disabled?: boolean;
 }
+
+/** The words of each kind of list, as the Sources and Jobs mocks write them. */
+const WORDS = {
+  sources: {
+    filters: 'Status',
+    heads: ['Source', 'Schedule', 'Last run ', 'Status', 'Upcoming', 'Health'],
+    last: 'Last run ',
+    live: ' upcoming events',
+    health: ' healthy',
+    search: 'Search sources by name or address',
+    placeholder: 'Search by name or address',
+    noMatch: 'No sources match',
+    tryInstead: 'Try fewer words, or search by address.',
+  },
+  runs: {
+    filters: 'Result',
+    heads: ['Source', 'Started', 'Took', 'Result', 'Written', 'Left out'],
+    last: 'Took ',
+    live: ' events written',
+    health: ' left out',
+    search: 'Search runs by source',
+    placeholder: 'Search by source',
+    noMatch: 'No runs match',
+    tryInstead: 'Try fewer words, or a source’s ID.',
+  },
+} as const;
 
 @Component({
   selector: 'fn-source-list',
@@ -29,6 +57,9 @@ export interface SourceRow {
 })
 export class SourceList {
   readonly heading = input('All sources');
+  /** Sources, or runs as the Jobs screen lists them: when, how long, the result and what was written. */
+  readonly kind = input<'sources' | 'runs'>('sources');
+  protected readonly words = computed(() => WORDS[this.kind()]);
   readonly rows = input.required<readonly SourceRow[]>();
   readonly filters = input<readonly { label: string; count: number }[]>([]);
   readonly filter = model('All');

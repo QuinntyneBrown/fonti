@@ -37,6 +37,7 @@ export * from './lib/text-field/text-field';
 export * from './lib/textarea/textarea';
 export * from './lib/select/select';
 export * from './lib/interval-field/interval-field';
+export * from './lib/due-list/due-list';
 export * from './lib/form-layout/form-layout';
 export * from './lib/menu/menu';
 export * from './lib/tabs/tabs';
