@@ -4,6 +4,7 @@
 // and a profile with problems stops the command.
 
 using System.Text.Json;
+using Fonti.Domain.Campaigns;
 using Fonti.Domain.Sources;
 
 namespace Fonti.Cli.Tests.Acceptance;
@@ -42,6 +43,30 @@ public class ProfilesCommandTests
 
         Assert.Equal((First, 2), (listed.GetProperty("id").GetString(), listed.GetProperty("sources").GetInt32()));
         Assert.Equal(JsonValueKind.Null, listed.GetProperty("lastCampaign").ValueKind);
+    }
+
+    [Fact]
+    public void Each_profile_shows_its_newest_campaign()
+    {
+        using var home = new TemporaryHome();
+        CliRunner.Run(home, "profiles");
+        using (var catalog = home.Catalog.CreateDbContext())
+        {
+            var at = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+            var older = new Campaign(First, [new CampaignStep("Toronto", "prenatal", "hospital", "prenatal classes Toronto")], TimeSpan.FromHours(1), at.AddDays(-3), 100, 100);
+            older.Finish(Campaign.PlanComplete, at.AddDays(-3));
+            var newer = new Campaign(First, [new CampaignStep("Toronto", "prenatal", "hospital", "prenatal classes Toronto")], TimeSpan.FromHours(1), at, 100, 100);
+            newer.Stop(at);
+            catalog.Campaigns.AddRange(older, newer);
+            catalog.SaveChanges();
+        }
+
+        var text = CliRunner.Run(home, "profiles").Output.Split('\n', StringSplitOptions.RemoveEmptyEntries)[1];
+        var listed = Assert.Single(JsonDocument.Parse(CliRunner.Run(home, "profiles", "--json").Output).RootElement.EnumerateArray());
+
+        Assert.EndsWith("cmp_0002 · Stopped", text.TrimEnd());
+        Assert.Equal("cmp_0002", listed.GetProperty("lastCampaign").GetProperty("id").GetString());
+        Assert.Equal("stopped", listed.GetProperty("lastCampaign").GetProperty("state").GetString());
     }
 
     [Fact]

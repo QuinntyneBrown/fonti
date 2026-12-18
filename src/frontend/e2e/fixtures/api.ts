@@ -1,4 +1,4 @@
-import type { CampaignListDto, DashboardDto, JobPageDto, SourcePageDto } from '@fonti/api';
+import type { CampaignListDto, DashboardDto, JobPageDto, ProfileListDto, SettingsDto, SourcePageDto } from '@fonti/api';
 import { test as base, type Page, type Route } from '@playwright/test';
 import { serveApp } from './app';
 
@@ -42,6 +42,24 @@ export const NO_JOBS: JobPageDto = {
 /** No campaigns yet, and no profile to start one for. */
 export const NO_CAMPAIGNS: CampaignListDto = { campaigns: [], profiles: [] };
 
+/** No profile in the folder. */
+export const NO_PROFILES: ProfileListDto = { folder: '~/.fonti/profiles', profiles: [] };
+
+/** The settings at first run, with a contact. */
+export const DEFAULT_SETTINGS: SettingsDto = {
+  contact: 'https://example.org/fonti',
+  delaySeconds: 1,
+  maxRequestsPerDay: 20000,
+  model: 'claude-sonnet-5-5',
+  models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'],
+  modelKeyEnv: 'ANTHROPIC_API_KEY',
+  maxTokensPerDay: 2000000,
+  userAgent: 'Fonti/0.1',
+  file: '~/.fonti/config.json',
+  dataFolder: '~/.fonti',
+  address: '127.0.0.1:4590',
+};
+
 export interface SentRequest {
   query: URLSearchParams;
   body: unknown;
@@ -63,6 +81,8 @@ export class FakeApi {
     this.json('GET', '/api/sources', NO_SOURCES);
     this.json('GET', '/api/jobs', NO_JOBS);
     this.json('GET', '/api/campaigns', NO_CAMPAIGNS);
+    this.json('GET', '/api/profiles', NO_PROFILES);
+    this.json('GET', '/api/settings', DEFAULT_SETTINGS);
   }
 
   async install(): Promise<void> {

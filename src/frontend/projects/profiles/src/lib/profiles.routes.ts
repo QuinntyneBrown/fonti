@@ -6,4 +6,9 @@ export const PROFILES_ROUTES: Routes = [
     title: 'Profiles · Fonti',
     loadComponent: () => import('./profiles-page').then((m) => m.ProfilesPage),
   },
+  {
+    path: ':id',
+    title: 'Profile · Fonti',
+    loadComponent: () => import('./profile-page').then((m) => m.ProfilePage),
+  },
 ];

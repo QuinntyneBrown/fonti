@@ -73,7 +73,9 @@ public sealed class CampaignViews(ICampaignStore campaigns, IProfileStore profil
             lines.Add(Line(campaign, await ProfileAsync(campaign.ProfileId, known, cancellationToken)));
         }
 
-        var choices = (await profiles.ListAsync(cancellationToken)).Select(p =>
+        // A file with problems cannot start a campaign; the Profiles screen shows why.
+        var readable = (await profiles.ReadAllAsync(cancellationToken)).Select(f => f.Profile).OfType<Profile>();
+        var choices = readable.Select(p =>
         {
             var plan = CampaignStep.PlanFor(p);
             var cells = plan.GroupBy(s => (s.Municipality, s.Category)).Select(g => g.Count()).DefaultIfEmpty(0).ToList();

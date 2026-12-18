@@ -1,0 +1,43 @@
+@startuml
+title UML sequence behaviour — Save the settings
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "Settings screen" as page
+  participant "SettingsApi" as client
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "SettingsEndpoints" as ep
+  participant "SaveSettingsHandler" as handler
+  participant "Setting rules" as rules
+end box
+database "config.json" as file
+actor -> page : Open Settings
+page -> client : get()
+client -> ep : GET /api/settings
+ep -> file : Read; a file that can't be read answers 500 with its path
+ep --> page : Contact, limits, model, the key's variable, where they are kept
+page --> actor : With no contact: "Add a contact before Fonti makes any request" (L2-024)
+actor -> page : Contact "quinn", delay 0.5, Save settings
+page -> client : save(values as typed)
+client -> ep : POST /api/settings
+ep -> handler : HandleAsync
+handler -> file : Read the settings
+handler -> rules : Apply each value (L2-061)
+rules --> handler : contact and delay refused, each with its rule
+handler --> ep : InvalidSettingsException; nothing saved
+ep --> page : 400 "2 things to fix" with the rule by key
+page --> actor : Error summary takes focus; "Enter at least 1 second." at its field
+actor -> page : Fix both, Save settings
+page -> client : save(values)
+client -> ep : POST /api/settings
+ep -> handler : HandleAsync
+handler -> rules : Apply each value
+handler -> file : Save all, keeping import targets and the key's variable
+ep --> page : 200 with the settings
+page --> actor : "Saved at 10:44 a.m. New requests use these settings."
+@enduml

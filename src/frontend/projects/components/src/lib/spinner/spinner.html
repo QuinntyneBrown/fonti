@@ -1,3 +1,7 @@
-<span class="spinner" [class.spinner--lg]="large()" role="status">
-  <span class="sr-only">{{ label() }}</span>
-</span>
+@if (decorative()) {
+  <span class="spinner" [class.spinner--lg]="large()" aria-hidden="true"></span>
+} @else {
+  <span class="spinner" [class.spinner--lg]="large()" role="status">
+    <span class="sr-only">{{ label() }}</span>
+  </span>
+}

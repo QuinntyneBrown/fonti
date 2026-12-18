@@ -30,6 +30,8 @@ public static class ApplicationServices
         services.TryAddSingleton<JobQueue>();
         services.TryAddSingleton<ICampaignRunner, CampaignRunner>();
         services.TryAddScoped<CampaignViews>();
+        services.TryAddScoped<ProfileViews>();
+        services.TryAddScoped<SaveSettingsHandler>();
         services.TryAddScoped<Jobs.JobViews>();
         services.TryAddScoped<Jobs.JobActions>();
         services.TryAddScoped<EventSelection>();

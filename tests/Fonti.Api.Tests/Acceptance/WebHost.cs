@@ -28,7 +28,7 @@ internal sealed class WebHost : IAsyncDisposable
         Directory.CreateDirectory(root);
         File.WriteAllText(Path.Combine(root, "index.html"), "<!doctype html><fn-root ngCspNonce=\"FONTI_CSP_NONCE\"></fn-root><script src=\"main.js\" type=\"module\"></script>");
         File.WriteAllText(Path.Combine(root, "main.js"), "console.log('Fonti');");
-        app = FontiWeb.Build(new WebOptions("127.0.0.1", 4590, root, "0.1.0", "/home/owner/.fonti/logs"), services =>
+        app = FontiWeb.Build(new WebOptions("127.0.0.1", 4590, root, "0.1.0", "/home/owner/.fonti/logs", Path.Combine(root, "home")), services =>
         {
             services.AddFontiInfrastructure(name => name == "FONTI_HOME" ? Path.Combine(root, "home") : null)
                 .AddFontiAgent(InfrastructureServices.CreateServiceTransport)

@@ -57,6 +57,7 @@ export * from './lib/app-shell/app-shell';
 export * from './lib/auth-page/auth-page';
 export * from './lib/stat-row/stat-row';
 export * from './lib/campaign-card/campaign-card';
+export * from './lib/profile-card/profile-card';
 export * from './lib/coverage-grid/coverage-grid';
 export * from './lib/run-log/run-log';
 export * from './lib/event-table/event-table';

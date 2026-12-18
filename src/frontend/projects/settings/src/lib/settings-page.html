@@ -1,0 +1,105 @@
+@let s = settings();
+<fn-page-header heading="Settings" [subtitle]="subtitle()" />
+@if (failed() !== undefined) {
+  <fn-empty-state heading="Couldn’t read the settings." icon="alert" error>
+    <p class="text-muted">{{ failed() ?? 'Fonti didn’t answer. Check that fonti serve is running and try again.' }}</p>
+    <button fnButton (click)="tryAgain()"><fn-icon name="refresh" />Try again</button>
+  </fn-empty-state>
+} @else if (!s) {
+  <p class="sr-only" role="status">Loading the settings…</p>
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+} @else {
+  @if (!s.contact) {
+    <fn-alert tone="warning" heading="Add a contact before Fonti makes any request">
+      <p>Sites see it in Fonti’s user agent, so they can reach you if something goes wrong.</p>
+    </fn-alert>
+  }
+  <fn-settings-form [busy]="saving()" [saved]="saved()" (saveRequested)="save()">
+    @if (refused().length) {
+      <fn-alert #summary tone="danger" tabindex="-1" class="form-summary" [heading]="summaryHeading()">
+        <ul>
+          @for (f of refused(); track f.key) {
+            <li><a [href]="'#' + f.id">{{ f.name }}</a></li>
+          }
+        </ul>
+      </fn-alert>
+    }
+    <fieldset>
+      <legend>How Fonti identifies itself</legend>
+      <fn-form-field controlId="settings-contact" label="Contact (required)" [help]="userAgent()" [error]="error('contact')">
+        <input fnTextField type="text" autocomplete="url" [value]="form().contact" [readOnly]="saving()" (input)="set('contact', $event)" />
+      </fn-form-field>
+    </fieldset>
+    <fieldset>
+      <legend>Requests</legend>
+      <fn-form-field
+        controlId="settings-delay"
+        label="Time between requests to one site, in seconds"
+        help="At least 1. A site’s robots.txt or stated limit can make it slower, never faster."
+        [error]="error('delay')"
+      >
+        <input
+          fnTextField
+          class="settings-number"
+          type="number"
+          min="1"
+          step="0.5"
+          [value]="form().delaySeconds"
+          [readOnly]="saving()"
+          (input)="set('delaySeconds', $event)"
+        />
+      </fn-form-field>
+      <fn-form-field
+        controlId="settings-requests"
+        label="Requests a day for each campaign"
+        help="Up to 100,000. A campaign waits for the next day when it runs out."
+        [error]="error('max-requests-per-day')"
+      >
+        <input
+          fnTextField
+          class="settings-number"
+          type="number"
+          min="1"
+          max="100000"
+          [value]="form().maxRequestsPerDay"
+          [readOnly]="saving()"
+          (input)="set('maxRequestsPerDay', $event)"
+        />
+      </fn-form-field>
+    </fieldset>
+    <fieldset>
+      <legend>Language model</legend>
+      <fn-form-field controlId="settings-model" label="Model" [error]="error('model')">
+        <select fnSelect [value]="form().model" [disabled]="saving()" (change)="set('model', $event)">
+          @for (m of s.models; track m) {
+            <option [value]="m">Anthropic · {{ m }}</option>
+          }
+        </select>
+      </fn-form-field>
+      <fn-form-field controlId="settings-key" label="API key" help="Fonti never stores keys. Set the variable before running fonti serve.">
+        <input fnTextField type="text" readonly [value]="'From the environment variable ' + s.modelKeyEnv" />
+      </fn-form-field>
+      <fn-form-field
+        controlId="settings-tokens"
+        label="Tokens a day"
+        help="A campaign waits for the next day when it has used them."
+        [error]="error('max-tokens-per-day')"
+      >
+        <input
+          fnTextField
+          class="settings-number"
+          type="number"
+          min="1"
+          [value]="form().maxTokensPerDay"
+          [readOnly]="saving()"
+          (input)="set('maxTokensPerDay', $event)"
+        />
+      </fn-form-field>
+    </fieldset>
+    <fieldset>
+      <legend>This computer</legend>
+      <fn-description-list [columns]="2" [items]="computer()" />
+    </fieldset>
+  </fn-settings-form>
+}

@@ -2,7 +2,7 @@
 
 Standalone Angular 22 presentation controls for the [Fonti design system](../../../../docs/design-system/README.md).
 This package implements the presentation layer of [Browse and act](../../../../docs/detailed-designs/web/browse-and-act/README.md).
-All 74 standalone components are exported from [the public API](src/public-api.ts).
+All 75 standalone components are exported from [the public API](src/public-api.ts).
 Each has a folder with a TypeScript class, an HTML template and an SCSS stylesheet.
 The template uses the design system's BEM blocks, elements and modifiers. Local SCSS
 handles the Angular host and component-specific layout.
@@ -78,6 +78,7 @@ under [src/lib](src/lib), with these grouped entries and supporting controls.
 | Form field                | FormField, TextField, Select, Textarea, IntervalField  |
 | Source list               | SourceList, SourceStatus, RunList, RecentRuns, DueList |
 | Collection source         | SourcePanel                                            |
+| Campaign card             | CampaignCard, ProfileCard                              |
 
 `Toasts` is the one service here: a feature calls `show(message, tone, action?)`, and `fn-toasts`
 shows the toasts in the shell, or inside the dialog open on top, where the page below is inert.
