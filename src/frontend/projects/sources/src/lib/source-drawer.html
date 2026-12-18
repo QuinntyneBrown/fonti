@@ -1,0 +1,66 @@
+@let s = source();
+<fn-dialog drawer [(open)]="open" [heading]="s ? s.line.name : problem() === 'missing' ? 'No source with that ID.' : 'Loading source…'">
+  @if (status(); as pill) {
+    <fn-source-status status [tone]="pill.tone">{{ pill.status }}</fn-source-status>
+  }
+  @if (s) {
+    <div headerExtra class="src-one">
+      <a [href]="s.line.url" target="_blank" rel="noopener noreferrer">
+        {{ s.line.url }}<fn-icon name="external" size="sm" /><span class="sr-only">&ngsp;(opens in a new tab)</span>
+      </a>
+    </div>
+  }
+  @if (problem() === 'missing') {
+    <p class="text-muted">It may have been removed. Check the ID, or choose a source from the list.</p>
+  } @else if (problem() === 'failed' && !s) {
+    <fn-alert tone="danger" heading="Couldn’t load this source.">
+      <p>Fonti is running, but the catalog didn’t answer. Close this and try again.</p>
+    </fn-alert>
+  } @else if (!s) {
+    <p class="sr-only" role="status">Loading…</p>
+    <fn-skeleton shape="text" />
+    <fn-skeleton shape="text" />
+    <fn-skeleton shape="text" />
+  } @else {
+    @if (s.line.attention) {
+      <fn-alert tone="danger" [heading]="attention()">
+        <p>
+          Batch runs skip this source until you clear it with <code>fonti source {{ s.line.id }} --clear</code>.
+        </p>
+      </fn-alert>
+    } @else if (noAdapter()) {
+      <fn-alert tone="info" heading="Approved, but no adapter fits.">
+        <p>
+          It’s a {{ s.line.type === 'html' ? 'web page with no feed' : 'source with no built-in adapter' }}. Generate an
+          adapter: the agent records a fixture, writes the adapter and a test, and registers it only if the test passes.
+        </p>
+      </fn-alert>
+    } @else if (s.line.state === 'retired') {
+      <p class="text-muted src-said">
+        Retired {{ s.retiredAt ? dateTime(s.retiredAt) : '' }}. It can’t run again; its {{ s.runCount }}
+        {{ s.runCount === 1 ? 'run stays' : 'runs stay' }} in the history.
+      </p>
+    }
+    <fn-description-list variant="source" [items]="facts()" />
+    @if (s.line.state === 'proposed') {
+      @if (s.termsQuote) {
+        <section class="src-past" aria-label="What the terms say">
+          <h3>What the terms say</h3>
+          <fn-quote [text]="s.termsQuote" />
+        </section>
+      }
+      <section class="src-past" aria-label="Sample">
+        <h3>{{ s.sample.length ? 'Sample, ' + s.sample.length + (s.sample.length === 1 ? ' item' : ' items') : 'Sample' }}</h3>
+        @if (s.sample.length) {
+          <fn-sample-list [items]="sample()" />
+        } @else {
+          <p class="text-muted">{{ s.sampleNote ?? 'No sample was taken.' }}</p>
+        }
+      </section>
+    }
+    @if (s.line.state !== 'proposed' && s.line.state !== 'rejected') {
+      <fn-recent-runs [runs]="runs()" [allHref]="s.runCount ? '/jobs?source=' + s.line.id : null" />
+    }
+  }
+  <button footer fnButton (click)="close()">Close</button>
+</fn-dialog>

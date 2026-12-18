@@ -28,7 +28,7 @@ There is no web server, no port and no backend. [`e2e/fixtures/app.ts`](../src/f
 
 - The fixture serves each page with the Content Security Policy that `fonti serve` sends, so a screen that needs inline script or style fails as it would for real.
 - Every test starts signed in: `GET /api/session` answers with the address and version. A test of signing in, or of an error, answers it differently.
-- `GET /api/dashboard` answers `EMPTY_DASHBOARD`, so a test that only passes through the dashboard need not fake it.
+- `GET /api/dashboard` answers `EMPTY_DASHBOARD` and `GET /api/sources` answers `NO_SOURCES`, so a test that only passes through those screens need not fake them. Typed fake sources are in `fixtures/sources.ts`.
 - `/api/stream` is a stand-in `EventSource`: `api.push('job', {})` sends a change, as `fonti serve` does when it sees one, and `api.disconnect()` drops the connection. A screen that shows live data reloads on `push`.
 - Import `test` and `expect` from `../fixtures/api`, never from `@playwright/test`. Lint enforces it.
 - Fake every API request the screen makes: `api.json('GET', '/api/sources', [...])`. A request that is not faked, or that goes to any other address, fails the test.

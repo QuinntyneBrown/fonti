@@ -9,10 +9,10 @@ import { ShellPage } from '../pages/shell.page';
 test('an address with no page says so and points to its section', async ({ page }) => {
   const shell = new ShellPage(page);
 
-  await shell.open('/sources/src_9999');
+  await shell.open('/sources/src_0001/history');
 
   await expect(shell.heading).toHaveText('Page not found');
-  await expect(page.getByText('Nothing lives at /sources/src_9999')).toBeVisible();
+  await expect(page.getByText('Nothing lives at /sources/src_0001/history')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Go to sources' })).toHaveAttribute('href', '/sources');
   await expect(page).toHaveTitle('Page not found · Fonti');
 });

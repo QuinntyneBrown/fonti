@@ -15,6 +15,7 @@ Mocks and components link the same files in [design-system](design-system/README
 | Connection indicator | `.conn` in `assets/fonti.css`, `connection-indicator` | Matches |
 | Navigation: surfaces, current item, weights, corners | `.side-nav`, `app-shell`, `sidebar-navigation` | Matches, in a side rail (see below) |
 | Terminal banner of `fonti serve` | `Fonti.Cli` | Not yet: `fonti serve` prints its address and sign-in link as plain lines, without the banner |
+| Sources and the source drawer | `sources` library, `source-list`, `source-attention`, `recent-runs`, `description-list` (source variant), `dialog` (drawer) | Built from the HTML mocks. The pages use `pagination` beside "Showing 1–50 of 148" rather than two plain buttons, and the drawer's alerts use `alert` rather than `.adm-alert` |
 | Dashboard and connection banner | `dashboard` library, `run-list`, `stat-row`, `source-attention`, `.banner-slot` in the shell | Built from the HTML mocks, as the design has no screens; the run list reuses the source list's row styles |
 
 ## Colour

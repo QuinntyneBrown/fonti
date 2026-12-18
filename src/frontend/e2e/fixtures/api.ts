@@ -1,4 +1,4 @@
-import type { DashboardDto } from '@fonti/api';
+import type { DashboardDto, SourcePageDto } from '@fonti/api';
 import { test as base, type Page, type Route } from '@playwright/test';
 import { serveApp } from './app';
 
@@ -16,6 +16,16 @@ export const EMPTY_DASHBOARD: DashboardDto = {
   eventsToday: 0,
   campaigns: [],
   lastRuns: [],
+};
+
+/** What GET /api/sources answers when the catalog is empty. */
+export const NO_SOURCES: SourcePageDto = {
+  counts: { all: 0, approved: 0, attention: 0, review: 0, rejected: 0, retired: 0 },
+  matching: 0,
+  page: 1,
+  pages: 1,
+  rows: [],
+  needAttention: [],
 };
 
 /** A request the app sent to the fake API. */
@@ -37,6 +47,7 @@ export class FakeApi {
     // Signed in, as after opening the link fonti serve printed. A test of signing in changes it.
     this.json('GET', '/api/session', SIGNED_IN);
     this.json('GET', '/api/dashboard', EMPTY_DASHBOARD);
+    this.json('GET', '/api/sources', NO_SOURCES);
   }
 
   async install(): Promise<void> {

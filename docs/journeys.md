@@ -1,6 +1,6 @@
 # Fonti User Journeys
 
-**Overall: 80%** by effort · 3 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
+**Overall: 81%** by effort · 3 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
 
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
@@ -10,7 +10,7 @@
 | Load a topic profile | Read, validate and list profiles from the profiles folder | 2 | 95% |
 | [Set up the first profile](videos/02-set-up-the-first-profile/02-set-up-the-first-profile.mp4) | Ship the GTA pregnancy and early years profile | 2 | 100% |
 | Discover sources for a topic | Agent searches, checks and proposes sources into the catalog | 5 | 90% |
-| Review a source | Inspect a candidate, then approve, reject or retire it | 3 | 65% |
+| Review a source | Inspect a candidate, then approve, reject or retire it | 3 | 80% |
 | Approve sources by rule | Approve candidates automatically when every rule passes | 2 | 85% |
 | Use a built-in adapter | Read RSS, Atom, JSON API, CSV and sitemap sources | 4 | 85% |
 | Generate an adapter | Agent writes, checks and tests an adapter for a page | 5 | 70% |
@@ -21,7 +21,7 @@
 | Schedule a source | Run a source on an interval of 15 minutes or more | 2 | 85% |
 | Write events in Oggio’s format | Map items to Oggio events without inventing values | 3 | 95% |
 | [Import events into a database](videos/03-import-events-into-a-database/03-import-events-into-a-database.mp4) | Import an output file into SQLite, PostgreSQL or SQL Server | 3 | 100% |
-| Fix a failing source | See sources needing attention, retry or rebuild their adapter | 2 | 75% |
+| Fix a failing source | See sources needing attention, retry or rebuild their adapter | 2 | 80% |
 | Run a campaign | Discover, approve, adapt and collect unattended for days | 6 | 85% |
 | Follow a campaign | Watch progress, budgets and coverage by category and municipality | 3 | 40% |
 | See the dashboard | Sources, running jobs, campaign progress and what needs attention | 2 | 95% |

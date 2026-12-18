@@ -1,0 +1,54 @@
+@let l = list();
+<fn-page-header heading="Sources" [subtitle]="subtitle()">
+  <a fnButton variant="accent" href="/campaigns"><fn-icon name="play" />Start a campaign</a>
+</fn-page-header>
+@if (failed()) {
+  <fn-empty-state heading="Couldn’t load the sources." icon="alert" error>
+    <p class="text-muted">
+      Fonti is running, but the catalog didn’t answer. Try again, and if it keeps failing, check the terminal where
+      you ran fonti serve.
+    </p>
+    <button fnButton (click)="retry()"><fn-icon name="refresh" />Try again</button>
+  </fn-empty-state>
+} @else if (!l) {
+  <p class="sr-only" role="status">Loading the sources…</p>
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+} @else if (!l.counts.all) {
+  <fn-empty-state heading="No sources yet" icon="sources">
+    <p class="text-muted">A campaign searches for feeds, APIs and pages for a profile, and adds each one it finds here.</p>
+    <a fnButton variant="primary" href="/campaigns">Start a campaign</a>
+  </fn-empty-state>
+} @else {
+  @if (needsYou().length) {
+    <div class="sec">
+      <fn-source-attention
+        heading="Needs you"
+        [items]="needsYou()"
+        (actionSelected)="open($event)"
+        (viewAll)="chooseTab('Needs attention')"
+      />
+    </div>
+  }
+  <fn-source-list
+    [rows]="rows()"
+    [filters]="filters()"
+    [filter]="label()"
+    (filterChange)="chooseTab($event)"
+    [query]="query()"
+    (queryChange)="find($event)"
+    [opened]="opened()"
+    (actionSelected)="openRow($event)"
+  >
+    <p empty class="src-none">No {{ label().toLowerCase() }} sources.</p>
+    @if (l.pages > 1 || l.matching) {
+      <nav class="cluster cluster--between" aria-label="Pages">
+        <p class="text-muted">{{ showing() }}</p>
+        <fn-pagination [page]="l.page" (pageChange)="toPage($event)" [pages]="l.pages" />
+      </nav>
+    }
+  </fn-source-list>
+}
+<router-outlet />
