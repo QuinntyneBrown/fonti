@@ -4,7 +4,8 @@ import { list as campaignList, details as campaignDetails, COMPLETE, RUNNING as 
 import { BUSY } from './dashboard';
 import { FAILED, jobs, RUNNING as JOB_RUNNING, runDetails, SUCCEEDED } from './jobs';
 import { BROKEN, BROKEN_LINE, GTA_LINE, profile, profiles, settings } from './profiles';
-import { details as sourceDetails, LIBRARY, SOURCES } from './sources';
+import { details as sourceDetails, LIBRARY, PEEL, SOURCES } from './sources';
+import { BRAMPTON_DETAILS, DUPLICATES, QUEUE } from './troubleshoot';
 
 /** A screen of the web interface, with the answers that fill it and the heading that shows it is ready. */
 export interface Screen {
@@ -32,6 +33,30 @@ export const SCREENS: Screen[] = [
       api.json('GET', '/api/sources', SOURCES);
       api.json('GET', '/api/sources/src_0001', sourceDetails(LIBRARY));
     },
+  },
+  {
+    name: 'troubleshoot',
+    path: '/sources/troubleshoot',
+    ready: 'Brampton Library · baby time',
+    fill: (api) => {
+      api.json('GET', '/api/sources/troubleshoot', QUEUE);
+      api.json('GET', '/api/sources/src_0021', BRAMPTON_DETAILS);
+    },
+  },
+  {
+    name: 'compare',
+    path: '/sources/compare?ids=src_0001,src_0004',
+    ready: 'Compare sources',
+    fill: (api) => {
+      api.json('GET', '/api/sources/src_0001', sourceDetails(LIBRARY));
+      api.json('GET', '/api/sources/src_0004', sourceDetails({ ...PEEL, visibility: 'private' }));
+    },
+  },
+  {
+    name: 'possible duplicates',
+    path: '/sources/compare?tab=duplicates',
+    ready: 'torontopubliclibrary.example',
+    fill: (api) => api.json('GET', '/api/sources/duplicates', DUPLICATES),
   },
   { name: 'jobs', path: '/jobs', ready: 'Jobs', fill: (api) => api.json('GET', '/api/jobs', jobs([JOB_RUNNING, SUCCEEDED, FAILED])) },
   { name: 'run', path: '/jobs/run_4818', ready: 'Run run_4818', fill: (api) => api.json('GET', '/api/runs/run_4818', runDetails(FAILED)) },

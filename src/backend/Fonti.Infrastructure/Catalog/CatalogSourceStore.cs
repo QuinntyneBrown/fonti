@@ -95,6 +95,42 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
         }
     }
 
+    public async Task<IReadOnlyDictionary<string, string>> ChangeManyAsync(
+        IReadOnlyList<string> ids, Func<Source, string?> change, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return new Dictionary<string, string>();
+        }
+
+        var numbers = ids.Select(Source.NumberIn).OfType<int>().Distinct().ToList();
+        for (var attempt = 1; ; attempt++)
+        {
+            await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+            var found = await catalog.Sources.Where(s => numbers.Contains(s.Number)).ToListAsync(cancellationToken);
+            var present = found.Select(s => s.Id).ToHashSet();
+            var refused = ids.Distinct().Where(id => !present.Contains(id)).ToDictionary(id => id, _ => "No source with that ID.");
+            foreach (var source in found)
+            {
+                // A refusal changes nothing, except what the rules keep on purpose, such as a terms verdict.
+                if (change(source) is { } reason)
+                {
+                    refused[source.Id] = reason;
+                }
+            }
+
+            try
+            {
+                await catalog.SaveChangesAsync(cancellationToken);
+                return refused;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < Attempts)
+            {
+                // A job changed one of them first. Read them again and decide on that.
+            }
+        }
+    }
+
     public async Task<IReadOnlyList<SourceSummary>> ListAsync(SourceFilter filter, CancellationToken cancellationToken)
     {
         await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);

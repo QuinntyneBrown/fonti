@@ -1,0 +1,46 @@
+@startuml
+title UML sequence behaviour — Tag every matching source, then Undo
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "SourcesPage" as page
+  participant "Bulk action bar" as bar
+  participant "SourcesApi" as client
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "SourceManagementEndpoints" as ep
+  participant "SourceBulk" as bulk
+  participant "SourceViews" as views
+  participant "CatalogSourceStore" as store
+end box
+database "Catalog\nfonti.db" as db
+actor -> page : Filter health=failing, select the page, then "Select all 1,240 matching"
+page --> actor : "1,240 selected" with "Clear selection" (L2-070)
+actor -> bar : Add tag "peel region"
+bar --> actor : Confirm dialog: "Tag 1,240 sources?" — more than 50 (L2-070)
+actor -> bar : Confirm
+bar -> client : bulk({ query: "health=failing", action: "tag", value: "peel region" })
+client -> ep : POST /api/sources/bulk
+ep -> bulk : DoAsync(BulkAction)
+bulk -> views : MatchAsync(SourceCriteria.Parse(query))
+views --> bulk : Every matching source, other pages included (L2-070)
+bulk -> bulk : Source.TagNamed checks the tag once; a bad tag answers 400 and nothing changes (L2-063)
+bulk -> store : ChangeManyAsync(ids, take Marks, then Tag)
+store -> db : Load the sources, change each, one SaveChanges; retry up to 5 times on a concurrency conflict
+store --> bulk : Refusals by ID, such as "A source can have at most 20 tags."
+bulk --> ep : BulkResult(changed, failed, undo: BulkUndo(marks before, Field = Tags))
+ep --> client : 200 within 5 s for 10,000 sources (L2-070)
+client --> page : Toast "1,238 changed, 2 could not" with each reason, and "Undo" for 30 s (L2-070)
+actor -> page : Undo
+page -> client : undo(BulkUndo)
+client -> ep : POST /api/sources/undo
+ep -> bulk : UndoAsync(undo)
+bulk -> store : ChangeManyAsync(ids, Restore(marks, Field = Tags))
+store -> db : Put back the tags only; favourites, ratings and visibility stay as they are now
+ep --> client : { undone: 1238 }
+client --> page : Reload the list; live region says "Undone" (L2-059)
+@enduml

@@ -51,7 +51,19 @@
         "L2-055",
         "L2-009",
         "L2-035",
-        "L2-058"
+        "L2-058",
+        "L2-063",
+        "L2-064",
+        "L2-065",
+        "L2-066",
+        "L2-067",
+        "L2-068",
+        "L2-069",
+        "L2-070",
+        "L2-071",
+        "L2-073",
+        "L2-074",
+        "L2-076"
       ],
       "states": [
         "default",
@@ -59,12 +71,61 @@
         "empty",
         "error",
         "no-results",
+        "searched",
         "filtered",
+        "collection",
         "no-match",
+        "widen",
         "review",
         "attention",
         "long",
-        "edge"
+        "edge",
+        "selected",
+        "all-matching",
+        "busy",
+        "partly-failed",
+        "grouped",
+        "dragging",
+        "dense"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "troubleshoot",
+      "kind": "page",
+      "title": "Troubleshoot",
+      "route": "/sources/troubleshoot",
+      "requirements": [
+        "L2-072",
+        "L2-035",
+        "L2-054",
+        "L2-055"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "not_applicable": {}
+    },
+    {
+      "id": "compare",
+      "kind": "page",
+      "title": "Compare sources",
+      "route": "/sources/compare",
+      "requirements": [
+        "L2-075",
+        "L2-064",
+        "L2-074",
+        "L2-010"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "duplicates"
       ],
       "not_applicable": {}
     },
@@ -467,6 +528,124 @@
         "failed"
       ],
       "not_applicable": {}
+    },
+    {
+      "id": "add-filter",
+      "kind": "dialog",
+      "title": "Add a filter",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-066"
+      ],
+      "states": [
+        "default",
+        "empty"
+      ],
+      "not_applicable": {
+        "busy": "Adding a filter only changes the address; nothing waits.",
+        "invalid": "Add filter stays disabled until there is a value to choose (the empty state)."
+      }
+    },
+    {
+      "id": "save-view",
+      "kind": "dialog",
+      "title": "Save this view",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-069"
+      ],
+      "states": [
+        "default",
+        "invalid"
+      ],
+      "not_applicable": {
+        "busy": "Saving a view is immediate; the dialog closes and the view is listed."
+      }
+    },
+    {
+      "id": "new-collection",
+      "kind": "dialog",
+      "title": "New collection",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-068"
+      ],
+      "states": [
+        "default",
+        "invalid"
+      ],
+      "not_applicable": {
+        "busy": "Creating a collection is immediate; the dialog closes and the collection is listed."
+      }
+    },
+    {
+      "id": "export-sources",
+      "kind": "dialog",
+      "title": "Export sources",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-074",
+        "L2-070"
+      ],
+      "states": [
+        "default",
+        "private"
+      ],
+      "not_applicable": {
+        "busy": "The file downloads at once and the dialog closes.",
+        "invalid": "No inputs that can be wrong."
+      }
+    },
+    {
+      "id": "shortcuts",
+      "kind": "dialog",
+      "title": "Keyboard shortcuts",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-076"
+      ],
+      "states": [
+        "default"
+      ],
+      "not_applicable": {
+        "busy": "A list to read; nothing to do.",
+        "invalid": "No inputs."
+      }
+    },
+    {
+      "id": "bulk-reject",
+      "kind": "dialog",
+      "title": "Reject the selected sources",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-070",
+        "L2-009"
+      ],
+      "states": [
+        "default",
+        "ready"
+      ],
+      "not_applicable": {
+        "busy": "The dialog closes once confirmed; the bulk bar then says “Working on … sources…” (pages/sources/busy).",
+        "invalid": "Reject stays disabled until a reason is written (the default state)."
+      }
+    },
+    {
+      "id": "bulk-visibility",
+      "kind": "dialog",
+      "title": "Set the visibility of every match",
+      "opens_from": "sources",
+      "requirements": [
+        "L2-070",
+        "L2-074"
+      ],
+      "states": [
+        "default"
+      ],
+      "not_applicable": {
+        "busy": "The dialog closes once confirmed; the bulk bar then says “Working on … sources…” (pages/sources/busy).",
+        "invalid": "A confirmation with no inputs."
+      }
     },
     {
       "id": "stop-campaign",

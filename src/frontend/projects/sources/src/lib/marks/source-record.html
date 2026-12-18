@@ -1,0 +1,201 @@
+@let s = source();
+@let l = line();
+@let errors = marking.errors();
+@let busy = marking.busy();
+<section class="src-past" aria-labelledby="score-heading">
+  <h3 id="score-heading">Quality score</h3>
+  <p class="record__score">
+    @if (l.scoreSet) {
+      <span class="record__total">{{ l.score }}</span>
+      <span>
+        <b>Set by you.</b> “{{ s.scoreReason }}”
+        <span class="text-muted">Computed: {{ s.score ? s.score.total : 'not scored' }}</span>
+      </span>
+    } @else if (s.score) {
+      <span class="record__total">{{ s.score.total }}</span>
+      <span class="text-muted">Computed from the last 30 days.</span>
+    } @else {
+      <span class="record__total record__total--none">Not scored</span>
+      <span class="text-muted">It has no finished run in the last 30 days.</span>
+    }
+  </p>
+  @if (parts().length) {
+    <fn-table caption="Parts of the score">
+      <thead>
+        <tr>
+          <th scope="col">Part</th>
+          <th scope="col" class="num">Weight</th>
+          <th scope="col" class="num">Score</th>
+          <th scope="col">From</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (part of parts(); track part.label) {
+          <tr>
+            <th scope="row">{{ part.label }}</th>
+            <td class="num">{{ part.weight }}</td>
+            <td class="num">{{ part.score }}</td>
+            <td>{{ part.from }}</td>
+          </tr>
+        }
+      </tbody>
+    </fn-table>
+  }
+  @if (scoring()) {
+    <form class="record__form" (submit)="$event.preventDefault(); saveScore()">
+      <fn-text-field
+        controlId="own-score"
+        label="Your score"
+        type="number"
+        help="From 0 to 100. It is shown and sorted in place of the computed one."
+        [error]="scoreWrong() === 'score' ? (errors.score ?? '') : ''"
+        [disabled]="busy === 'score'"
+        [(value)]="ownScore"
+      />
+      <fn-text-field
+        controlId="own-score-reason"
+        label="Reason"
+        help="1 to 200 characters, shown beside the score."
+        [error]="scoreWrong() === 'reason' ? (errors.score ?? '') : ''"
+        [disabled]="busy === 'score'"
+        [(value)]="ownReason"
+      />
+      <div class="record__actions">
+        <button fnButton type="submit" variant="primary" size="sm" [busy]="busy === 'score'">Save score</button>
+        <button fnButton size="sm" variant="ghost" (click)="scoring.set(false)">Cancel</button>
+      </div>
+    </form>
+  } @else {
+    <div class="record__actions">
+      <button fnButton size="sm" (click)="editScore()">{{ l.scoreSet ? 'Change your score' : 'Set a score' }}</button>
+      @if (l.scoreSet) {
+        <button fnButton size="sm" variant="ghost" [busy]="busy === 'score'" (click)="clearScore()">Clear your score</button>
+      }
+    </div>
+    @if (errors.score) {
+      <p class="field__error" role="alert"><fn-icon name="alert" />{{ errors.score }}</p>
+    }
+  }
+</section>
+
+<section class="src-past" aria-labelledby="health-heading">
+  <h3 id="health-heading">Health</h3>
+  <fn-description-list [columns]="2" [items]="health()" />
+</section>
+
+<section class="src-past">
+  <fn-textarea controlId="source-note" label="Note" [rows]="3" [help]="noteHelp()" [error]="errors.note ?? ''" [(value)]="note" />
+  <div class="record__actions">
+    <button fnButton size="sm" [busy]="busy === 'note'" (click)="saveNote()">Save note</button>
+  </div>
+</section>
+
+<section class="src-past" aria-labelledby="tags-heading">
+  <h3 id="tags-heading">Tags</h3>
+  @if (l.tags.length) {
+    <ul class="record__tags">
+      @for (t of l.tags; track t) {
+        <li>
+          {{ t }}<button
+            fnButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            [attr.aria-label]="'Remove the tag ' + t"
+            [disabled]="busy === 'tag'"
+            (click)="removeTag(t)"
+          >
+            <fn-icon name="x" size="sm" />
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="text-muted">No tags yet.</p>
+  }
+  <form class="record__inline" (submit)="$event.preventDefault(); addTag()">
+    <fn-text-field
+      controlId="source-tag"
+      label="Add a tag"
+      help="Letters, digits, spaces or hyphens. Up to 20 tags."
+      [error]="errors.tag ?? ''"
+      [(value)]="tag"
+    />
+    <button fnButton type="submit" size="sm" [busy]="busy === 'tag'">Add tag</button>
+  </form>
+</section>
+
+<section class="src-past">
+  <fieldset class="record__group" [disabled]="busy === 'collections'">
+    <legend class="field__label">Collections</legend>
+    @if (collections(); as all) {
+      @for (c of all; track c.id) {
+        <fn-checkbox [name]="'collection-' + c.id" [checked]="inCollection().has(c.id)" (checkedChange)="collect(c.id, $event)">
+          {{ c.name }}
+        </fn-checkbox>
+      } @empty {
+        <p class="text-muted">No collections yet. Make one on the Sources screen.</p>
+      }
+    } @else if (collectionsFailed()) {
+      <p class="text-muted">Couldn’t load the collections. Close this and try again.</p>
+    }
+    @if (errors.collections) {
+      <p class="field__error" role="alert"><fn-icon name="alert" />{{ errors.collections }}</p>
+    }
+  </fieldset>
+</section>
+
+<section class="src-past" aria-labelledby="trouble-heading">
+  <h3 id="trouble-heading">Troubleshooting</h3>
+  @if (l.troubleshooting) {
+    <p>It needs troubleshooting, and is in the view of that name.</p>
+    <div class="record__actions">
+      <a fnButton size="sm" routerLink="/sources/troubleshoot">Troubleshoot</a>
+      <button fnButton size="sm" variant="ghost" [busy]="busy === 'flag'" (click)="unflag()">Clear the flag</button>
+    </div>
+    @if (errors.flag) {
+      <p class="field__error" role="alert"><fn-icon name="alert" />{{ errors.flag }}</p>
+    }
+    <form class="record__form" (submit)="$event.preventDefault(); addToLog()">
+      <fn-textarea controlId="source-tried" label="What you’ve tried" [rows]="2" [error]="errors.log ?? ''" [(value)]="tried" />
+      <div class="record__actions">
+        <button fnButton type="submit" size="sm" [busy]="busy === 'log'">Add to the log</button>
+      </div>
+    </form>
+  } @else {
+    <form class="record__inline" (submit)="$event.preventDefault(); flag()">
+      <fn-text-field controlId="source-flag" label="Why (optional)" [error]="errors.flag ?? ''" [(value)]="why" />
+      <button fnButton type="submit" size="sm" [busy]="busy === 'flag'">Flag for troubleshooting</button>
+    </form>
+  }
+  @if (log().length) {
+    <ul aria-label="What you’ve tried">
+      @for (entry of log(); track $index) {
+        <li>
+          <div>
+            <p>{{ entry.text }}</p>
+            <p class="text-muted"><time [attr.datetime]="entry.at">{{ dateTime(entry.at) }}</time></p>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (s.sameDomain.length) {
+  <section class="src-past" aria-labelledby="domain-heading">
+    <h3 id="domain-heading">Also on {{ l.domain }}</h3>
+    <ul>
+      @for (other of s.sameDomain; track other.id) {
+        <li>
+          <div>
+            <a fnLink [routerLink]="['/sources', other.id]" queryParamsHandling="preserve">{{ other.name }}</a>
+            <p class="text-muted">
+              {{ states[other.state] }} · {{ other.score === null ? 'Not scored' : 'Score ' + other.score }}
+            </p>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}

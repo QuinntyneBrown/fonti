@@ -8,3 +8,6 @@ public class InvalidInputException(string message) : FontiException(message);
 
 /// <summary>Fonti is not set up to do this, such as when a key or the contact is missing. Every later step would fail the same way.</summary>
 public class SetupException(string message) : FontiException(message);
+
+/// <summary>A command named something that is not in the catalog, such as a collection.</summary>
+public class NotFoundException(string message) : FontiException(message);

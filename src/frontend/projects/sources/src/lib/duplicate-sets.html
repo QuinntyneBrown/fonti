@@ -1,0 +1,68 @@
+@let sets = this.sets();
+<p class="cmp-intro text-muted">Sources on the same domain may list the same events. Keep the better one; the others are rejected as its duplicates.</p>
+@if (failures().length) {
+  <fn-alert tone="danger" [heading]="'Couldn’t reject ' + plural(failures().length, 'source', 'sources') + '.'">
+    <ul class="cmp-failures">
+      @for (failure of failures(); track failure.id) {
+        <li>{{ failure.name }}: {{ failure.reason }}</li>
+      }
+    </ul>
+  </fn-alert>
+}
+@if (failed()) {
+  <fn-empty-state heading="Couldn’t load the possible duplicates." icon="alert" error>
+    <p class="text-muted">Fonti is running, but the catalog didn’t answer.</p>
+    <button fnButton (click)="load()"><fn-icon name="refresh" />Try again</button>
+  </fn-empty-state>
+} @else if (!sets) {
+  <p class="sr-only" role="status">Loading the possible duplicates…</p>
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+} @else if (!sets.length) {
+  <fn-empty-state heading="No possible duplicates" icon="check-circle">
+    <p class="text-muted">No two sources share a domain.</p>
+  </fn-empty-state>
+} @else {
+  @for (set of sets; track set.domain) {
+    <section class="cmp-set" [attr.aria-labelledby]="'cmp-set-' + $index">
+      <h2 class="mono" [id]="'cmp-set-' + $index">{{ set.domain }}</h2>
+      <ul>
+        @for (source of set.sources; track source.id) {
+          <li>
+            <div class="cmp-set__source">
+              <a [href]="'/sources/' + source.id">{{ source.name }}</a>
+              <span class="text-muted">
+                {{ states[source.state] }} · {{ source.score === null ? 'Not scored' : 'Score ' + source.score }}
+              </span>
+            </div>
+            @if (source.state !== 'rejected' && others(source, set).length) {
+              <button fnButton size="sm" (click)="ask(source, set)">Keep this one</button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
+@if (keeping(); as k) {
+  <fn-dialog confirm size="sm" [(open)]="confirming" [heading]="'Keep ' + k.source.name + '?'">
+    @if (refused()) {
+      <fn-alert tone="danger">
+        <p><b>Couldn’t keep it.</b> {{ refused() }}</p>
+      </fn-alert>
+    }
+    <p class="dialog__desc">
+      The {{ plural(others(k.source, k.set).length, 'other source', 'other sources') }} on {{ k.set.domain }}
+      {{ others(k.source, k.set).length === 1 ? 'is' : 'are' }} rejected with the reason “Duplicate of {{ k.source.id }}”:
+    </p>
+    <ul class="cmp-failures">
+      @for (other of others(k.source, k.set); track other.id) {
+        <li>{{ other.name }}</li>
+      }
+    </ul>
+    <button footer fnButton [disabled]="busy()" (click)="confirming.set(false)">Cancel</button>
+    <button footer fnButton variant="danger" [busy]="busy()" (click)="keep()">
+      {{ busy() ? 'Keeping…' : 'Keep this one' }}
+    </button>
+  </fn-dialog>
+}

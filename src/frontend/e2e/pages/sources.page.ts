@@ -9,6 +9,10 @@ export class SourcesPage {
   readonly needsYou: Locator;
   readonly drawer: Locator;
   readonly pages: Locator;
+  readonly bulkBar: Locator;
+  readonly views: Locator;
+  readonly collections: Locator;
+  readonly overview: Locator;
 
   constructor(private readonly page: Page) {
     this.heading = page.getByRole('heading', { level: 1 });
@@ -18,6 +22,34 @@ export class SourcesPage {
     this.needsYou = page.getByRole('region', { name: 'Needs you' });
     this.drawer = page.getByRole('dialog').first();
     this.pages = page.getByRole('navigation', { name: 'Pages' });
+    this.bulkBar = page.getByRole('toolbar', { name: 'Act on the selected sources' });
+    this.views = page.getByRole('navigation', { name: 'Views' });
+    this.collections = page.getByRole('region', { name: 'Collections' });
+    this.overview = page.getByRole('region', { name: 'Catalog overview' });
+  }
+
+  /** Ticks the box of one row. */
+  async select(name: string): Promise<void> {
+    await this.list.getByRole('checkbox', { name: `Select ${name}` }).check();
+  }
+
+  /** Ticks every row on the page. */
+  async selectPage(): Promise<void> {
+    await this.list.getByRole('checkbox', { name: 'Select all' }).check();
+  }
+
+  /** Adds a filter from the Add filter menu, such as Visibility is Private. */
+  async addFilter(field: string, value: string): Promise<void> {
+    await this.page.getByRole('button', { name: 'Add filter' }).click();
+    const dialog = this.page.getByRole('dialog', { name: 'Add a filter' });
+    await dialog.getByRole('combobox', { name: 'Field' }).selectOption({ label: field });
+    await dialog.getByRole('combobox', { name: 'Value' }).selectOption({ label: value });
+    await dialog.getByRole('button', { name: 'Add filter' }).click();
+  }
+
+  /** A filter chip, such as "Visibility is Private". */
+  chip(text: string): Locator {
+    return this.page.getByRole('list', { name: 'Filters in use' }).getByRole('listitem').filter({ hasText: text });
   }
 
   async open(path = '/sources'): Promise<void> {

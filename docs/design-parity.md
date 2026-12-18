@@ -1,6 +1,6 @@
 # Design parity
 
-How the mocks, the design system and the Angular components compare with the Magic Patterns design. The design is [Fonti Data Mining Hub](https://www.magicpatterns.com/os/x5xh1yNnzwQoHNnx86mf3S), design "Fonti Brand", screen "Wordmark & Logo". It is a brand sheet: it sets the logo, colours, type, top bar and terminal banner. It has no designs for the individual screens, apart from the design "List Filters", whose screens "Sources" and "Jobs" set the filter menus beside each list's search.
+How the mocks, the design system and the Angular components compare with the Magic Patterns design. The design is [Fonti Data Mining Hub](https://www.magicpatterns.com/os/x5xh1yNnzwQoHNnx86mf3S), design "Fonti Brand", screen "Wordmark & Logo". It is a brand sheet: it sets the logo, colours, type, top bar and terminal banner. It has no designs for the individual screens, apart from the design "List Filters", whose screens "Sources" and "Jobs" set the filter menus beside each list's search, and the design "Source Manager", whose screens Overview, Sources, Source, Troubleshoot and Compare & Duplicates set how a large catalog is managed (L2-063 to L2-076).
 
 Mocks and components link the same files in [design-system](design-system/README.md), so a change there reaches all three.
 
@@ -22,6 +22,8 @@ Mocks and components link the same files in [design-system](design-system/README
 | Campaigns and the campaign page | `campaigns` library, `campaign-card` (stopping and time-up states, level 3 headings in a section), `stat-row`, `coverage-grid`, `progress-bar`, `alert`, `dialog`, `form-field`, `select`, `text-field` and `toasts` | Built from the campaigns, campaign, start-campaign and stop-campaign mocks and the campaign toasts. The coverage grid shows every municipality in a region that scrolls sideways, rather than the first 6 and "19 more". A campaign that stops by itself, such as with no language model key, says why on its page and in a danger toast with Resume, rather than "stopped by you". Campaign toasts show while a Campaigns screen is open. A finished campaign whose time ran out says "Time is up", a state the mocks do not show. The "Starting" and "Failed" states of the mocks show as Running and Stopped with its reason |
 | Profiles, the profile page and Settings | `profiles` and `settings` libraries, `profile-card` (the campaign card's `.camp` styles with a facts list), `description-list`, `category-list`, `chips`, `switch` (now with `describedBy`), `spinner` (now `decorative` beside its own text), `settings-form`, `form-field`, `select`, `text-field`, `alert` and `toasts` | Built from the profiles, profile and settings mocks. A profile file with problems is listed with how many, and its page reads it again every 3 seconds until it is fixed. Settings shows the real paths of the data folder and `config.json`, with the home folder as `~`. A switch that couldn't be saved goes back and says so in a toast, a state the mocks do not show. The Settings fields explain tokens a day, which the mock leaves without help |
 | Dashboard and connection banner | `dashboard` library, `run-list`, `stat-row`, `source-attention`, `.banner-slot` in the shell | Built from the HTML mocks, as the design has no screens; the run list reuses the source list's row styles |
+| Source Manager: overview, views and collections, chips, marks, bulk actions | `.sm-*`, `.src-marks`, `.src-fav`, `.src-score`, `.src-vis`, `.src-flag`, `.src-tag`, `.src-matched`, `.src-recent`, `.src-row--focused` and `.src-list--dense` in `assets/fonti.css`; the `sources` library and `source-list`; mocks `pages/sources/*`, `dialogs/add-filter`, `save-view`, `new-collection`, `export-sources`, `shortcuts`, `bulk-reject`, `bulk-visibility` | Matches the Sources screen of the design in what it shows, with the differences listed under [Source Manager](#source-manager) |
+| Source Manager: Troubleshoot and Compare & Duplicates | Mocks `pages/troubleshoot/*` and `pages/compare/*`, from existing classes | Built as the `/sources/troubleshoot` and `/sources/compare` screens from the design and L2-072 and L2-075, with the differences listed below |
 
 ## Colour
 
@@ -79,3 +81,35 @@ Mocks and components link the same files in [design-system](design-system/README
 | “Page not found” names the section the address was in, and the button goes back to it. The mock shows the sources case | One page serves every section |
 | The indicator also has a “Reconnecting” state | `L2-057` needs one; the design shows only the connected state |
 | Extra steps the design does not name: sand, spring deep, control edges, subtle text, and the success, warning and danger colours | The mocks need quiet panels, hover states, 3:1 control edges and status colours. Each is derived from the design's palette and passes WCAG 2.2 AA |
+
+## Source Manager
+
+The design [Source Manager](https://www.magicpatterns.com/os/x5xh1yNnzwQoHNnx86mf3S) has the screens Overview, Sources, Source, Troubleshoot and Compare & Duplicates.
+
+### What matches
+
+| Design | Implementation |
+|---|---|
+| Counts of the catalog, each opening the sources it counts | `.sm-overview` and `.sm-counts`, with failing in the danger colour and in words |
+| Scores in five bands of 20 | `.sm-bands`, a bar and a count for each band |
+| Saved views with counts, built-in ones first | The Views panel, `.sm-panel`; built-in views have no options menu |
+| Collections with counts and a new-collection button | The Collections panel, with an options menu to rename, move and delete |
+| Chips for the filters in use, each removable, with the number that match | `.sm-chips`, `.sm-chip` and `.sm-matching`; a chip can also turn into “is not” |
+| Favourite star, score bar, visibility and tags on each row | `.src-marks`: `.src-fav`, `.src-score`, `.src-vis`, `.src-tag`, and `.src-flag` for “Needs troubleshooting” and “Failing for 9 days” |
+| A dark bar of actions for the selected sources | `.sm-bulk`, on the inverse surface |
+| Troubleshoot: one source at a time, its error, what changed, its runs, the last good output and what you tried | `pages/troubleshoot/default` |
+| The words a search matched, highlighted in each row | `<mark>` in the name and the address (`.src-name mark`); a row matched only in a field it does not show says “Matched in note” or “Matched in tags” |
+| Compare: sources side by side, score parts, health, review, visibility, and “best” in words | `pages/compare/default`, with a “Best” badge beside each best value |
+
+### Intentional differences in the Source Manager
+
+| Difference | Why |
+|---|---|
+| The app keeps its own side rail (Dashboard, Sources, Jobs, Campaigns, Profiles, Settings). Views and collections sit in a panel inside the Sources screen, not in the rail | `L2-058` sets the rail; the views and collections belong to the Sources screen only |
+| A source opens in the existing drawer, not a full page | `L2-055`; closing it keeps the list as it was (`L2-076`) |
+| 50 rows a page, with pages, instead of infinite scroll | `L2-060` |
+| The score has four parts: reliability 40, yield 25, freshness 20 and completeness 15. The design has six; there is no duplicate rate and no relevance | `L2-064` |
+| Health is Working; Failing (some failures in a row); Needs attention (Fonti stopped running it); or Never run. There is no sparkline | `L2-066` and `L2-035`; the words carry the state |
+| Filters are “any within a filter, all across filters”. There is no Match any / Match all toggle | `L2-066` |
+| The review drop targets Approve, Reject and Retire, with Make public and Make private, appear in a “Drop to change” panel only while dragging, not in the rail | `L2-071`; they are not places to go, so they show only while they can take a drop |
+| The overview counts sit on the Sources screen above the list, not on a separate Overview screen | `L2-073` puts the overview on the Sources screen |

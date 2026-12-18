@@ -45,6 +45,8 @@ public static class InfrastructureServices
         services.AddSingleton<IRunLog, Logging.RunLogFiles>();
         services.AddSingleton<RunRecorder>();
         services.AddSingleton<ISourceStore, CatalogSourceStore>();
+        services.AddSingleton<ICollectionStore, CatalogCollectionStore>();
+        services.AddSingleton<IViewStore, CatalogViewStore>();
         services.AddSingleton<ICampaignStore, CatalogCampaignStore>();
         services.AddSingleton<IFixtureStore, FixtureFiles>();
         services.AddSingleton<IEventFiles, EventFiles>();
@@ -57,6 +59,7 @@ public static class InfrastructureServices
         services.AddDbContextFactory<CatalogContext>((provider, options) => options.UseSqlite(
             new SqliteConnectionStringBuilder { DataSource = provider.GetRequiredService<DataFolder>().Catalog }.ToString()));
         services.AddScoped<ICatalogDatabase, SqliteCatalogDatabase>();
+        services.AddSingleton<Fonti.Application.Sources.ICatalogStamp, SqliteCatalogStamp>();
         services.AddScoped<CatalogMigrator>();
 
         services.AddSingleton(TimeProvider.System);

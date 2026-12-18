@@ -28,6 +28,13 @@ public interface ISourceStore
     /// <returns>The changed source, or null if there is none with that ID.</returns>
     Task<Source?> ChangeAsync(string id, Action<Source> change, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Changes many sources in one save (L2-070). A change that returns a reason leaves that source as it was.
+    /// Their topics are not read, so that 10,000 sources change within 5 seconds: a change must not use them.
+    /// </summary>
+    /// <returns>Why each source that was not changed was not, by ID. A missing source says so.</returns>
+    Task<IReadOnlyDictionary<string, string>> ChangeManyAsync(IReadOnlyList<string> ids, Func<Source, string?> change, CancellationToken cancellationToken);
+
     /// <summary>The sources that match every filter given, by ID.</summary>
     Task<IReadOnlyList<SourceSummary>> ListAsync(SourceFilter filter, CancellationToken cancellationToken);
 

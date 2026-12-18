@@ -43,7 +43,13 @@ export type IconName =
   | 'chevron-right'
   | 'inbox'
   | 'lock'
-  | 'compass';
+  | 'compass'
+  | 'star'
+  | 'star-filled'
+  | 'flag'
+  | 'tag'
+  | 'folder'
+  | 'undo';
 
 @Component({
   selector: 'fn-icon',

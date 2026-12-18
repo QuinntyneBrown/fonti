@@ -5,6 +5,17 @@
   }
   @if (s) {
     <div headerExtra class="src-one">
+      @if (neighbours(); as n) {
+        <nav class="cluster src-step" aria-label="Move through the list">
+          @if (n.previous) {
+            <a fnButton size="sm" variant="ghost" [href]="n.previous"><fn-icon name="chevron-left" size="sm" />Previous</a>
+          }
+          <span class="text-muted">{{ n.at }} of {{ n.of }}</span>
+          @if (n.next) {
+            <a fnButton size="sm" variant="ghost" [href]="n.next">Next<fn-icon name="chevron-right" size="sm" /></a>
+          }
+        </nav>
+      }
       <a [href]="s.line.url" target="_blank" rel="noopener noreferrer">
         {{ s.line.url }}<fn-icon name="external" size="sm" /><span class="sr-only">&ngsp;(opens in a new tab)</span>
       </a>
@@ -41,6 +52,7 @@
         {{ s.runCount === 1 ? 'run stays' : 'runs stay' }} in the history.
       </p>
     }
+    <fn-marks-bar [source]="s" />
     <fn-description-list variant="source" [items]="facts()" />
     @if (s.line.state === 'proposed') {
       @if (s.termsQuote) {
@@ -61,6 +73,7 @@
     @if (s.line.state !== 'proposed' && s.line.state !== 'rejected') {
       <fn-recent-runs [runs]="runs()" [allHref]="s.runCount ? '/jobs?search=' + s.line.id : null" />
     }
+    <fn-source-record [source]="s" />
   }
   <ng-container ngProjectAs="[footer]">
     @switch (footer()) {

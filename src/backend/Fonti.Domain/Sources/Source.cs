@@ -4,7 +4,7 @@ using Fonti.Domain.Secrets;
 namespace Fonti.Domain.Sources;
 
 /// <summary>A place on the web that publishes data, kept in the catalog.</summary>
-public sealed class Source(string name, Uri entryUrl, SourceType type)
+public sealed partial class Source(string name, Uri entryUrl, SourceType type)
 {
     public const string TermsForbidIt = "This source's terms forbid automated access.";
 
@@ -131,6 +131,11 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
         }
 
         LastSucceededAt = run.StartedAt;
+        if (FailuresInARow > 0)
+        {
+            RecoveredAt = run.StartedAt;
+        }
+
         FailuresInARow = 0;
         if (SourceHealth.UnreadableShare(run) is { } share)
         {

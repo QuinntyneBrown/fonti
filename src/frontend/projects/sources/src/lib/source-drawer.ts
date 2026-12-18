@@ -1,9 +1,11 @@
+import { SourceResults } from './results';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { ActionRefused, JobsApi, LiveUpdates, SourceDetailsDto, SourceRunDto, SourcesApi } from '@fonti/api';
+import { ActionRefused, JobsApi, LiveUpdates, SourceDetailsDto, SourcesApi } from '@fonti/api';
 import {
   Alert,
   ButtonDirective,
+  ButtonLinkDirective,
   DescriptionList,
   Dialog,
   Icon,
@@ -16,29 +18,36 @@ import {
   Toasts,
   dateTime,
   dayTime,
-  duration,
   every,
   plural,
   until,
 } from '@fonti/components';
 import { ApproveSource } from './actions/approve-source';
 import { GenerateAdapter } from './actions/generate-adapter';
+import { MarksBar } from './marks/marks-bar';
+import { SourceMarking } from './marks/source-marking';
+import { SourceRecord } from './marks/source-record';
 import { RejectSource } from './actions/reject-source';
 import { RetireSource } from './actions/retire-source';
 import { ScheduleSource } from './actions/schedule-source';
-import { TERMS, TYPE_NAMES, address, hasBuiltIn, inARow, needsAdapter, status } from './words';
+import { TERMS, TYPE_NAMES, address, hasBuiltIn, inARow, needsAdapter, recentRun, runWords, status } from './words';
 
-/** One source in a drawer from the right, over the list, in each of its states (L2-055, L2-008, L2-035). */
+/**
+ * One source in a drawer from the right, over the list, in each of its states (L2-055, L2-008, L2-035),
+ * with the owner's marks, score and record (L2-063, L2-064, L2-068, L2-072, L2-074, L2-075).
+ */
 @Component({
   selector: 'fn-source-drawer',
   imports: [
     Alert,
     ApproveSource,
     ButtonDirective,
+    ButtonLinkDirective,
     DescriptionList,
     Dialog,
     GenerateAdapter,
     Icon,
+    MarksBar,
     Quote,
     RecentRuns,
     RejectSource,
@@ -46,8 +55,10 @@ import { TERMS, TYPE_NAMES, address, hasBuiltIn, inARow, needsAdapter, status } 
     SampleList,
     ScheduleSource,
     Skeleton,
+    SourceRecord,
     SourceStatus,
   ],
+  providers: [SourceMarking],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './source-drawer.html',
 })
@@ -57,9 +68,19 @@ export class SourceDrawer {
   private readonly live = inject(LiveUpdates);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
+  private readonly marking = inject(SourceMarking);
+  private readonly results = inject(SourceResults);
 
   /** From /sources/:id. */
   readonly id = input.required<string>();
+
+  /** The sources before and after this one in the list behind the drawer (L2-076). */
+  protected readonly neighbours = computed(() => {
+    const ids = this.results.ids();
+    const at = ids.indexOf(this.id());
+    const href = (id: string | undefined) => (id ? `/sources/${id}${this.results.query() ? '?' + this.results.query() : ''}` : null);
+    return at < 0 ? null : { previous: href(ids[at - 1]), next: href(ids[at + 1]), at: at + 1, of: ids.length };
+  });
 
   protected readonly open = signal(true);
   protected readonly source = signal<SourceDetailsDto | null>(null);
@@ -150,7 +171,10 @@ export class SourceDrawer {
 
   private async load(id: string): Promise<void> {
     const request = ++this.request;
-    if (this.source()?.line.id !== id) this.source.set(null);
+    if (this.source()?.line.id !== id) {
+      this.source.set(null);
+      this.marking.errors.set({});
+    }
     try {
       const source = await this.api.get(id);
       if (request !== this.request) return;
@@ -289,32 +313,4 @@ function facts(s: SourceDetailsDto): { label: string; value: string }[] {
               ['Topics', line.topics.join(', ')],
             ];
   return items.filter((item): item is [string, string] => !!item[1]).map(([label, value]) => ({ label, value }));
-}
-
-function runWords(run: SourceRunDto): string {
-  switch (run.result) {
-    case 'succeeded':
-      return run.leftOut ? `${run.count} written · ${run.leftOut} left out` : `${run.count} written`;
-    case 'nothingNew':
-      return 'Nothing new';
-    case 'failed':
-      return run.error ?? 'Failed';
-    case 'running':
-      return 'Running';
-    case 'queued':
-      return 'Queued';
-    case 'cancelled':
-      return 'Cancelled';
-  }
-}
-
-function recentRun(run: SourceRunDto): RecentRun {
-  return {
-    id: run.id,
-    when: dayTime(run.startedAt),
-    href: `/jobs/${run.id}`,
-    detail: runWords(run),
-    took: run.endedAt ? duration(new Date(run.endedAt).getTime() - new Date(run.startedAt).getTime()) : undefined,
-    result: run.result === 'failed' ? 'bad' : run.result === 'succeeded' || run.result === 'nothingNew' ? 'good' : 'check',
-  };
 }

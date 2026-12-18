@@ -27,6 +27,10 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
 
     public DbSet<RobotsFile> RobotsFiles => Set<RobotsFile>();
 
+    public DbSet<Collection> Collections => Set<Collection>();
+
+    public DbSet<SavedView> SavedViews => Set<SavedView>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Source>(source =>
@@ -64,12 +68,32 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.PrimitiveCollection(s => s.Categories).HasDefaultValueSql("'[]'");
             source.Property(s => s.Type).HasConversion(type => type.KebabName(), name => EnumNames.Parse<SourceType>(name));
             source.Property(s => s.Access).HasConversion(access => access.KebabName(), name => EnumNames.Parse<SourceAccess>(name));
-            foreach (var time in new[] { nameof(Source.SampledAt), nameof(Source.ApprovedAt), nameof(Source.RejectedAt), nameof(Source.RetiredAt), nameof(Source.AdapterTestedAt), nameof(Source.LastRunAt), nameof(Source.LastSucceededAt), nameof(Source.AttentionSince) })
+            foreach (var time in new[] { nameof(Source.SampledAt), nameof(Source.ApprovedAt), nameof(Source.RejectedAt), nameof(Source.RetiredAt), nameof(Source.AdapterTestedAt), nameof(Source.LastRunAt), nameof(Source.LastSucceededAt), nameof(Source.AttentionSince), nameof(Source.FoundAt), nameof(Source.RecoveredAt), nameof(Source.NoteChangedAt), nameof(Source.SnoozedUntil) })
             {
                 source.Property<DateTimeOffset?>(time).HasConversion(t => t!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
             }
 
             source.OwnsMany(s => s.Sample, sample => sample.ToJson());
+            source.Ignore(s => s.Marks);
+            source.Property(s => s.Favourite);
+            source.Property(s => s.Rating);
+            source.Property(s => s.Note);
+            source.Property(s => s.ScoreSetTo);
+            source.Property(s => s.ScoreReason);
+            source.Property(s => s.Troubleshooting);
+            source.Property(s => s.Visibility).HasConversion(visibility => visibility.KebabName(), name => EnumNames.Parse<Visibility>(name)).HasDefaultValueSql("'unknown'");
+            source.Ignore(s => s.Tags);
+            source.Property<List<string>>("tags").HasColumnName("Tags").HasDefaultValueSql("'[]'")
+                .HasConversion(
+                    tags => JsonSerializer.Serialize(tags, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<List<string>>(json, (JsonSerializerOptions?)null)!,
+                    new ValueComparer<List<string>>((a, b) => a!.SequenceEqual(b!), tags => tags.Aggregate(0, HashCode.Combine), tags => tags.ToList()));
+            source.Ignore(s => s.TroubleshootingLog);
+            source.Property<List<TroubleshootingEntry>>("troubleshootingLog").HasColumnName("TroubleshootingLog").HasDefaultValueSql("'[]'")
+                .HasConversion(
+                    log => JsonSerializer.Serialize(log, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<List<TroubleshootingEntry>>(json, (JsonSerializerOptions?)null)!,
+                    new ValueComparer<List<TroubleshootingEntry>>((a, b) => a!.SequenceEqual(b!), log => log.Count, log => log.ToList()));
             source.Property(s => s.ApiKey)
                 .HasColumnName("ApiKeyEnv")
                 .HasConversion(key => key!.Name, name => new SecretRef(name));
@@ -167,6 +191,33 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             campaign.Property(c => c.StopRequested);
             campaign.Property(c => c.Ended);
             campaign.HasIndex(c => c.ProfileId);
+        });
+
+        modelBuilder.Entity<Collection>(collection =>
+        {
+            collection.HasKey(c => c.Number);
+            collection.Property(c => c.Number).ValueGeneratedOnAdd();
+            collection.Ignore(c => c.Id);
+            collection.Property(c => c.Name);
+            collection.HasIndex(c => c.Name).IsUnique();
+            collection.Property(c => c.Position);
+            collection.Ignore(c => c.SourceIds);
+            collection.Property<List<string>>("sourceIds").HasColumnName("SourceIds").HasDefaultValueSql("'[]'")
+                .HasConversion(
+                    ids => JsonSerializer.Serialize(ids, (JsonSerializerOptions?)null),
+                    json => JsonSerializer.Deserialize<List<string>>(json, (JsonSerializerOptions?)null)!,
+                    new ValueComparer<List<string>>((a, b) => a!.SequenceEqual(b!), ids => ids.Aggregate(0, HashCode.Combine), ids => ids.ToList()));
+        });
+
+        modelBuilder.Entity<SavedView>(view =>
+        {
+            view.HasKey(v => v.Number);
+            view.Property(v => v.Number).ValueGeneratedOnAdd();
+            view.Ignore(v => v.Id);
+            view.Property(v => v.Name);
+            view.HasIndex(v => v.Name).IsUnique();
+            view.Property(v => v.Query);
+            view.Property(v => v.Position);
         });
 
         modelBuilder.Entity<RobotsFile>(file =>

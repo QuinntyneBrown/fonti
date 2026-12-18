@@ -1,0 +1,44 @@
+@startuml
+title UML sequence behaviour — Group a filtered list by topic, then health
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "SourcesPage" as page
+  participant "SourcesApi" as client
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "SourceEndpoints" as ep
+  participant "SourceViews" as views
+  participant "SourceCatalog" as cat
+  participant "RunFactsCache" as cache
+  participant "CatalogRunStore" as runs
+end box
+actor -> page : Search tag:library, filter visibility=!private, group by topic then health
+page -> page : /sources?search=tag:library&visibility=!private&group=topic&then=health keeps it all in the address (L2-066)
+page -> client : groups(query, group=topic, then=health)
+client -> ep : GET /api/sources/groups?...&group=topic&then=health
+ep -> views : GroupAsync(SourceCriteria.Parse(query), "topic", "health")
+views -> cat : ReadAsync()
+cat -> cache : ReadAsync(runs, now)
+cache -> runs : VersionAsync()
+alt No run added or ended, and under 1 minute old
+  cache --> cat : The facts read before
+else Otherwise
+  cache -> runs : FactsAsync(now - 30 days, now)
+  runs --> cache : RunStats, events written and last error by source
+end
+cat --> views : SourceFacts with QualityScore.From(stats) and collections (L2-064)
+views -> views : Filter (any value, none of the "not" values), search, then group in memory
+views -> views : A source in two topics is in both; one in none is in "none" (L2-067)
+views --> ep : SourceGroup(label, count, average score, attention, nested groups)
+ep --> client : { groups } within 300 ms for 10,000 sources (L2-067, L2-076)
+client --> page : Group headers with count, average score and "n need attention"
+actor -> page : Expand "Prenatal classes › Failing"
+page -> client : list(query + topic=prenatal-classes&health=failing, page=1)
+client -> ep : GET /api/sources?...
+ep --> page : First 50 rows of that group (L2-067, L2-060)
+@enduml

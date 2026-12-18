@@ -1,12 +1,16 @@
 @let l = list();
+@let o = overview();
 <fn-page-header heading="Sources" [subtitle]="subtitle()">
+  <a fnButton href="/sources/troubleshoot"><fn-icon name="alert" />Troubleshoot</a>
+  <button fnButton type="button" (click)="openNaming({ kind: 'view' })"><fn-icon name="plus" />Save view</button>
+  <button fnButton type="button" (click)="includePrivate.set(false); exporting.set(true)"><fn-icon name="download" />Export</button>
   <a fnButton variant="accent" href="/campaigns"><fn-icon name="play" />Start a campaign</a>
 </fn-page-header>
 @if (failed()) {
   <fn-empty-state heading="Couldn’t load the sources." icon="alert" error>
     <p class="text-muted">
-      Fonti is running, but the catalog didn’t answer. Try again, and if it keeps failing, check the terminal where
-      you ran fonti serve.
+      Fonti is running, but the catalog didn’t answer. Your search and filters are kept: try again, and if it keeps
+      failing, check the terminal where you ran fonti serve.
     </p>
     <button fnButton (click)="retry()"><fn-icon name="refresh" />Try again</button>
   </fn-empty-state>
@@ -22,42 +26,537 @@
     <a fnButton variant="primary" href="/campaigns">Start a campaign</a>
   </fn-empty-state>
 } @else {
-  @if (needsYou().length) {
-    <div class="sec">
-      <fn-source-attention
-        heading="Needs you"
-        [items]="needsYou()"
-        (actionSelected)="open($event)"
-        (viewAll)="chooseTab('Needs attention')"
-      />
+  @if (o && o.total) {
+    <section class="sm-overview" aria-label="Catalog overview">
+      <ul class="sm-counts">
+        <li><a href="/sources"><b>{{ o.total }}</b> sources</a></li>
+        <li><a href="/sources?health=working"><b>{{ o.working }}</b> working</a></li>
+        <li data-tone="bad"><a href="/sources?health=attention,failing"><b>{{ o.failing }}</b> failing</a></li>
+        <li><a href="/sources?state=proposed"><b>{{ o.awaitingReview }}</b> awaiting review</a></li>
+        <li><a href="/sources?health=neverRun"><b>{{ o.neverRun }}</b> never run</a></li>
+        <li><a href="/sources?visibility=public"><b>{{ o.public }}</b> public</a></li>
+        <li><a href="/sources?visibility=private"><b>{{ o.private }}</b> private</a></li>
+        <li><a href="/sources?visibility=unknown"><b>{{ o.unknownVisibility }}</b> visibility not decided</a></li>
+        <li><a href="/sources/compare?tab=duplicates">Possible duplicates</a></li>
+      </ul>
+      <div class="sm-bands">
+        <p class="sm-label">Scores</p>
+        <ul>
+          @for (band of o.scoreBands; track $index) {
+            <li>
+              <a [href]="'/sources?scoreMin=' + $index * 20 + '&scoreMax=' + ($index === 4 ? 100 : $index * 20 + 19)">
+                <span class="sm-band" aria-hidden="true"><span [style.block-size.%]="(band / (o.total || 1)) * 100"></span></span>
+                <b>{{ band }}</b> scored {{ $index * 20 }}–{{ $index === 4 ? 100 : $index * 20 + 19 }}
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+      @if (o.changes; as c) {
+        <div class="sm-changes">
+          <p class="sm-label">Since your last visit</p>
+          <ul>
+            <li><a [href]="changedSince('found')">{{ c.found }} found</a></li>
+            <li><a [href]="changedSince('attention')">{{ c.startedNeedingAttention }} stopped working</a></li>
+            <li><a [href]="changedSince('recovered')">{{ c.recovered }} recovered</a></li>
+            <li><a [href]="changedSince('scoreMoved')">{{ c.scoreMoved }} scores moved 20 or more</a></li>
+          </ul>
+        </div>
+      }
+    </section>
+  }
+  <div class="sm-layout">
+    <aside class="sm-side">
+      <nav class="sm-panel" aria-label="Views">
+        <h2 class="sm-label">Views</h2>
+        <ul>
+          @for (view of views(); track view.id) {
+            <li>
+              <a
+                [href]="viewHref(view)"
+                [attr.aria-current]="view.query === address() ? 'page' : null"
+                (click)="openView(view)"
+                (keydown)="!view.builtIn && nudge($event, 'view', view.id)"
+              >
+                {{ view.name }}
+                <span class="sm-count">{{ view.count }}</span>
+              </a>
+              @if (!view.builtIn) {
+                <fn-menu
+                  class="sm-options"
+                  [label]="'Options for ' + view.name"
+                  [items]="optionItems('view', customViews().indexOf(view), customViews().length)"
+                  (selected)="chooseOption('view', view, $event)"
+                />
+              }
+            </li>
+          }
+        </ul>
+      </nav>
+      <section class="sm-panel" aria-label="Collections">
+        <div class="sm-panel__head">
+          <h2 class="sm-label">Collections</h2>
+          <button fnButton iconOnly variant="ghost" type="button" aria-label="New collection" (click)="openNaming({ kind: 'collection' })">
+            <fn-icon name="plus" />
+          </button>
+        </div>
+        <ul>
+          @for (collection of collections(); track collection.id; let i = $index) {
+            <li
+              [class.sm-target]="!!moving()"
+              (dragover)="over($event)"
+              (drop)="drop($event, 'collect', collection.id, collection.name)"
+            >
+              <a
+                [href]="collectionHref(collection)"
+                [attr.aria-current]="params().get('collection') === collection.id ? 'page' : null"
+                (keydown)="nudge($event, 'collection', collection.id)"
+              >
+                <fn-icon name="folder" size="sm" />
+                {{ collection.name }}
+                <span class="sm-count">{{ collection.count }}</span>
+              </a>
+              <fn-menu
+                class="sm-options"
+                [label]="'Options for ' + collection.name"
+                [items]="optionItems('collection', i, collections().length)"
+                (selected)="chooseOption('collection', collection, $event)"
+              />
+            </li>
+          } @empty {
+            <li class="sm-note">No collections yet. A collection keeps sources by hand, in your order.</li>
+          }
+        </ul>
+      </section>
+      @if (moving(); as ids) {
+        <section class="sm-panel sm-drops" aria-label="Drop to change">
+          <p class="sm-label">Drop to change</p>
+          <ul>
+            <li class="sm-target" (dragover)="over($event)" (drop)="drop($event, 'visibility', 'public', 'Public')">Make public</li>
+            <li class="sm-target" (dragover)="over($event)" (drop)="drop($event, 'visibility', 'private', 'Private')">Make private</li>
+            <li class="sm-target" (dragover)="over($event)" (drop)="drop($event, 'approve', null, '')">Approve</li>
+            <li class="sm-target" (dragover)="over($event)" (drop)="drop($event, 'reject', null, '')">Reject</li>
+            <li class="sm-target" (dragover)="over($event)" (drop)="drop($event, 'retire', null, '')">Retire</li>
+          @for (tag of dropTags(); track tag) {
+              <li class="sm-target" (dragover)="over($event)" (drop)="drop($event, 'tag', tag, tag)">Tag #{{ tag }}</li>
+            }
+          </ul>
+        </section>
+      }
+    </aside>
+    <div class="sm-main">
+      @if (moving(); as ids) {
+        <p class="sm-moving" role="status">
+          Moving {{ ids.length === 1 ? '1 source' : ids.length + ' sources' }}. Drop on a collection to add
+          {{ ids.length === 1 ? 'it' : 'them' }}, on a tag to tag {{ ids.length === 1 ? 'it' : 'them' }}, or on a visibility or review state to change
+          {{ ids.length === 1 ? 'it' : 'them' }}. A view is a filter, so it doesn’t take sources. Esc cancels, or use
+          Move to… from the keyboard.
+        </p>
+      }
+      @if (viewChanged()) {
+        <div class="sm-changed" role="status">
+          <p>You changed what “{{ lastView()!.name }}” shows.</p>
+          <button fnButton size="sm" type="button" (click)="updateView()">Save</button>
+          <button fnButton size="sm" variant="ghost" type="button" (click)="openNaming({ kind: 'view' })">Save as new view</button>
+        </div>
+      }
+      @if (needsYou().length) {
+        <div class="sec">
+          <fn-source-attention
+            heading="Needs you"
+            [items]="needsYou()"
+            (actionSelected)="open($event)"
+            (viewAll)="chooseTab('Needs attention')"
+          />
+        </div>
+      }
+      <fn-source-list
+        [rows]="rows()"
+        [table]="!groups()"
+        [filters]="filters()"
+        [filter]="label()"
+        (filterChange)="chooseTab($event)"
+        [query]="query()"
+        (queryChange)="find($event)"
+        [opened]="opened()"
+        (actionSelected)="openRow($event)"
+        selectable
+        draggable
+        [selection]="selection()"
+        (selectionChange)="select($event)"
+        [dense]="dense()"
+        [fields]="fields()"
+        [focused]="focused()"
+        [suggestions]="recent()"
+        (searched)="remember()"
+        (favouriteToggled)="toggleFavourite($event)"
+        (dragged)="dragging($event)"
+        [reorderable]="!!handOrdered()"
+        (droppedOn)="dropBefore($event)"
+      >
+        <div filters class="sm-tools">
+          <fn-filter-menus [menus]="menus()" (menuChange)="choose($event)" (cleared)="clearFilters()" />
+          <div class="sm-chips">
+            @if (chips().length) {
+              <ul aria-label="Filters in use">
+                @for (chip of chips(); track chip.key) {
+                  <li class="sm-chip">
+                    {{ chip.text }}
+                    @if (chip.negatable) {
+                      <button type="button" [attr.aria-label]="'Turn ' + chip.text + ' into is not'" (click)="negate(chip.key, chip.value)">
+                        not
+                      </button>
+                    }
+                    <button type="button" [attr.aria-label]="'Remove filter ' + chip.text" (click)="removeFilter(chip.key)">
+                      <fn-icon name="x" size="sm" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            <button fnButton size="sm" variant="ghost" type="button" (click)="openAddFilter()"><fn-icon name="plus" />Add filter</button>
+            @if (chips().length) {
+              <button fnButton size="sm" variant="ghost" type="button" (click)="clearFilters()">Clear all</button>
+            }
+            <p class="sm-matching" aria-live="polite">{{ l.matching }} of {{ l.counts.all }} sources match</p>
+          </div>
+          <div class="sm-view">
+            <label>
+              <span>Group</span>
+              <select class="input" [value]="group()" (change)="groupBy($any($event.target).value)">
+                @for (choice of groupChoices; track choice.value) {
+                  <option [value]="choice.value" [selected]="choice.value === group()">{{ choice.label }}</option>
+                }
+              </select>
+            </label>
+            @if (group()) {
+              <label>
+                <span>Then by</span>
+                <select class="input" [value]="then()" (change)="thenBy($any($event.target).value)">
+                  @for (choice of groupChoices; track choice.value) {
+                    @if (choice.value !== group()) {
+                      <option [value]="choice.value" [selected]="choice.value === then()">{{ choice.value ? choice.label : 'Nothing' }}</option>
+                    }
+                  }
+                </select>
+              </label>
+            }
+            <label>
+              <span>Sort</span>
+              <select class="input" [value]="sort()" (change)="sortBy($any($event.target).value)">
+                @for (choice of sortChoices; track choice.value) {
+                  <option [value]="choice.value" [selected]="choice.value === sort()">{{ choice.label }}</option>
+                }
+              </select>
+            </label>
+            <div class="sm-fields">
+              <button fnButton size="sm" variant="ghost" type="button" [attr.aria-expanded]="showFields()" (click)="showFields.set(!showFields())">
+                Fields · {{ fields().length }}
+              </button>
+              @if (showFields()) {
+                <fieldset class="sm-popover">
+                  <legend class="sm-label">Show on each row</legend>
+                  @for (field of fieldChoices; track field.value) {
+                    <label class="sm-check">
+                      <input type="checkbox" [checked]="fields().includes(field.value)" (change)="toggleField(field.value)" />
+                      {{ field.label }}
+                    </label>
+                  }
+                </fieldset>
+              }
+            </div>
+            <fieldset class="sm-density">
+              <legend class="sr-only">Density</legend>
+              <label><input type="radio" name="density" [checked]="!dense()" (change)="setDense(false)" />Comfortable</label>
+              <label><input type="radio" name="density" [checked]="dense()" (change)="setDense(true)" />Dense</label>
+            </fieldset>
+            <button fnButton size="sm" variant="ghost" type="button" (click)="helping.set(true)">Shortcuts <kbd>?</kbd></button>
+          </div>
+          @if (handOrdered()) {
+            <p class="sm-note">In your order. Drag a source onto another, or press Alt+↑ or Alt+↓ on a row, to move it.</p>
+          }
+          @if (l.plainSearch) {
+            <p class="sm-note" role="status">Searched as plain words: a quote isn’t closed.</p>
+          }
+          @if (recent().length && !query()) {
+            <p class="sm-note">
+              Recent searches are offered in the search box.
+              <button type="button" class="btn btn--link" (click)="forgetSearches()">Clear recent searches</button>
+            </p>
+          }
+        </div>
+        @if (l.filterCounts && remedies().length) {
+          <div empty class="src-none sm-none" role="status">
+            <h2>No sources match this view</h2>
+            <p>Each filter on its own matches some sources. Remove one to widen the view.</p>
+            <ul aria-label="Ways to widen this view">
+              @for (remedy of remedies(); track remedy.key) {
+                <li>
+                  <span>{{ remedy.text }} alone matches {{ remedy.matches === 1 ? '1 source' : remedy.matches + ' sources' }}</span>
+                  <button fnButton size="sm" type="button" (click)="removeFilter(remedy.key)">Remove</button>
+                </li>
+              }
+            </ul>
+            <button type="button" class="btn btn--link" (click)="clearFilters()">Clear filters</button>
+          </div>
+        } @else if (filtered()) {
+          <div empty class="src-none" role="status">
+            <p><b>No {{ current() === 'all' ? '' : label().toLowerCase() + ' ' }}sources match these filters.</b></p>
+            <p>Choose another type, topic or category, or clear the filters.</p>
+            <button type="button" class="btn btn--link" (click)="clearFilters()">Clear filters</button>
+          </div>
+        } @else {
+          <p empty class="src-none">No {{ label().toLowerCase() }} sources.</p>
+        }
+        @if (groups(); as all) {
+          <div class="sm-groups">
+            <div class="cluster">
+              <button fnButton size="sm" variant="ghost" type="button" (click)="expandAll(true)">Expand all</button>
+              <button fnButton size="sm" variant="ghost" type="button" (click)="expandAll(false)">Collapse all</button>
+            </div>
+            <ng-template #groupTree let-items="items" let-parent="parent">
+              <ul class="sm-group-list">
+                @for (g of items; track g.key + g.value) {
+                  @let path = pathOf(parent, g);
+                  <li
+                    [class.sm-target]="!!moving() && !!groupAction(g)"
+                    (dragover)="groupAction(g) && over($event)"
+                    (drop)="dropOnGroup($event, g)"
+                  >
+                    <button
+                      type="button"
+                      class="sm-group"
+                      [attr.aria-expanded]="isOpen(path)"
+                      (click)="toggleGroup(path)"
+                    >
+                      <fn-icon [name]="isOpen(path) ? 'chevron-left' : 'chevron-right'" size="sm" />
+                      <span><b>{{ groupLabel(g) }}</b>, {{ groupSummary(g) }}</span>
+                    </button>
+                    @if (isOpen(path)) {
+                      @if (g.groups) {
+                        <ng-container *ngTemplateOutlet="groupTree; context: { items: g.groups, parent: g }" />
+                      } @else {
+                        @let gl = groupList(path);
+                        @if (gl) {
+                          <fn-source-list
+                            [heading]="groupLabel(g)"
+                            [searchable]="false"
+                            [rows]="groupRows(path)"
+                            [opened]="opened()"
+                            (actionSelected)="openRow($event)"
+                            selectable
+                            draggable
+                            [selection]="selection()"
+                            (selectionChange)="select($event)"
+                            [dense]="dense()"
+                            [fields]="fields()"
+                            (favouriteToggled)="toggleFavourite($event)"
+                            (dragged)="dragging($event)"
+                          >
+                            @if (gl.pages > 1) {
+                              <nav class="cluster cluster--between" [attr.aria-label]="'Pages of ' + groupLabel(g)">
+                                <p class="text-muted">Page {{ gl.page }} of {{ gl.pages }}</p>
+                                <fn-pagination [page]="gl.page" (pageChange)="toggleGroup(path, $event)" [pages]="gl.pages" />
+                              </nav>
+                            }
+                          </fn-source-list>
+                        } @else {
+                          <p class="sr-only" role="status">Loading {{ groupLabel(g) }}…</p>
+                          <fn-skeleton shape="row" />
+                        }
+                      }
+                    }
+                  </li>
+                }
+              </ul>
+            </ng-template>
+            <ng-container *ngTemplateOutlet="groupTree; context: { items: all, parent: null }" />
+          </div>
+        } @else if (l.pages > 1 || l.matching) {
+          <nav class="cluster cluster--between" aria-label="Pages">
+            <p class="text-muted">{{ showing() }}</p>
+            <fn-pagination [page]="l.page" (pageChange)="toPage($event)" [pages]="l.pages" />
+          </nav>
+        }
+      </fn-source-list>
+    </div>
+  </div>
+  @if (selection().length || allMatching()) {
+    <div class="sm-bulk" role="toolbar" aria-label="Act on the selected sources">
+      <p aria-live="polite">
+        <b>{{ chosenCount() }}</b> selected{{ allMatching() ? ', every source that matches' : '' }}
+        @if (canSelectAll()) {
+          <button type="button" class="btn btn--link" (click)="allMatching.set(true)">Select all {{ l.matching }} matching</button>
+        }
+      </p>
+      <div class="sm-bulk__actions">
+        <button fnButton size="sm" type="button" [disabled]="busy()" (click)="act('approve')"><fn-icon name="check" />Approve</button>
+        <button fnButton size="sm" type="button" [disabled]="busy()" (click)="act('reject')"><fn-icon name="ban" />Reject</button>
+        <button fnButton size="sm" type="button" [disabled]="busy()" (click)="act('retire')"><fn-icon name="archive" />Retire</button>
+        <fn-menu label="Move to…" [items]="moveItems()" (selected)="chooseMove($event)" />
+        <button fnButton size="sm" type="button" [disabled]="busy()" (click)="openNaming({ kind: 'tag', id: 'tag' })"><fn-icon name="tag" />Tag</button>
+        <fn-menu label="Visibility" [items]="visibilityItems" (selected)="chooseVisibility($event)" />
+        <button fnButton size="sm" type="button" [disabled]="busy()" (click)="act('favourite')"><fn-icon name="star" />Favourite</button>
+        <button fnButton size="sm" type="button" [disabled]="busy()" (click)="act('flag')"><fn-icon name="flag" />Flag</button>
+        <button fnButton size="sm" type="button" [disabled]="busy()" (click)="act('run')"><fn-icon name="play" />Run now</button>
+        @if (compareHref(); as href) {
+          <a fnButton size="sm" [href]="href">Compare</a>
+        }
+        <fn-menu label="More" [items]="moreItems()" (selected)="chooseMore($event)" />
+        <button fnButton size="sm" variant="ghost" type="button" (click)="clearSelection()"><fn-icon name="x" />Clear selection</button>
+      </div>
+      @if (busy()) {
+        <p class="sm-note" role="status">Working on {{ chosenCount() }} sources…</p>
+      }
     </div>
   }
-  <fn-source-list
-    [rows]="rows()"
-    [filters]="filters()"
-    [filter]="label()"
-    (filterChange)="chooseTab($event)"
-    [query]="query()"
-    (queryChange)="find($event)"
-    [opened]="opened()"
-    (actionSelected)="openRow($event)"
-  >
-    <fn-filter-menus filters [menus]="menus()" (menuChange)="choose($event)" (cleared)="clearFilters()" />
-    @if (filtered()) {
-      <div empty class="src-none" role="status">
-        <p><b>No {{ current() === 'all' ? '' : label().toLowerCase() + ' ' }}sources match these filters.</b></p>
-        <p>Choose another type, topic or category, or clear the filters.</p>
-        <button type="button" class="btn btn--link" (click)="clearFilters()">Clear filters</button>
-      </div>
-    } @else {
-      <p empty class="src-none">No {{ label().toLowerCase() }} sources.</p>
+  @if (failure(); as f) {
+    <div class="sm-failure" role="alert">
+      <p><b>{{ f.heading }}</b> These could not change, and the others did:</p>
+      <ul>
+        @for (item of f.failed; track item.id) {
+          <li>{{ item.name }}: {{ item.reason }}</li>
+        }
+      </ul>
+      <button fnButton size="sm" variant="ghost" type="button" (click)="failure.set(null)">Dismiss</button>
+    </div>
+  }
+}
+
+@if (pending(); as p) {
+  <fn-dialog confirm size="sm" [heading]="ask(p) + '?'" [open]="true" (openChange)="!$event && pending.set(null)">
+    <p>
+      @if (p.target && 'query' in p.target) {
+        This is every source that matches the view, not only the rows on screen.
+      } @else {
+        This changes the {{ p.count === 1 ? 'source' : p.count + ' sources' }} you chose.
+      }
+      @if (p.action === 'reject') {
+        Rejected sources never run, and stay rejected if a campaign finds them again.
+      } @else if (p.action === 'retire') {
+        Retired sources stop running and keep their history.
+      }
+    </p>
+    @if (p.action === 'reject') {
+      <label class="field">
+        <span class="field__label">Why reject them?</span>
+        <textarea class="input" rows="2" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
+      </label>
     }
-    @if (l.pages > 1 || l.matching) {
-      <nav class="cluster cluster--between" aria-label="Pages">
-        <p class="text-muted">{{ showing() }}</p>
-        <fn-pagination [page]="l.page" (pageChange)="toPage($event)" [pages]="l.pages" />
-      </nav>
-    }
-  </fn-source-list>
+    <div footer class="cluster">
+      <button fnButton type="button" (click)="pending.set(null)">Cancel</button>
+      <button
+        fnButton
+        [variant]="p.action === 'reject' || p.action === 'retire' ? 'danger' : 'primary'"
+        type="button"
+        [disabled]="p.action === 'reject' && !reason().trim()"
+        (click)="confirm()"
+      >
+        {{ ask(p) }}
+      </button>
+    </div>
+  </fn-dialog>
+}
+
+@if (addingFilter()) {
+  <fn-dialog heading="Add a filter" size="sm" [open]="true" (openChange)="addingFilter.set($event)">
+    <label class="field">
+      <span class="field__label">Field</span>
+      <select class="input" aria-label="Field" (change)="newField.set($any($event.target).value); newValue.set('')">
+        @for (field of filterFields; track field.key) {
+          <option [value]="field.key" [selected]="field.key === newField()">{{ field.label }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">Value</span>
+      <select class="input" aria-label="Value" (change)="newValue.set($any($event.target).value)">
+        @for (choice of addValues(); track choice.value) {
+          <option [value]="choice.value" [selected]="choice.value === newValue()">{{ choice.label }}</option>
+        } @empty {
+          <option value="" disabled>Nothing to choose yet</option>
+        }
+      </select>
+    </label>
+    <p class="text-muted">Add the same field again to match any of its values. A chip can then be turned into “is not”.</p>
+    <div footer class="cluster">
+      <button fnButton type="button" (click)="addingFilter.set(false)">Cancel</button>
+      <button fnButton variant="primary" type="button" [disabled]="!addValues().length" (click)="addFilter()">Add filter</button>
+    </div>
+  </fn-dialog>
+}
+
+@if (naming(); as n) {
+  @let heading =
+    n.kind === 'view' ? 'Save this view'
+    : n.kind === 'collection' ? 'New collection'
+    : n.kind === 'rename-view' ? 'Rename the view'
+    : n.kind === 'rename-collection' ? 'Rename the collection'
+    : n.id === 'untag' ? 'Remove a tag'
+    : 'Tag the selected sources';
+  <fn-dialog [heading]="heading" size="sm" [open]="true" (openChange)="!$event && naming.set(null)">
+    <form id="naming" (submit)="$event.preventDefault(); saveName()">
+      <fn-text-field
+        [label]="n.kind === 'tag' ? 'Tag' : 'Name'"
+        controlId="naming-name"
+        [help]="n.kind === 'tag' ? 'Use 1 to 40 letters, digits, spaces or hyphens.' : 'Use 1 to 60 characters.'"
+        [error]="nameError()"
+        [value]="name()"
+        (valueChange)="name.set($event)"
+        required
+      />
+      @if (n.kind === 'view') {
+        <p class="text-muted mono">/sources{{ address() ? '?' + address() : '' }}</p>
+      }
+    </form>
+    <div footer class="cluster">
+      <button fnButton type="button" (click)="naming.set(null)">Cancel</button>
+      <button fnButton variant="primary" type="submit" form="naming" [disabled]="!name().trim()">
+        {{ n.kind === 'view' ? 'Save view' : n.kind === 'collection' ? 'Create collection' : n.kind === 'tag' ? (n.id === 'untag' ? 'Remove tag' : 'Add tag') : 'Rename' }}
+      </button>
+    </div>
+  </fn-dialog>
+}
+
+@if (deleting(); as d) {
+  <fn-dialog confirm size="sm" [heading]="'Delete the ' + d.kind + ' “' + d.name + '”?'" [open]="true" (openChange)="!$event && deleting.set(null)">
+    <p>{{ d.kind === 'collection' ? 'Its sources stay as they are. Only the collection goes.' : 'The sources stay as they are. Only the view goes.' }}</p>
+    <div footer class="cluster">
+      <button fnButton type="button" (click)="deleting.set(null)">Cancel</button>
+      <button fnButton variant="danger" type="button" (click)="remove()">Delete {{ d.kind }}</button>
+    </div>
+  </fn-dialog>
+}
+
+@if (exporting()) {
+  <fn-dialog heading="Export sources" size="sm" [open]="true" (openChange)="exporting.set($event)">
+    <p>Exports {{ exportWhat() }} as a JSON file, with no notes and no secrets.</p>
+    <label class="sm-check">
+      <input type="checkbox" [checked]="includePrivate()" (change)="includePrivate.set($any($event.target).checked)" />
+      Include private sources
+    </label>
+    <p class="text-muted">Private sources are for use on this computer only, so they are left out unless you include them.</p>
+    <div footer class="cluster">
+      <button fnButton type="button" (click)="exporting.set(false)">Cancel</button>
+      <button fnButton variant="primary" type="button" (click)="exportNow()">Export</button>
+    </div>
+  </fn-dialog>
+}
+
+@if (helping()) {
+  <fn-dialog heading="Keyboard shortcuts" size="sm" [open]="true" (openChange)="helping.set($event)">
+    <dl class="sm-keys">
+      <dt><kbd>/</kbd></dt><dd>Search</dd>
+      <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous source</dd>
+      <dt><kbd>x</kbd></dt><dd>Select the source</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Open the source</dd>
+      <dt><kbd>f</kbd></dt><dd>Mark as favourite</dd>
+      <dt><kbd>t</kbd></dt><dd>Flag for troubleshooting</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Clear the selection, or stop a drag</dd>
+      <dt><kbd>Alt</kbd> + <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move a view or collection</dd>
+      <dt><kbd>?</kbd></dt><dd>These shortcuts</dd>
+    </dl>
+    <p class="text-muted">No shortcut works while you type in a field.</p>
+  </fn-dialog>
 }
 <router-outlet />

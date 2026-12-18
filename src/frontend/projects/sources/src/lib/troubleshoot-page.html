@@ -1,0 +1,184 @@
+@let queue = this.queue();
+<fn-page-header heading="Troubleshoot" [subtitle]="subtitle()" />
+@if (failed()) {
+  <fn-empty-state heading="Couldn’t load the sources to troubleshoot." icon="alert" error>
+    <p class="text-muted">Fonti is running, but the catalog didn’t answer. Sources keep running on their schedules.</p>
+    <button fnButton (click)="load()"><fn-icon name="refresh" />Try again</button>
+  </fn-empty-state>
+} @else if (!queue) {
+  <p class="sr-only" role="status">Loading the sources to troubleshoot…</p>
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+} @else if (!queue.length) {
+  <fn-empty-state heading="Nothing to troubleshoot" icon="check-circle">
+    <p class="text-muted">
+      No source needs attention and none is flagged. Snoozed sources come back here when their snooze ends.
+    </p>
+    <a fnButton href="/sources">Go to sources</a>
+  </fn-empty-state>
+} @else {
+  <div class="ts-layout">
+    <nav class="ts-queue" aria-label="Sources to troubleshoot">
+      <ul>
+        @for (line of queue; track line.id) {
+          <li>
+            <button type="button" [attr.aria-current]="line.id === currentId() ? 'true' : null" (click)="currentId.set(line.id)">
+              <span class="ts-queue__name">{{ line.name }}</span>
+              <span class="ts-queue__why">{{ why(line) }}</span>
+              @if (failingFor(line); as days) {
+                <span class="ts-queue__days"><fn-icon name="clock" size="sm" />{{ days }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    @if (current(); as line) {
+      <section class="ts-current" aria-label="The source shown">
+        <div class="ts-step">
+          <p class="text-muted">{{ index() + 1 }} of {{ queue.length }}</p>
+          <button fnButton variant="ghost" size="sm" [disabled]="index() === 0" (click)="move(-1)">
+            <fn-icon name="chevron-left" />Previous
+          </button>
+          <button fnButton variant="ghost" size="sm" [disabled]="index() === queue.length - 1" (click)="move(1)">
+            Next<fn-icon name="chevron-right" />
+          </button>
+        </div>
+        <h2 class="ts-name">{{ line.name }}</h2>
+        <p class="ts-address mono">{{ address(line.url) }}</p>
+
+        @if (line.attention) {
+          <fn-alert tone="danger" [heading]="why(line)">
+            @if (line.lastError) {
+              <p class="mono">{{ line.lastError }}</p>
+            }
+            @if (failingFor(line); as days) {
+              <p>{{ days }}.</p>
+            }
+          </fn-alert>
+        } @else {
+          <fn-alert tone="info" heading="Flagged for troubleshooting">
+            <p>It doesn’t need attention, but you flagged it to look at.</p>
+          </fn-alert>
+        }
+
+        <div class="ts-actions">
+          <button fnButton variant="primary" [busy]="running()" (click)="run()"><fn-icon name="play" />Run now</button>
+          @if (canGenerate() && details()) {
+            <button fnButton (click)="action.set('generate')">Generate adapter</button>
+          }
+          <button fnButton (click)="action.set('snooze')"><fn-icon name="clock" />Snooze</button>
+          <button fnButton [busy]="fixing()" (click)="fix()"><fn-icon name="check" />Mark fixed</button>
+          <button fnButton variant="danger-quiet" [disabled]="!details()" (click)="action.set('retire')">
+            <fn-icon name="archive" />Retire
+          </button>
+          <a fnButton variant="link" [href]="'/sources/' + line.id">Open source</a>
+        </div>
+
+        @let d = details();
+        @if (detailsFailed()) {
+          <fn-alert tone="danger" heading="Couldn’t load its runs.">
+            <p>The catalog didn’t answer.</p>
+            <button fnButton size="sm" (click)="reopen()"><fn-icon name="refresh" />Try again</button>
+          </fn-alert>
+        } @else if (!d) {
+          <p class="sr-only" role="status">Loading its runs…</p>
+          <fn-skeleton shape="text" />
+          <fn-skeleton shape="text" />
+          <fn-skeleton shape="text" />
+        } @else {
+          <div class="ts-grid">
+            <section class="src-past" aria-labelledby="ts-changed">
+              <h3 id="ts-changed">What changed since the last good run</h3>
+              @if (lastGood(); as good) {
+                <p class="text-muted">Last good run: {{ dateTime(good.startedAt) }} · {{ plural(good.count, 'event', 'events') }}</p>
+              } @else {
+                <p class="text-muted">Last good run: none of its recent runs worked.</p>
+              }
+              @if (changes(); as changes) {
+                @if (typeof changes === 'string') {
+                  <p>{{ changes }}</p>
+                } @else {
+                  <div class="ts-table">
+                    <table class="ts-changes">
+                      <caption class="sr-only">What changed since the last good run</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col"><span class="sr-only">What</span></th>
+                          <th scope="col">Last good run</th>
+                          <th scope="col">Latest run</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (change of changes; track change.label) {
+                          <tr>
+                            <th scope="row">{{ change.label }}</th>
+                            <td>{{ change.before }}</td>
+                            <td [class.ts-differs]="change.before !== change.after">{{ change.after }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              }
+            </section>
+            <fn-recent-runs heading="Last 10 runs" [runs]="runs()" [allHref]="d.runCount ? '/jobs?search=' + line.id : null" />
+          </div>
+
+          <section class="src-past" aria-labelledby="ts-tried">
+            <h3 id="ts-tried">What you’ve tried</h3>
+            <form class="ts-note" (submit)="$event.preventDefault(); addNote()">
+              <fn-form-field controlId="ts-note" label="What you tried" [error]="noteError()">
+                <input
+                  fnTextField
+                  type="text"
+                  autocomplete="off"
+                  maxlength="2000"
+                  [value]="note()"
+                  (input)="note.set($any($event.target).value)"
+                />
+              </fn-form-field>
+              <button fnButton type="submit" [busy]="logging()">Add</button>
+            </form>
+            @if (log().length) {
+              <ol class="ts-log">
+                @for (entry of log(); track entry.at + entry.text) {
+                  <li>
+                    <p>{{ entry.text }}</p>
+                    <p class="text-muted">{{ dateTime(entry.at) }}</p>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="text-muted">Nothing logged yet. What you add stays with the source, even after it is fixed.</p>
+            }
+          </section>
+
+          <fn-retire-source
+            [source]="d"
+            [open]="action() === 'retire'"
+            (openChange)="opened('retire', $event)"
+            (done)="retired(line)"
+          />
+          @if (canGenerate()) {
+            <fn-generate-adapter
+              [source]="d"
+              [open]="action() === 'generate'"
+              (openChange)="opened('generate', $event)"
+              (finished)="reopen()"
+            />
+          }
+        }
+        <fn-snooze-source
+          [source]="line"
+          [open]="action() === 'snooze'"
+          (openChange)="opened('snooze', $event)"
+          (done)="snoozed(line, $event)"
+        />
+      </section>
+    }
+  </div>
+}

@@ -1,4 +1,4 @@
-import type { CampaignListDto, DashboardDto, JobPageDto, ProfileListDto, SettingsDto, SourcePageDto } from '@fonti/api';
+import type { CampaignListDto, DashboardDto, JobPageDto, ProfileListDto, SettingsDto, SourceOverviewDto, SourcePageDto } from '@fonti/api';
 import { test as base, type Page, type Route } from '@playwright/test';
 import { serveApp } from './app';
 
@@ -26,7 +26,24 @@ export const NO_SOURCES: SourcePageDto = {
   pages: 1,
   rows: [],
   needAttention: [],
-  choices: { types: [], topics: [], categories: [] },
+  choices: { types: [], topics: [], categories: [], tags: [], collections: [] },
+  plainSearch: false,
+  filterCounts: null,
+};
+
+/** What GET /api/sources/overview answers when the catalog is empty (L2-073). */
+export const EMPTY_OVERVIEW: SourceOverviewDto = {
+  total: 0,
+  working: 0,
+  failing: 0,
+  awaitingReview: 0,
+  neverRun: 0,
+  public: 0,
+  private: 0,
+  unknownVisibility: 0,
+  scoreBands: [0, 0, 0, 0, 0],
+  unscored: 0,
+  changes: null,
 };
 
 /** A request the app sent to the fake API. */
@@ -81,6 +98,9 @@ export class FakeApi {
     this.json('GET', '/api/session', SIGNED_IN);
     this.json('GET', '/api/dashboard', EMPTY_DASHBOARD);
     this.json('GET', '/api/sources', NO_SOURCES);
+    this.json('GET', '/api/sources/overview', EMPTY_OVERVIEW);
+    this.json('GET', '/api/views', []);
+    this.json('GET', '/api/collections', []);
     this.json('GET', '/api/jobs', NO_JOBS);
     this.json('GET', '/api/campaigns', NO_CAMPAIGNS);
     this.json('GET', '/api/profiles', NO_PROFILES);

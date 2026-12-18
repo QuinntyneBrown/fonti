@@ -1,0 +1,185 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Manage thousands of sources
+
+package "Fonti.Domain.Sources" {
+  class Source <<partial>> {
+    +DateTimeOffset? FoundAt
+    +DateTimeOffset? RecoveredAt
+    +bool Favourite
+    +int? Rating
+    +IReadOnlyList<string> Tags
+    +string? Note
+    +Visibility Visibility
+    +int? ScoreSetTo
+    +string? ScoreReason
+    +bool Troubleshooting
+    +DateTimeOffset? SnoozedUntil
+    +IReadOnlyList<TroubleshootingEntry> TroubleshootingLog
+    +OwnerMarks Marks
+    +Tag(tag): string?
+    +Rate(stars): string?
+    +WriteNote(note, at): string?
+    +SetScore(score, reason): string?
+    +Flag(note, at) / Unflag()
+    +LogTry(note, at): string?
+    +Snooze(until)
+    +MarkFixed(at)
+    +Restore(marks, only: MarkField?)
+    +Ran(run: JobRun)
+  }
+  enum Visibility {
+    Unknown
+    Public
+    Private
+  }
+  class OwnerMarks <<record>> {
+    +bool Favourite
+    +int? Rating
+    +IReadOnlyList<string> Tags
+    +Visibility Visibility
+    +bool Troubleshooting
+    +DateTimeOffset? SnoozedUntil
+  }
+  enum MarkField {
+    Favourite
+    Rating
+    Tags
+    Visibility
+    Troubleshooting
+    Snooze
+  }
+  class TroubleshootingEntry <<record>> {
+    +DateTimeOffset At
+    +string Text
+  }
+  class QualityScore <<record>> {
+    +int Total, Reliability, Yield, Freshness, Completeness
+    +{static} From(stats: RunStats, now): QualityScore?
+  }
+  class RunStats <<record>> {
+    +int Finished, Worked, Read, Written, WithEvents
+    +DateTimeOffset? LastWroteAt
+  }
+  class Collection {
+    +string Id
+    +string Name
+    +int Position
+    +IReadOnlyList<string> SourceIds
+    +Add(ids) / Remove(ids) / Order(ids)
+  }
+  class SavedView {
+    +string Id
+    +string Name
+    +string Query
+    +int Position
+  }
+}
+
+package "Fonti.Application.Sources" {
+  class SourceCriteria <<record>> {
+    +SourceTab Tab
+    +SourceSearch Search
+    +Filters: key -> FilterValue[]
+    +ScoreMin, ScoreMax, FoundFrom..RanTo
+    +string? Sort
+    +bool Descending
+    +{static} Parse(query): SourceCriteria
+    +Only(filter): SourceCriteria
+  }
+  class SourceSearch {
+    +IReadOnlyList<Term> Terms
+    +bool Plain
+    +{static} Parse(text): SourceSearch
+    +Match(valuesOf): (bool, string[])
+  }
+  class SourceFacts <<record>> {
+    +Source Source
+    +QualityScore? Score
+    +IReadOnlyList<Collection> Collections
+    +int? EffectiveScore
+    +SourceHealthState Health
+    +ValuesOf(key) / SearchIn(field)
+  }
+  class SourceCatalog {
+    +ReadAsync(): SourceFacts[]
+    +ScoresAtAsync(at): id -> score
+  }
+  class RunFactsCache {
+    +ReadAsync(runs, now): id -> SourceRunFacts
+  }
+  class SourceViews {
+    +ListAsync(criteria): SourcePage
+    +MatchAsync(criteria): SourceFacts[]
+    +GroupAsync(criteria, by, then): SourceGroup[]
+    +OverviewAsync(since): SourceOverview
+    +TroubleshootAsync(): SourceLine[]
+    +DuplicatesAsync(): DuplicateSet[]
+    +ExportAsync(criteria, ids, includePrivate): SourceExport
+    +FindAsync(id): SourceDetails
+  }
+  class SourceBulk {
+    +DoAsync(action: BulkAction): BulkResult
+    +UndoAsync(undo: BulkUndo)
+    +KeepAsync(kept, others): BulkResult
+  }
+  class BulkUndo <<record>> {
+    +MarksBefore[] Sources
+    +CollectionBefore? Collection
+    +MarkField? Field
+  }
+  class SourceOrganiser {
+    +CollectionsAsync() / ViewsAsync()
+    +CreateCollectionAsync / RenameCollectionAsync / DeleteCollectionAsync
+    +SaveViewAsync / ChangeViewAsync / DeleteViewAsync
+    +OrderCollectionsAsync / OrderCollectionAsync / OrderViewsAsync
+  }
+  interface ISourceStore {
+    +ChangeManyAsync(ids, change): id -> reason
+  }
+  interface IRunStore {
+    +FactsAsync(since, until)
+    +VersionAsync(): (Newest, Ended)
+  }
+  interface ICollectionStore
+  interface IViewStore
+}
+
+Source --> Visibility
+Source ..> OwnerMarks : takes and restores
+Source *-- TroubleshootingEntry
+OwnerMarks --> Visibility
+Source ..> MarkField
+QualityScore ..> RunStats : from
+SourceCriteria *-- SourceSearch
+SourceFacts --> Source
+SourceFacts --> QualityScore
+SourceFacts --> Collection
+SourceCatalog ..> SourceFacts : builds
+SourceCatalog ..> RunFactsCache
+SourceCatalog ..> ISourceStore
+SourceCatalog ..> ICollectionStore
+RunFactsCache ..> IRunStore
+SourceViews ..> SourceCatalog
+SourceViews ..> SourceCriteria
+SourceBulk ..> SourceViews : MatchAsync
+SourceBulk ..> ISourceStore
+SourceBulk ..> ICollectionStore
+SourceBulk ..> BulkUndo : returns, takes back
+BulkUndo --> OwnerMarks
+BulkUndo --> MarkField
+SourceOrganiser ..> ICollectionStore
+SourceOrganiser ..> IViewStore
+SourceOrganiser ..> SourceViews : CountAsync
+ICollectionStore ..> Collection
+IViewStore ..> SavedView
+@enduml

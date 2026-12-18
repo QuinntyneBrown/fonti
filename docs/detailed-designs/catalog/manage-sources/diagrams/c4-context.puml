@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Manage thousands of sources
+
+Person(owner, "Owner", "Runs Fonti on their own computer and keeps a catalog of thousands of sources")
+System(fonti, "Fonti", "Local data mining tool: discovers sources, runs adapters, writes Oggio event files")
+System_Ext(browser, "Browser", "On the same computer")
+Rel(owner, browser, "Searches, filters, groups, marks and acts on sources")
+Rel(browser, fonti, "Loads the Sources, Troubleshoot and Compare screens", "HTTP on loopback")
+@enduml

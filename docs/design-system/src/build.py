@@ -360,6 +360,200 @@ COMPONENTS = [
      "classes": [(".cat-list", "Numbered categories."), (".chips-inline", "Value chips."), (".facts", "Label and value pairs."), (".box, .box--quiet", "Blocks.")], "sources": ["pages/profile/default", "pages/campaign/default"]},
 ]
 
+# ── Source manager specimens (L2-063 to L2-076) ────────────────────────────
+_ROW = M.mrow("src_0001")
+_ROW_FAIL = M.mrow("src_0009")
+_ROW_PRIVATE = M.mrow("src_0013")
+_ROW_MATCHED = M.mrow("src_0004", matched="Matched in note")
+_ROW_HIT = M.mrow("src_0014", hit="breastfeeding")
+_TABLE = lambda rows: f'<section class="src-list" aria-label="Sources"><div class="src-table">{M.HEADS_PICK}{rows}</div></section>'
+_MARKS = M.src_marks("Mississauga Library · events", M.MARKS["src_0001"])
+_MARKS_ALL = M.src_marks("Credit Valley stroller walks", (False, 60, True, "Private", ["peel"], ["Needs troubleshooting", "Failing for 9 days"], "Matched in note"))
+_MARKS_NONE = M.src_marks("Trillium Health · prenatal classes", M.MARKS["src_0005"])
+CHIPS_TWO = '<div class="sm-chips"><ul aria-label="Filters in use">' + M.chip("Tag is #peel") + M.chip("Visibility is Public") + '</ul><button type="button" class="btn btn--sm btn--ghost">Add filter</button><button type="button" class="btn btn--sm btn--ghost">Clear all</button><p class="sm-matching" aria-live="polite">11 of 148 sources match</p></div>'
+CHIPS_NONE = '<div class="sm-chips"><button type="button" class="btn btn--sm btn--ghost">Add filter</button><p class="sm-matching" aria-live="polite">148 of 148 sources match</p></div>'
+CHIP_NOT = '<div class="sm-chips"><ul aria-label="Filters in use">' + M.chip("Visibility is not Private") + '</ul></div>'
+CHIP_ANY = '<div class="sm-chips"><ul aria-label="Filters in use">' + M.chip("Health is Failing or Needs attention") + M.chip("Score at least 60", False) + '</ul></div>'
+BULK_TWO = M.bulk_bar(2, matching=21)
+BULK_ALL = M.bulk_bar(148, every=True)
+BULK_BUSY = M.bulk_bar(148, every=True, busy=True)
+FAILURE = ('<div class="sm-failure" role="alert"><p><b>Approved 2 of 3 sources.</b> These could not change, and the others did:</p>'
+           '<ul><li>GTA Baby &amp; Kids Show: Its terms forbid automated access, so it can’t be approved.</li></ul>'
+           '<button type="button" class="btn btn--sm btn--ghost">Dismiss</button></div>')
+PANEL = M.side_panel("Awaiting review")
+PANEL_MOVING = M.side_panel(None, True)
+MOVING = '<p class="sm-moving" role="status" style="position: static; transform: none; width: auto;">Moving 2 sources. Drop on a collection to add them, or on a visibility or review state to change them. A view is a filter, so it doesn’t take sources. Esc cancels, or use Move to… from the keyboard.</p>'
+_G = lambda name, summary, opened=False, inner="": (f'<li><button type="button" class="sm-group" aria-expanded="{"true" if opened else "false"}">{M.Is("chevron-left" if opened else "chevron-right")}'
+                                                     f'<span><b>{name}</b>, {summary}</span></button>{inner}</li>')
+GROUPS = ('<div class="sm-groups"><ul class="sm-group-list">' + _G("Public", "97 sources · average score 71 · 6 need attention") +
+          _G("Private", "12 sources · average score 64", True, _TABLE(_ROW_PRIVATE)) + _G("Not decided", "39 sources · not scored · 1 needs attention") + '</ul></div>')
+GROUP_ONE = '<div class="sm-groups"><ul class="sm-group-list">' + _G("Public", "97 sources · average score 71 · 6 need attention") + '</ul></div>'
+GROUP_OPEN = '<div class="sm-groups"><ul class="sm-group-list">' + _G("Private", "12 sources · average score 64", True) + '</ul></div>'
+GROUP_NESTED = ('<div class="sm-groups"><ul class="sm-group-list">' + _G(M.PROFILE, "148 sources · average score 68 · 7 need attention", True,
+                '<ul class="sm-group-list">' + _G("Working", "82 sources · average score 79") + _G("Needs attention", "7 sources · average score 38 · 7 need attention") + '</ul>') + '</ul></div>')
+GROUP_TARGET = '<div class="sm-groups"><ul class="sm-group-list"><li class="sm-target">' + _G("Private", "12 sources · average score 64")[4:] + '</ul></div>'
+OVERVIEW = M.overview()
+WIDEN = ('<div class="src-none sm-none" role="status"><h2>No sources match this view</h2><p>Each filter on its own matches some sources. Remove one to widen the view.</p>'
+         '<ul aria-label="Ways to widen this view"><li><span>Visibility is Private alone matches 12 sources</span><button type="button" class="btn btn--sm">Remove<span class="sr-only"> Visibility is Private</span></button></li>'
+         '<li><span>Tag is #peel alone matches 11 sources</span><button type="button" class="btn btn--sm">Remove<span class="sr-only"> Tag is #peel</span></button></li></ul></div>')
+
+SM_COMPONENTS = [
+    {"slug": "source-marks", "name": "Source marks", "native": "<code>&lt;div&gt;</code> with a toggle <code>&lt;button&gt;</code>",
+     "lead": "The owner’s marks under a source row: favourite, score, visibility in words, flags, tags and where a search matched.",
+     "overview": "<p>Use under the facts of a source row, in every list, group and collection of the Sources screen (L2-063, L2-064, L2-072, L2-074). The owner chooses which of score, visibility and tags show with Fields; the favourite and the flags always show. Discovery, jobs and campaigns never change these marks.</p>",
+     "anatomy": (block(_MARKS_ALL), [("Favourite", "A toggle star; filled and warm when on."), ("Score", "A bar out of 100 and the number in words, “set by you” when the owner set it."),
+                                     ("Visibility", "“Public”, “Private” or “Visibility not decided”, always in words."), ("Flags", "“Needs troubleshooting” and “Failing for 9 days”, in the danger colours."),
+                                     ("Tags", "Each with its #."), ("Matched in", "Which hidden field a search matched, such as “Matched in note”.")]),
+     "variants": [("On a row", block(_TABLE(_ROW)), "A favourite, scored, public source with two tags."),
+                  ("Failing", block(_TABLE(_ROW_FAIL)), "Flags join the marks when a source is flagged or has needed attention for 7 days or more."),
+                  ("Private", block(_TABLE(_ROW_PRIVATE)), "Private shows in the warning colours and in words (L2-074)."),
+                  ("Search words marked", block(_TABLE(_ROW_HIT)), "The words a search matched are marked in the name and the address."),
+                  ("Matched in a hidden field", block(_TABLE(_ROW_MATCHED)), "The search found the words in the source’s note, which the row doesn’t show."),
+                  ("Not scored", block(_MARKS_NONE), "No finished run in 30 days: the bar is empty and says “Not scored”.")],
+     "sizes": ("One size. In dense rows (<code>.src-list--dense</code>) the row is tighter; the marks keep their size.", block(_MARKS)),
+     "states": [("Favourite", [("Off", block(M.src_marks("Brampton Library · events", M.MARKS["src_0010"], ()))), ("On", block(M.src_marks("Mississauga Library · events", M.MARKS["src_0001"], ())))])],
+     "responsive": ["Below 55.5rem of list width the marks wrap under the facts.", "From 55.5rem they take their own line under the source name, across the fact columns."],
+     "theming": "Labels use the subtle surface; Private uses the warning pair, flags the danger pair, tags the accent text. The star is <code>--color-warning-icon</code> in both themes.", "themes": block(_MARKS_ALL),
+     "a11y": a11y("Plain text, and one toggle button with <code>aria-pressed</code> for the favourite.", "The star is named “Add … to favourites” or “Remove … from favourites”. The score bar is hidden; the number says the score. Visibility and flags are words, never colour alone.",
+                  [SUBTLE, DANGER, ("Private label", "--color-warning-fg", "--color-warning-bg", 4.5), ("Tag", "--color-fg-accent", "--color-bg-surface", 4.5),
+                   ("Favourite star", "--color-warning-icon", "--color-bg-surface", 3), ("Marked search words", "--color-fg-default", "--color-warning-bg", 4.5), ("Score fill on its track", "--color-brand-accent", "--color-bg-subtle", 3)],
+                  keys=[("<kbd>Tab</kbd>", "Moves to the star."), ("<kbd>Enter</kbd> / <kbd>Space</kbd>", "Toggles the favourite."), ("<kbd>f</kbd>", "On the Sources screen, toggles the favourite of the focused row.")]),
+     "content": ["“Score 92”, “Score 60, set by you”, “Not scored”.", "“Visibility not decided”, never “Unknown”.", "Tags are lower case with a #.", "“Failing for 9 days”, from 7 days on."],
+     "dos": [(block(M.src_marks("OntarioKids events API", (False, None, False, "Private", [], [], None))), "Say Private in words.",
+              block('<div class="src-marks"><span class="src-vis" data-vis="Private" aria-hidden="true">&nbsp;&nbsp;</span></div>'), "A coloured dot alone relies on colour.")],
+     "tokens": ["--color-warning-icon", "--color-warning-bg", "--color-warning-fg", "--color-danger-bg", "--color-danger-fg", "--color-bg-subtle", "--color-fg-accent", "--color-brand-accent", "--radius-full"],
+     "code": '<div class="src-marks">\n  <button type="button" class="src-fav" aria-pressed="true" aria-label="Remove Mississauga Library · events from favourites">…</button>\n  <span class="src-score"><span class="src-score__bar" aria-hidden="true"><span style="inline-size: 92%"></span></span>Score 92</span>\n  <span class="src-vis" data-vis="Public">Public</span>\n  <span class="src-flag">Needs troubleshooting</span>\n  <span class="src-tag">#peel</span>\n  <span class="src-matched">Matched in note</span>\n</div>',
+     "classes": [(".src-marks", "The line of marks."), (".src-fav", "The favourite toggle."), ('.src-fav[aria-pressed="true"]', "A favourite."), (".src-score, .src-score__bar", "The score and its bar."),
+                 (".src-vis", "Visibility in words."), ('.src-vis[data-vis="Private"]', "Private, in the warning pair."), (".src-flag", "A troubleshooting or failing flag."), (".src-tag", "A tag."),
+                 (".src-matched", "Where a search matched, when the row doesn’t show that field."), (".src-name mark", "The words a search matched, in the name and the address."), (".src-row--focused", "The row J and K have reached."), (".src-list--dense", "Dense rows.")],
+     "sources": ["pages/sources/default", "pages/sources/searched", "pages/sources/dense"]},
+
+    {"slug": "filter-chips", "name": "Filter chips", "native": "<code>&lt;li&gt;</code> with <code>&lt;button&gt;</code>s",
+     "lead": "Each filter in use as a chip that removes it or turns it into “is not”, with Add filter, Clear all and how many sources match.",
+     "overview": "<p>Use under the filter menus of the Sources screen (L2-066). A chip reads as a sentence: “Visibility is Public”. Values of one filter join with “or”; separate filters all apply. A range, such as a score, can’t be turned into “is not”.</p>",
+     "anatomy": (block(CHIPS_TWO), [("Chip", "The filter as a sentence."), ("not", "Turns the chip into “is not”."), ("Remove", "An ×, named “Remove filter …”."),
+                                    ("Add filter", "Opens the Add a filter dialog."), ("Clear all", "Shown once a chip is."), ("Count", "“11 of 148 sources match”, announced as it changes.")]),
+     "variants": [("No filters", block(CHIPS_NONE), "Only Add filter and the count."), ("Two filters", block(CHIPS_TWO), "Every source must match both."),
+                  ("Is not", block(CHIP_NOT), "Leaves out the sources that have the value."), ("Any of, and a range", block(CHIP_ANY), "Two values of one filter, and a range with no “not”.")],
+     "sizes": None, "states": [("Chip", [("Default", block(CHIP_NOT)), ("With a range", block('<div class="sm-chips"><ul aria-label="Filters in use">' + M.chip("Score at least 60", False) + '</ul></div>'))])],
+     "responsive": ["Chips wrap; the count moves to the end of the last line.", "At 320px each chip may take a line of its own."],
+     "theming": "Chips are the accent wash with accent text in both themes; their buttons darken the wash on hover.", "themes": block(CHIPS_TWO),
+     "a11y": a11y("A list named “Filters in use”; each chip holds up to two buttons.", "Each button is named in full: “Turn Visibility is Public into is not”, “Remove filter Visibility is Public”. The count is a polite live region.",
+                  [("Chip text", "--color-fg-accent", "--color-accent-subtle", 4.5), ("Chip text, button hovered", "--color-fg-accent", "--color-accent-subtle-hover", 4.5), MUTED], keys=LINK_KEYS,
+                  touch="Each chip button is at least 28px, inside a 32px chip; Add filter and Clear all are small buttons."),
+     "content": ["Write the filter as a sentence: field, “is” or “is not”, values.", "Join values with “or”, and with “nor” after “is not”.", "“11 of 148 sources match”."],
+     "dos": [(block(CHIP_NOT), "Write the whole sentence.", block('<div class="sm-chips"><ul aria-label="Filters in use"><li class="sm-chip">!private<button type="button" aria-label="Remove filter">×</button></li></ul></div>'), "Address syntax means nothing to the owner.")],
+     "tokens": ["--color-accent-subtle", "--color-accent-subtle-hover", "--color-fg-accent", "--color-fg-muted", "--radius-full"],
+     "code": '<div class="sm-chips">\n  <ul aria-label="Filters in use">\n    <li class="sm-chip">Visibility is Public\n      <button type="button" aria-label="Turn Visibility is Public into is not">not</button>\n      <button type="button" aria-label="Remove filter Visibility is Public">…</button>\n    </li>\n  </ul>\n  <button type="button" class="btn btn--sm btn--ghost">Add filter</button>\n  <button type="button" class="btn btn--sm btn--ghost">Clear all</button>\n  <p class="sm-matching" aria-live="polite">11 of 148 sources match</p>\n</div>',
+     "classes": [(".sm-tools", "Menus, chips and view controls, stacked."), (".sm-chips", "The chips row."), (".sm-chip", "One chip."), (".sm-matching", "The count."), (".sm-view", "Group, Sort, Fields, density and Shortcuts."), (".sm-density", "Comfortable or Dense.")],
+     "sources": ["pages/sources/filtered", "pages/sources/widen", "dialogs/add-filter/default"]},
+
+    {"slug": "bulk-action-bar", "name": "Bulk action bar", "native": "<code>&lt;div role=\"toolbar\"&gt;</code>",
+     "lead": "What can be done to the selected sources, with how many are selected and a way to select every match.",
+     "overview": "<p>Use once on the Sources screen, while any source is selected (L2-070). It sticks to the bottom of the screen. Reject, Retire, and any action on more than 50 sources ask first; a partly failed action lists each source that could not change with the reason.</p>",
+     "anatomy": (block(BULK_TWO), [("Count", "“2 selected”, or “148 selected, every source that matches”."), ("Select all matching", "Takes in the sources on other pages."),
+                                   ("Actions", "Approve, Reject, Retire, Move to…, Tag, Visibility, Favourite, Flag, Run now, Compare and More."), ("Clear selection", "Empties it; so does Esc.")]),
+     "variants": [("Some selected", block(BULK_TWO), "Compare shows for 2 to 4 sources."), ("Every match", block(BULK_ALL), "The count says it is every match, not only this page."),
+                  ("Partly failed", block(FAILURE), "An alert after the bar: what changed, then each source that didn’t and why.")],
+     "sizes": None, "states": [("Bar", [("Ready", block(BULK_TWO)), ("Working", block(BULK_BUSY))])],
+     "responsive": ["Actions wrap onto as many lines as they need.", "Below 768px the bar sits above the bottom bar."],
+     "theming": "The inverse surface in both themes: ink in light, paper in dark. Buttons keep their own styles on it.", "themes": block(BULK_TWO),
+     "a11y": a11y("A toolbar named “Act on the selected sources”. Menus are menu buttons. The count is a polite live region; the partly failed list is an alert.",
+                  "Every action is a button with words and an icon. Esc clears the selection.", [("Bar text", "--color-fg-inverse", "--color-bg-inverse", 4.5), DANGER],
+                  keys=LINK_KEYS + [("<kbd>Esc</kbd>", "Clears the selection.")]),
+     "content": ["Name actions with a verb: “Approve”, “Run now”.", "Confirmations repeat the count: “Reject 2 sources?”, “Set 148 sources to private?”.", "A failure names the source and the rule it broke."],
+     "dos": [(block(BULK_ALL), "Say when every match is selected.", block(BULK_ALL.replace(", every source that matches", "")), "148 looks like the rows on screen.")],
+     "tokens": ["--color-bg-inverse", "--color-fg-inverse", "--color-danger-bg", "--color-danger-fg", "--shadow-3", "--radius-xl", "--z-sticky"],
+     "code": '<div class="sm-bulk" role="toolbar" aria-label="Act on the selected sources">\n  <p aria-live="polite"><b>2</b> selected <button type="button" class="btn btn--link">Select all 21 matching</button></p>\n  <div class="sm-bulk__actions">\n    <button type="button" class="btn btn--sm">Approve</button> …\n  </div>\n</div>',
+     "classes": [(".sm-bulk", "The bar."), (".sm-bulk__actions", "Its buttons, wrapping."), (".sm-failure", "The partly failed alert.")],
+     "sources": ["pages/sources/selected", "pages/sources/all-matching", "pages/sources/partly-failed"]},
+
+    {"slug": "views-panel", "name": "Views and collections panel", "native": "<code>&lt;nav&gt;</code> and <code>&lt;section&gt;</code>",
+     "lead": "Saved views and the owner’s collections beside the list, with counts, options and the drop targets of a drag.",
+     "overview": "<p>Use once, beside the list of the Sources screen; it stays in view as the list scrolls from 992px (L2-068, L2-069, L2-071). Built-in views come first and can’t be renamed or deleted. While sources are dragged, collections take them and a “Drop to change” panel offers visibility and review states.</p>",
+     "anatomy": (block(PANEL, "16rem"), [("Views", "A navigation list; the open view is the current page."), ("Count", "How many sources each holds."), ("Options", "⋯ opens Rename, Move up, Move down and Delete."),
+                                         ("Collections", "With a + to create one.")]),
+     "variants": [("At rest", block(PANEL, "16rem"), "“Awaiting review” is open."), ("While dragging", block(PANEL_MOVING, "16rem"), "Collections and the drop panel are outlined targets."),
+                  ("The drag message", block(MOVING), "Says how many move, where they can go and what a view does with them.")],
+     "sizes": None, "states": [("Item", [("Default", block('<div class="sm-panel"><ul><li><a href="#">Failing<span class="sm-count">9</span></a></li></ul></div>', "14rem")),
+                                         ("Current", block('<div class="sm-panel"><ul><li><a href="#" aria-current="page">Failing<span class="sm-count">9</span></a></li></ul></div>', "14rem")),
+                                         ("Drop target", block('<div class="sm-panel"><ul><li class="sm-target"><a href="#">Ready for Oggio<span class="sm-count">41</span></a></li></ul></div>', "14rem"))])],
+     "responsive": ["From 992px a 14rem column beside the list, sticky.", "Below 992px it sits above the list, full width."],
+     "theming": "Plain text on the canvas; the current item uses the rail’s current fill; targets use the accent wash with a dashed accent outline.", "themes": block(PANEL_MOVING, "16rem"),
+     "a11y": a11y("Views are a navigation landmark named “Views”; collections a region. Options are menu buttons named “Options for …”.", "Alt+↑ and Alt+↓ move a custom view or a collection; Move to… does everything a drag does. The drag message is a status.",
+                  [TEXT, MUTED, ("Current item", "--color-fg-default", "--color-bg-nav-current", 4.5), ("Drop target text", "--color-fg-default", "--color-accent-subtle", 4.5)],
+                  keys=LINK_KEYS + [("<kbd>Alt</kbd> + <kbd>↑</kbd> <kbd>↓</kbd>", "Moves a custom view or a collection."), ("<kbd>Esc</kbd>", "Stops a drag.")]),
+     "content": ["Name views by what they show: “Peel libraries by score”.", "“No collections yet. A collection keeps sources by hand, in your order.”", "Drop targets start with a verb: “Make private”."],
+     "dos": [(block(MOVING), "Say what a drop will do.", block(MOVING.split(".")[0] + '.</p>'), "Leaves the owner guessing which places take sources.")],
+     "tokens": ["--color-bg-nav-current", "--color-accent-subtle", "--color-brand-accent", "--color-info-bg", "--color-info-fg", "--radius-md"],
+     "code": '<aside class="sm-side">\n  <nav class="sm-panel" aria-label="Views"><h2 class="sm-label">Views</h2>\n    <ul><li><a href="/sources?favourite=true">Favourites<span class="sm-count">12</span></a></li></ul>\n  </nav>\n  <section class="sm-panel sm-drops" aria-label="Drop to change">\n    <p class="sm-label">Drop to change</p><ul><li class="sm-target">Make private</li></ul>\n  </section>\n</aside>',
+     "classes": [(".sm-layout", "The panel beside the main column."), (".sm-side", "The panel column."), (".sm-panel", "One list."), (".sm-count", "A count."), (".sm-options", "The ⋯ menu."),
+                 (".sm-target", "A place that takes a drop."), (".sm-drops", "The Drop to change panel."), (".sm-moving", "The drag message."), (".sm-changed", "“You changed what … shows”.")],
+     "sources": ["pages/sources/default", "pages/sources/dragging", "dialogs/new-collection/default"]},
+
+    {"slug": "group-header", "name": "Group header", "native": "<code>&lt;button aria-expanded&gt;</code>",
+     "lead": "A group of sources, named with how many it holds, their average score and how many need attention, that opens to list them.",
+     "overview": "<p>Use when the Sources list is grouped (L2-067). Groups open one at a time or all at once; an open group lists its sources 50 at a time. A second grouping nests one level. While dragging, a group by visibility, state, tag or collection takes the sources dropped on it.</p>",
+     "anatomy": (block(GROUP_ONE), [("Chevron", "Right when closed, down when open."), ("Name", "The group’s value in words."), ("Summary", "Sources, average score, and how many need attention.")]),
+     "variants": [("Groups, one open", block(GROUPS), "Grouped by visibility."), ("Nested", block(GROUP_NESTED), "Topic, then health.")],
+     "sizes": None, "states": [("Header", [("Closed", block(GROUP_ONE)), ("Open", block(GROUP_OPEN)), ("Drop target", block(GROUP_TARGET))])],
+     "responsive": ["Full width at every size.", "Nested groups indent by 24px."],
+     "theming": "The subtle surface with muted text and a default-colour name, in both themes.", "themes": block(GROUP_ONE),
+     "a11y": a11y("A disclosure button with <code>aria-expanded</code>; the open group’s list follows it.", "The button reads its name and summary, such as “Private, 12 sources · average score 64”.",
+                  [("Group name", "--color-fg-default", "--color-bg-subtle", 4.5), ("Group summary", "--color-fg-muted", "--color-bg-subtle", 4.5)],
+                  keys=[("<kbd>Enter</kbd> / <kbd>Space</kbd>", "Opens or closes the group.")], touch="At least 44px tall."),
+     "content": ["“12 sources · average score 64 · 1 needs attention”.", "“not scored” when no source in it has a score."],
+     "dos": [(block(GROUP_ONE), "Give the count and the score.", block(GROUP_ONE.replace(", 97 sources · average score 71 · 6 need attention", "")), "A bare name doesn’t say whether it is worth opening.")],
+     "tokens": ["--color-bg-subtle", "--color-fg-muted", "--color-fg-default", "--radius-lg"],
+     "code": '<div class="sm-groups">\n  <ul class="sm-group-list">\n    <li><button type="button" class="sm-group" aria-expanded="false">…<span><b>Public</b>, 97 sources · average score 71 · 6 need attention</span></button></li>\n  </ul>\n</div>',
+     "classes": [(".sm-groups", "Expand all, Collapse all and the groups."), (".sm-group-list", "A level of groups; nested ones indent."), (".sm-group", "The header button.")],
+     "sources": ["pages/sources/grouped"]},
+]
+
+SM_PATTERN = {
+    "slug": "source-manager", "name": "Source manager",
+    "lead": "The Sources screen for a large catalog: overview, views and collections, search, chips, groups, marks and actions on many sources at once.",
+    "overview": "<p>The owner looks after thousands of sources from one screen (L2-063 to L2-076). The overview says what the catalog holds; views and collections narrow it; chips, sort and grouping shape the list; selection and drag act on many sources at once. Every state of the screen lives in the address.</p>" + block(OVERVIEW),
+    "when": "<ul><li>Use for the Sources screen only. Jobs and the dashboard keep the plain <a href=\"../components/source-list.html\">source list</a>.</li><li>Don’t use views for picking sources by hand: that is a collection.</li><li>Don’t add a filter that only one view needs; save the view instead.</li></ul>",
+    "structure": "<ol><li><b>Heading</b> with Troubleshoot, Save view, Export and Start a campaign.</li><li><b>Overview</b>: counts, score bands and changes since the last visit, each a link (<code>.sm-overview</code>).</li><li><b>Panel</b>: views and collections (<a href=\"../components/views-panel.html\">views and collections panel</a>).</li><li><b>Main column</b>: Needs you, then the list with tabs, search, <a href=\"../components/filter-menus.html\">filter menus</a>, <a href=\"../components/filter-chips.html\">filter chips</a>, Group, Sort, Fields, density and Shortcuts.</li><li><b>Rows</b> with <a href=\"../components/source-marks.html\">source marks</a>, or <a href=\"../components/group-header.html\">groups</a>.</li><li><b>Bulk action bar</b> while anything is selected (<a href=\"../components/bulk-action-bar.html\">bulk action bar</a>).</li></ol>",
+    "states": "<p>Each state has a mock: default, loading, empty, error, no results, searched, filtered, no match, widen, selected, every match selected, busy, partly failed, grouped, dragging and dense.</p>" + block(WIDEN) + "<p>A view that matches nothing names each filter and how many sources it alone would match, with a way to remove it.</p>",
+    "responsive": "<ul><li>From 992px the panel is a 14rem sticky column beside the list, and the overview takes three columns.</li><li>Below 992px the overview, panel and list stack.</li><li>Below 768px the bulk bar and the drag message sit above the bottom bar.</li><li>At 320px chips, menus and actions wrap; nothing scrolls sideways but the comparison table.</li></ul>",
+    "accessibility": "<ul><li>Keys: <kbd>/</kbd> search, <kbd>j</kbd> <kbd>k</kbd> move, <kbd>x</kbd> select, <kbd>Enter</kbd> open, <kbd>f</kbd> favourite, <kbd>t</kbd> flag, <kbd>?</kbd> shortcuts, <kbd>Esc</kbd> clear or stop a drag. None fires while typing.</li><li>Every drag has a keyboard way: Move to… and Alt+arrows.</li><li>Counts, the match count and the drag message are polite live regions; a partly failed action is an alert.</li><li>Private, flags and health are words, never colour alone.</li></ul>",
+    "content": "<ul><li>Counts are sentences: “11 of 148 sources match”, “2 selected”.</li><li>Confirm with the count and the verb: “Reject 2 sources?”.</li><li>“Visibility not decided”, “Not scored”, “Never run”.</li></ul>",
+    "dos": [(block(CHIPS_TWO), "Show every filter in use as a chip with the match count.", block(CHIPS_NONE.replace("148 of 148", "11 of 148")), "A narrowed list with no chips hides why sources are missing.")],
+    "sources": ["pages/sources/default", "pages/sources/selected", "pages/sources/grouped", "pages/sources/dragging", "pages/troubleshoot/default", "pages/compare/default"],
+}
+COMPONENTS.extend(SM_COMPONENTS)
+
+
+def pattern_page(c):
+    p = "../"
+    toc = [("overview", "Overview"), ("when", "When to use"), ("structure", "Structure"), ("states", "States"), ("responsive", "Responsive behaviour"),
+           ("accessibility", "Accessibility"), ("content", "Content"), ("do-dont", "Do and don't"), ("sources", "Sources")]
+    out = head(c["name"], c["lead"], p) + f'''<main id="main" class="ds-main">
+<header class="ds-header">
+<p class="ds-kicker">Pattern · Fonti</p>
+<h1>{esc(c["name"])}</h1>
+<p class="ds-lead">{c["lead"]}</p>
+<div class="ds-meta"><span class="ds-pill ds-pill--ok">WCAG 2.2 AA</span><span class="ds-pill">Status: stable</span></div>
+<ul class="ds-toc">{"".join(f'<li><a href="#{s}">{l}</a></li>' for s, l in toc)}</ul>
+</header>
+'''
+    for sid, label in toc:
+        if sid == "do-dont":
+            body = "".join(f'<div class="ds-dodont"><figure class="ds-do"><div class="ds-example__canvas">{a}</div><figcaption>{b}</figcaption></figure>'
+                           f'<figure class="ds-dont"><div class="ds-example__canvas">{x}</div><figcaption>{y}</figcaption></figure></div>' for a, b, x, y in c["dos"])
+        elif sid == "sources":
+            body = "<p>Mocks it was drawn from:</p><ul>" + "".join(f'<li><a href="../../mocks/{s}.html">{s}</a></li>' for s in c["sources"]) + "</ul><p>Styles live in <code>assets/fonti.css</code>, section “pattern: source-manager”.</p>"
+        else:
+            body = c[sid]
+        out += section(sid, label, body)
+    return out + FOOT.format(p=p)
+
+
+PATTERNS = [SM_PATTERN]
+
+
 INHERITED_GROUP = {"admin-logo": "Shell", "app-shell": "Shell", "sidebar-navigation": "Shell", "bottom-navigation": "Shell", "more-tab": "Shell",
                    "back-link-admin": "Shell", "status-flag": "Shell", "auth-page": "Shell", "source-list": "Shell", "source-attention": "Shell",
                    "source-panel": "Shell", "error-page": "Feedback", "skip-link": "Navigation", "tabs": "Navigation", "pagination": "Navigation",
@@ -606,6 +800,8 @@ These pages come from the base design system, unchanged apart from navigation. T
 | All mocks | Linked a vendored copy of the base files in `docs/mocks/assets/base`. | The mocks now link this design system; the copy is gone. |
 | pages/dashboard/default | Running jobs showed "…" for events written. | Shows "—" until the run ends. |
 | dialogs/source-drawer/* | The source address sat between the header and the body, which pushed the body down. | It sits inside the drawer header. |
+| pages/sources/default | A view’s count wrapped one digit to a line beside its options menu, and the score bands broke “scored” mid-word. | `.sm-count` no longer shrinks; `.sm-bands a` has a minimum width and normal wrapping. |
+| pages/sources/selected at 320px | The bulk bar sat over the bottom bar, and “Sort” broke over two lines. | Below 768px `.sm-bulk` and `.sm-moving` sit above the bottom bar; `.sm-view` labels don’t wrap. |
 
 ## Verification
 
@@ -616,14 +812,17 @@ These pages come from the base design system, unchanged apart from navigation. T
 
 ## Changelog
 
-- 17 December 2026: adopted the base design system; kept the {len(list((ROOT / "components").glob("*.html"))) - len(COMPONENTS)} components Fonti's mocks use; added {len(COMPONENTS)} Fonti components.
+- 17 December 2026: adopted the base design system; kept the {len(list((ROOT / "components").glob("*.html"))) - len(COMPONENTS)} components Fonti's mocks use; added {len(COMPONENTS) - len(SM_COMPONENTS)} Fonti components.
+- 18 December 2026: added the source manager (L2-063 to L2-076): {len(SM_COMPONENTS)} components ({", ".join(c["name"].lower() for c in SM_COMPONENTS)}) and the source-manager pattern.
 """
 
 
 def main():
     for c in COMPONENTS:
         (ROOT / "components" / f"{c['slug']}.html").write_text(component_page(c), encoding="utf-8")
-    slugs = {c["slug"] for c in COMPONENTS}
+    for c in PATTERNS:
+        (ROOT / "patterns" / f"{c['slug']}.html").write_text(pattern_page(c), encoding="utf-8")
+    slugs = {c["slug"] for c in COMPONENTS + PATTERNS}
     for folder in ("components", "patterns", "foundations"):
         for f in (ROOT / folder).glob("*.html"):
             if f.stem not in slugs:

@@ -22,6 +22,20 @@ export function line(id: string, name: string, extra: Partial<SourceLineDto> = {
     topics: ['Pregnancy and the early years in the GTA'],
     adapter: null,
     queued: false,
+    score: 82,
+    scoreSet: false,
+    favourite: false,
+    rating: null,
+    tags: [],
+    visibility: 'unknown',
+    troubleshooting: false,
+    healthState: 'working',
+    domain: `${id.replace('_', '')}.example`,
+    foundAt: hoursAgo(24 * 10),
+    attentionSince: null,
+    eventsWritten: 120,
+    access: 'open',
+    matchedIn: [],
     ...extra,
   };
 }
@@ -29,6 +43,9 @@ export function line(id: string, name: string, extra: Partial<SourceLineDto> = {
 export const LIBRARY = line('src_0001', 'Mississauga Library · events', { url: 'https://mississaugalibrary.example/events.rss' });
 
 export const PEEL = line('src_0004', 'Peel Public Health · prenatal classes', {
+  healthState: 'attention',
+  score: 31,
+  attentionSince: hoursAgo(1),
   url: 'https://peelhealth.example/prenatal-classes',
   type: 'html',
   adapter: 'src_0004',
@@ -63,7 +80,11 @@ export const SOURCES: SourcePageDto = {
     types: ['rss', 'jsonApi', 'html'],
     topics: [{ slug: 'gta-pregnancy-early-years', name: 'Pregnancy and the early years in the GTA' }],
     categories: ['Drop-ins and play', 'Health care', 'Prenatal classes and workshops'],
+    tags: ['library', 'peel'],
+    collections: [{ id: 'col_1', name: 'Peel libraries' }],
   },
+  plainSearch: false,
+  filterCounts: null,
 };
 
 const run = (id: string, hours: number, extra: Partial<SourceDetailsDto['recentRuns'][number]> = {}) => ({
@@ -106,6 +127,16 @@ export function details(source: SourceLineDto, extra: Partial<SourceDetailsDto> 
     runCount: 41,
     eventsWritten: 212,
     lastGood: null,
+    score: { total: 82, reliability: 100, yield: 60, freshness: 100, completeness: 40 },
+    stats: { finished: 12, worked: 12, read: 360, written: 144, withEvents: 11, lastWroteAt: hoursAgo(2) },
+    scoreReason: null,
+    note: null,
+    noteChangedAt: null,
+    troubleshootingLog: [],
+    snoozedUntil: null,
+    recoveredAt: null,
+    collections: [],
+    sameDomain: [],
     ...extra,
   };
 }

@@ -1,0 +1,75 @@
+:host {
+  display: block;
+}
+
+.record__score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.record__total {
+  font: var(--text-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.record__total--none {
+  font: var(--text-body-lg);
+}
+
+.record__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.record__form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.record__inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.record__inline > fn-text-field {
+  flex: 1 1 12rem;
+}
+
+/* Beside the field's input, below its label. */
+.record__inline > button {
+  margin-top: var(--space-6);
+}
+
+.record__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.src-past .record__tags li {
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 0 0 var(--space-2);
+  border: var(--border-width-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-full);
+}
+
+.src-past .record__tags li + li {
+  border-top: var(--border-width-hairline) solid var(--color-border-default);
+}
+
+.record__group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
