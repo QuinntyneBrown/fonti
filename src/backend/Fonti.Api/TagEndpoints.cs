@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Fonti.Api;
 
-/// <summary>The tag catalog, creating and editing a tag (L2-078), merging and deleting one (L2-082), the tags of one source, job run or campaign (L2-077), and finding records by tag (L2-079).</summary>
+/// <summary>The tag catalog, creating and editing a tag (L2-078), merging and deleting one (L2-082), the tags of one source, job run or campaign (L2-077), and finding records by tag, with pills (L2-079) or a typed query (L2-081).</summary>
 public static class TagEndpoints
 {
     public static void Map(WebApplication app)
@@ -23,8 +23,8 @@ public static class TagEndpoints
             SourceEndpoints.AnswerAsync(() => removal.DeleteAsync(id, cancellationToken)));
         app.MapGet("/api/tagged", (
                 TagSearch finder, CancellationToken cancellationToken, string? has = null, [FromQuery(Name = "not")] string? leftOut = null, string? match = null,
-                string? search = null, string? kinds = null, int page = 1) =>
-            SourceEndpoints.AnswerAsync(() => finder.FindAsync(new TagSearchRequest(has, leftOut, match, search, kinds, page), cancellationToken)));
+                string? search = null, string? kinds = null, int page = 1, string? query = null) =>
+            SourceEndpoints.AnswerAsync(() => finder.FindAsync(new TagSearchRequest(has, leftOut, match, search, kinds, page, query), cancellationToken)));
         app.MapGet("/api/tagged/{kind}/{id}", (string kind, string id, RecordTags tags, CancellationToken cancellationToken) =>
             SourceEndpoints.AnswerAsync(() => tags.OfAsync(kind, id, cancellationToken)));
         app.MapPost("/api/tagged/{kind}/{id}", (string kind, string id, TagBody body, RecordTags tags, CancellationToken cancellationToken) =>
