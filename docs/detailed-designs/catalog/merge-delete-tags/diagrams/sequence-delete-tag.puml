@@ -1,0 +1,48 @@
+@startuml
+title UML sequence behaviour — Delete a tag
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "TagsPage" as page
+  participant "DeleteTagDialog" as dialog
+  participant "TagRemovalApi" as api
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "TagEndpoints" as ep
+  participant "TagRemoval" as removal
+  participant "CatalogTagRemover" as remover
+  participant "SavedView" as view
+end box
+database "Catalog\nfonti.db" as db
+actor -> page : Delete Peel
+page -> dialog : Opens with Peel; Keep it has the focus
+dialog -> dialog : "2 sources, 1 job and 1 campaign will lose this tag." from the list
+dialog -> api : use("tag_0011")
+api -> ep : GET /api/tags/tag_0011/use with the session (L2-052)
+ep -> removal : UseAsync("tag_0011")
+removal -> remover : UseAsync(11)
+remover -> db : The saved views
+remover -> view : ReferenceTo("peel")
+remover --> removal : TagRemovalUse(Views: Public in Peel needs it)
+removal --> ep : TagUseView
+ep --> api : 200 { shared: […], views: [{ name: "Public in Peel", leavesOut: false }] }
+api --> dialog : "Public in Peel needs it, so it will find no sources." Delete tag can now be chosen
+actor -> dialog : Delete tag
+dialog -> api : remove("tag_0011")
+api -> ep : DELETE /api/tags/tag_0011 with the request token
+ep -> removal : DeleteAsync("tag_0011")
+removal -> remover : DeleteAsync(11)
+remover -> db : The tag, or null: 404 "No tag with that ID."
+remover -> db : Its assignments, counted by kind; the views that reference it
+remover -> db : One save: the assignments and the tag removed. No record and no view is changed
+remover --> removal : TagDeleted(2, 1, 1, Views)
+removal --> ep : TagDeletedView
+ep --> api : 200 { sources: 2, jobs: 1, campaigns: 1, views: […] }
+api --> dialog : The dialog closes
+dialog --> page : removed(Peel)
+page -> page : Peel leaves the search and the list; toast "Deleted “Peel”. Every record was kept."; focus on the row in its place
+@enduml

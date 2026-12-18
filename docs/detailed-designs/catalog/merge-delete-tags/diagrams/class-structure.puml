@@ -1,0 +1,107 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Merge and delete tags
+
+package "Fonti.Domain" {
+  class SavedView {
+    +string Name
+    +string Query
+    +RenameTag(from, to): bool
+    +ReferenceTo(lookup): TagReference?
+  }
+  enum TagReference {
+    Needs
+    LeavesOut
+  }
+  class TagAssignment {
+    +RecordKind Kind
+    +string RecordId
+    +int TagNumber
+    +int Position
+  }
+}
+
+package "Fonti.Application.Tags" {
+  interface ITagRemover {
+    +UseAsync(number): TagRemovalUse?
+    +MergeAsync(number, into): TagMergeResult
+    +DeleteAsync(number): TagDeleted?
+  }
+  class TagRemovalUse <<record>> {
+    +IReadOnlyDictionary<int, int> Shared
+    +IReadOnlyList<ViewReference> Views
+  }
+  class ViewReference <<record>> {
+    +string Name
+    +TagReference Reference
+  }
+  enum TagMergeResult {
+    Merged
+    NoTag
+    NoDestination
+  }
+  class TagDeleted <<record>> {
+    +int Sources
+    +int Jobs
+    +int Campaigns
+    +IReadOnlyList<ViewReference> Views
+  }
+  class TagRemoval {
+    +UseAsync(id): TagUseView
+    +MergeAsync(id, into): TagView
+    +DeleteAsync(id): TagDeletedView
+  }
+  interface ITagStore {
+    +ListAsync(): IReadOnlyList<TagUse>
+  }
+}
+
+package "Fonti.Infrastructure.Catalog" {
+  class CatalogTagRemover
+}
+
+package "@fonti/api" {
+  class TagRemovalApi {
+    +use(id): TagUseDto
+    +merge(id, into): TagDto
+    +remove(id): TagDeletedDto
+  }
+}
+
+package "@fonti/tags" {
+  class MergeTagDialog
+  class DeleteTagDialog
+  class "tag-removal" as words <<functions>> {
+    +mergeEffect(tag, into, shared): parts
+    +deleteEffect(tag): string
+    +nearestTag(tag, others): TagDto?
+    +swapped(filter, from, into): TagFilter
+  }
+}
+
+SavedView ..> TagReference
+TagRemoval --> ITagRemover
+TagRemoval --> ITagStore
+ITagRemover ..> TagRemovalUse
+ITagRemover ..> TagMergeResult
+ITagRemover ..> TagDeleted
+TagRemovalUse --> ViewReference
+TagDeleted --> ViewReference
+ViewReference --> TagReference
+CatalogTagRemover ..|> ITagRemover
+CatalogTagRemover ..> SavedView : RenameTag on a merge, ReferenceTo
+CatalogTagRemover ..> TagAssignment : replaces or removes
+MergeTagDialog --> TagRemovalApi
+DeleteTagDialog --> TagRemovalApi
+MergeTagDialog ..> words
+DeleteTagDialog ..> words
+@enduml

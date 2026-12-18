@@ -26,6 +26,8 @@ export class Dialog {
   readonly drawer = input(false, { transform: booleanAttribute });
   readonly confirm = input(false, { transform: booleanAttribute });
   readonly size = input<'sm' | 'md' | 'lg'>('md');
+  /** While set, Escape and Close leave the dialog open: what it asked for is being saved. */
+  readonly locked = input(false, { transform: booleanAttribute });
   protected readonly id = 'fn-dialog-' + nextId++;
   private readonly modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
   constructor() {
@@ -34,5 +36,9 @@ export class Dialog {
       if (this.open() && !modal.open) modal.showModal();
       else if (!this.open() && modal.open) modal.close();
     });
+  }
+
+  protected dismiss(): void {
+    if (!this.locked()) this.open.set(false);
   }
 }

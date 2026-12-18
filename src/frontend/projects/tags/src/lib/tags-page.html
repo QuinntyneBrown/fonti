@@ -6,7 +6,9 @@
     <fn-find-by-tag [tags]="tags()" (tagsChanged)="refresh()" />
   </fn-tab>
   <fn-tab label="Manage tags">
-    <fn-manage-tags [tags]="tags()" [failed]="failed()" (create)="openDialog(null)" (edit)="openDialog($event)" (retry)="tryAgain()" />
+    <fn-manage-tags [tags]="tags()" [failed]="failed()" (create)="openDialog(null)" (edit)="openDialog($event)" (merge)="openMerge($event)" (remove)="openDelete($event)" (retry)="tryAgain()" />
   </fn-tab>
 </fn-tabs>
 <fn-tag-dialog [(open)]="dialogOpen" [tag]="editing()" [tags]="tags() ?? []" (saved)="saved($event)" />
+<fn-merge-tag-dialog [(open)]="mergeOpen" [tag]="leaving()" [tags]="tags() ?? []" (merged)="merged($event)" />
+<fn-delete-tag-dialog [(open)]="deleteOpen" [tag]="leaving()" (removed)="removed($event)" />

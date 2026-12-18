@@ -36,7 +36,7 @@ public sealed partial class Tag
     public int Number { get; private set; }
 
     /// <summary>Never changes, whatever the tag is renamed to.</summary>
-    public string Id => $"{Prefix}{Number:0000}";
+    public string Id => IdOf(Number);
 
     /// <summary>The name as it is shown.</summary>
     public string Name { get; private set; }
@@ -89,6 +89,9 @@ public sealed partial class Tag
         Description = string.IsNullOrEmpty(kept) ? null : kept;
         return null;
     }
+
+    /// <summary>The ID of the tag with that number, such as tag_0001.</summary>
+    public static string IdOf(int number) => $"{Prefix}{number:0000}";
 
     private static string Kept(string name) => Spaces().Replace(name.Trim(), " ");
 

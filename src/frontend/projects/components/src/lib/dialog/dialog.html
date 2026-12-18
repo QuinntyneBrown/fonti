@@ -5,7 +5,7 @@
   [attr.aria-labelledby]="id"
   [attr.aria-describedby]="description() ? id + '-desc' : null"
   [class.dialog--drawer]="drawer()"
-  (cancel)="$event.preventDefault(); open.set(false)"
+  (cancel)="$event.preventDefault(); dismiss()"
   (close)="!modal.open && open.set(false)"
 >
   <div
@@ -18,7 +18,7 @@
         {{ heading() }}
         <ng-content select="[status]" />
       </h2>
-      <button fnButton iconOnly variant="ghost" aria-label="Close" (click)="open.set(false)">
+      <button fnButton iconOnly variant="ghost" aria-label="Close" [disabled]="locked()" (click)="dismiss()">
         <fn-icon name="x" />
       </button>
       <ng-content select="[headerExtra]" />

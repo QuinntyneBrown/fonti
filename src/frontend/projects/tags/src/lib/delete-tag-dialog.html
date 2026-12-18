@@ -1,0 +1,38 @@
+<fn-dialog [(open)]="open" [locked]="busy()" [heading]="heading()" size="sm">
+  @if (failure() !== undefined) {
+    <fn-alert tone="danger">
+      <p><b>Couldn’t delete the tag.</b> {{ failure() ?? 'Fonti didn’t answer. Nothing changed; try again.' }}</p>
+    </fn-alert>
+  } @else if (unchecked()) {
+    <fn-alert tone="danger">
+      <p><b>Couldn’t check your saved views.</b> Fonti didn’t answer. Nothing changed.</p>
+    </fn-alert>
+  }
+  @if (tag(); as doomed) {
+    <div class="tag-doomed"><fn-tag-pill [name]="doomed.name" [colour]="doomed.colour" /></div>
+  }
+  <p class="tag-effect">{{ effect() }}</p>
+  @if (views(); as found) {
+    @if (found.length) {
+      <div class="tag-views">
+        <p>{{ filtering() }}</p>
+        <ul>
+          @for (view of found; track view.name) {
+            <li>
+              <b>{{ view.name }}</b>
+              {{ view.leavesOut ? 'leaves it out, so it will stop leaving sources out.' : 'needs it, so it will find no sources.' }}
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  } @else if (!unchecked()) {
+    <p class="tag-views" role="status">Checking your saved views…</p>
+  }
+  <button #keep footer fnButton [disabled]="busy()" (click)="open.set(false)">Keep it</button>
+  @if (unchecked()) {
+    <button footer fnButton variant="primary" (click)="check()">Try again</button>
+  } @else {
+    <button footer fnButton variant="danger" [busy]="busy()" [disabled]="!views()" (click)="remove()">{{ busy() ? 'Deleting…' : 'Delete tag' }}</button>
+  }
+</fn-dialog>

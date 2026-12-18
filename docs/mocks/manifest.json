@@ -272,6 +272,7 @@
       "route": "/tags?tab=manage",
       "requirements": [
         "L2-078",
+        "L2-082",
         "L2-077",
         "L2-058",
         "L2-059"
@@ -747,6 +748,51 @@
       "not_applicable": {}
     },
     {
+      "id": "merge-tag",
+      "kind": "dialog",
+      "title": "Merge tags",
+      "opens_from": "tags-manage",
+      "requirements": [
+        "L2-082",
+        "L2-077"
+      ],
+      "states": [
+        "default",
+        "unused",
+        "loading",
+        "error",
+        "none",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "Merge into only offers tags that can be chosen; with none to offer, Merge stays disabled (the none state)."
+      }
+    },
+    {
+      "id": "delete-tag",
+      "kind": "dialog",
+      "title": "Delete a tag",
+      "opens_from": "tags-manage",
+      "requirements": [
+        "L2-082",
+        "L2-077",
+        "L2-069"
+      ],
+      "states": [
+        "default",
+        "unused",
+        "views",
+        "loading",
+        "error",
+        "busy",
+        "failed"
+      ],
+      "not_applicable": {
+        "invalid": "A confirmation with no inputs."
+      }
+    },
+    {
       "id": "stop-campaign",
       "kind": "dialog",
       "title": "Stop campaign",
@@ -824,16 +870,20 @@
       "title": "Tag feedback",
       "opens_from": "tags-manage",
       "requirements": [
-        "L2-078"
+        "L2-078",
+        "L2-082"
       ],
       "states": [
         "success",
-        "saved"
+        "saved",
+        "merged",
+        "deleted",
+        "deleted-searched"
       ],
       "not_applicable": {
-        "info": "Creating and saving a tag either work or fail; nothing is queued.",
+        "info": "Creating, saving, merging and deleting a tag either work or fail; nothing is queued.",
         "warning": "A name that breaks a rule is said beside the field, in the dialog.",
-        "danger": "A save that fails keeps its dialog open and says so there (dialogs/new-tag/failed)."
+        "danger": "A change that fails keeps its dialog open and says so there (dialogs/new-tag/failed, dialogs/merge-tag/failed, dialogs/delete-tag/failed)."
       }
     },
     {

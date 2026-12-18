@@ -56,6 +56,9 @@ P = {
     'star': '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
     'star-filled': '<path fill="currentColor" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
     'pencil': '<path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/><path d="m15 5 4 4"/>',
+    'merge': '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/>',
+    'trash': '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>',
+    'arrow-right': '<path d="M5 12h14M12 5l7 7-7 7"/>',
     'flag': '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 8 2a6 6 0 0 0 3.2-.9 1 1 0 0 1 .8.8v11a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"/>',
 }
 
@@ -1281,7 +1284,7 @@ TAGGED = [
     ('j', 'Prenatal Toronto'), ('j', 'Prenatal Toronto Online'), ('j', 'EarlyON Toronto'), ('j', 'Prenatal Peel'),
     ('c', 'Prenatal Toronto Free'), ('c', 'Postpartum Breastfeeding Newborn Online'), ('c', 'Peel Drop-ins Drop-in'),
 ]
-TAG_REQS = ['L2-078', 'L2-077', 'L2-058', 'L2-059']
+TAG_REQS = ['L2-078', 'L2-082', 'L2-077', 'L2-058', 'L2-059']
 TAG_ORDER = {t[0]: i for i, t in enumerate(TAGS)}
 
 
@@ -1301,7 +1304,9 @@ def tag_row(name, colour, meaning, made, use=None):
     by = f'You · {made}' if made else 'You'
     return (f'<div role="row" class="tag-row"><div role="cell" class="tag-row__tag"><a class="tag-find" href="{pg("tags")}" aria-label="Find records tagged {name}" title="Find records tagged {name}">{pill(name, colour)}</a>{mean}</div>{counts}'
             f'<span role="cell" class="tag-row__by">{by}</span><span role="cell" class="tag-row__acts">'
-            f'<button type="button" class="btn btn--ghost btn--icon" aria-label="Rename or edit {name}" title="Rename or edit" data-mock-href="{dl("edit-tag")}">{I("pencil")}</button></span></div>')
+            f'<button type="button" class="btn btn--ghost btn--icon" aria-label="Rename or edit {name}" title="Rename or edit" data-mock-href="{dl("edit-tag")}">{I("pencil")}</button>'
+            f'<button type="button" class="btn btn--ghost btn--icon" aria-label="Merge {name} into another tag" title="Merge into another tag" data-mock-href="{dl("merge-tag")}">{I("merge")}</button>'
+            f'<button type="button" class="btn btn--ghost btn--icon" data-danger aria-label="Delete {name}" title="Delete" data-mock-href="{dl("delete-tag", "default" if sum(use) else "unused")}">{I("trash")}</button></span></div>')
 
 
 def tags_heading(n=len(TAGS), tab='find'):
@@ -1690,6 +1695,85 @@ def tag_dialog(kind, state):
     return dialog(title, body, foot, dismiss, desc, size=' dialog__panel--sm', alert=al)
 
 
+def records(n):
+    return f'{n} record{"" if n == 1 else "s"}'
+
+
+def merge_effect(name, into):
+    """What a merge will do, in the design's words: each record that holds the merged tag is counted once (L2-082)."""
+    held = [h.split(' ') for _, h in TAGGED if name in h.split(' ')]
+    both = sum(1 for h in held if into in h)
+    stays = f'<b>{into}</b> stays; <b>{name}</b> is removed.'
+    if not held:
+        return f'Nothing is tagged with {name}, so no records change. {stays}'
+    shared = f' {both} already {"has" if both == 1 else "have"} both, so {"it keeps" if both == 1 else "they keep"} one.' if both else ''
+    return f'{records(len(held))} will change to <b>{into}</b>.{shared} {stays}'
+
+
+def merge_dialog(state):
+    """Merge tags (L2-082): the tag, an arrow, the tag that stays, and what will change, before the owner confirms."""
+    dismiss = pg('tags-manage')
+    name, into = ('Twins', 'Breastfeeding') if state == 'unused' else ('Drop-ins', 'Drop-in')
+    others = sorted((t[0] for t in TAGS if t[0] != name), key=str.lower) if state != 'none' else []
+    ro = ' disabled' if state in ('busy', 'none') else ''
+    opts = ''.join(f'<option{" selected" if o == into else ""}>{o}</option>' for o in others)
+    arrow = I('arrow-right', 'icon', 'into')
+    dest = pill(into, TAG_COLOUR[into]) if others else '<span class="tag-merge__none">No other tag</span>'
+    if state == 'loading':
+        effect = 'Counting the records…'
+    elif state == 'error':
+        effect = ''
+    elif state == 'none':
+        effect = 'There is no other tag to merge into.'
+    else:
+        effect = merge_effect(name, into)
+    al = ''
+    if state == 'error':
+        al = fail_alert('<b>Couldn’t count the records.</b> Fonti didn’t answer. Nothing changed.')
+    if state == 'failed':
+        al = fail_alert('<b>Couldn’t merge the tags.</b> Fonti didn’t answer. Nothing changed; try again.')
+    body = (f'<div class="tag-merge">{pill(name, TAG_COLOUR[name])}{arrow}{dest}</div>'
+            f'<div class="field"><label class="field__label" for="merge-into">Merge into</label>'
+            f'<select class="select" id="merge-into" aria-describedby="merge-effect"{ro}>{opts}</select></div>'
+            f'<p class="tag-effect" id="merge-effect" aria-live="polite">{effect}</p>')
+    off = '<button type="button" class="btn btn--primary" disabled>Merge</button>'
+    foot = btn('Cancel', dismiss) + (btn('Try again', dl('merge-tag'), 'btn--primary') if state == 'error' else off if state in ('loading', 'none')
+                                     else btn('Merge', nt('tag-toast', 'merged'), 'btn--primary'))
+    if state == 'busy':
+        foot = btn('Cancel', None, '', None, ' disabled') + busy_btn('Merging…')
+    return dialog('Merge tags', body, foot, dismiss, size=' dialog__panel--sm', alert=al)
+
+
+def delete_tag_dialog(state):
+    """Delete a tag (L2-082): what loses it, and what becomes of a saved view that filters by it, before the owner confirms."""
+    dismiss = pg('tags-manage')
+    name = {'unused': 'Twins', 'views': 'Peel'}.get(state, 'Prenatal')
+    s, j, c = tag_use(name)
+    loses = (f'{s} source{"" if s == 1 else "s"}, {j} job{"" if j == 1 else "s"} and {c} campaign{"" if c == 1 else "s"} will lose this tag.'
+             if s + j + c else 'Nothing is tagged with it.')
+    views = ''
+    if state == 'views':
+        views = ('<div class="tag-views"><p>2 saved views filter by this tag. Each keeps its filter:</p><ul>'
+                 '<li><b>Public in Peel</b> needs it, so it will find no sources.</li>'
+                 '<li><b>Outside Peel</b> leaves it out, so it will stop leaving sources out.</li></ul></div>')
+    if state == 'loading':
+        views = '<p class="tag-views" role="status">Checking your saved views…</p>'
+    al = ''
+    if state == 'error':
+        al = fail_alert('<b>Couldn’t check your saved views.</b> Fonti didn’t answer. Nothing changed.')
+    if state == 'failed':
+        al = fail_alert('<b>Couldn’t delete the tag.</b> Fonti didn’t answer. Nothing changed; try again.')
+    body = (f'<div class="tag-doomed">{pill(name, TAG_COLOUR[name])}</div>'
+            f'<p class="tag-effect" id="delete-effect">{loses} Every record stays — only the tag goes.</p>{views}')
+    done = nt('tag-toast', 'deleted')
+    go = (btn('Try again', dl('delete-tag'), 'btn--primary') if state == 'error' else '<button type="button" class="btn btn--danger" disabled>Delete tag</button>' if state == 'loading'
+          else btn('Delete tag', done, 'btn--danger'))
+    foot = btn('Keep it', dismiss, '', None, ' autofocus') + go
+    if state == 'busy':
+        foot = btn('Keep it', None, '', None, ' disabled') + '<button type="button" class="btn btn--danger" aria-busy="true" disabled><span class="spinner" aria-hidden="true"></span>Deleting…</button>'
+    return dialog(f'Delete ‘{name}’?', body, foot, dismiss, size=' dialog__panel--sm', alert=al)
+
+
 PAGES = {
     'dashboard': ('Dashboard', '/', ['L2-053', 'L2-045', 'L2-057', 'L2-058', 'L2-059'], dashboard_page,
                   ['default', 'loading', 'empty', 'error', 'partial'], {}),
@@ -2013,6 +2097,10 @@ DIALOGS = {
                         dict(CONFIRM_NA, invalid='A confirmation with no inputs.')),
     'new-tag': ('New tag', 'tags-manage', 'default', ['L2-078', 'L2-063'], lambda st: tag_dialog('new', st), ['default', 'invalid', 'busy', 'failed'], {}),
     'edit-tag': ('Rename or edit a tag', 'tags-manage', 'default', ['L2-078', 'L2-063'], lambda st: tag_dialog('edit', st), ['default', 'invalid', 'busy', 'failed', 'unused'], {}),
+    'merge-tag': ('Merge tags', 'tags-manage', 'default', ['L2-082', 'L2-077'], merge_dialog, ['default', 'unused', 'loading', 'error', 'none', 'busy', 'failed'],
+                  {'invalid': 'Merge into only offers tags that can be chosen; with none to offer, Merge stays disabled (the none state).'}),
+    'delete-tag': ('Delete a tag', 'tags-manage', 'default', ['L2-082', 'L2-077', 'L2-069'], delete_tag_dialog, ['default', 'unused', 'views', 'loading', 'error', 'busy', 'failed'],
+                   {'invalid': 'A confirmation with no inputs.'}),
     'stop-campaign': ('Stop campaign', 'campaign', 'default', ['L2-044'], stop_dialog, ['default', 'busy', 'failed'], {'invalid': 'A confirmation with no inputs.'}),
 }
 
@@ -2058,11 +2146,14 @@ NOTES = {
         'warning': lambda: region(toast('warning', 'Campaign 3 used today’s 20,000 requests. It waits until midnight.', ('Open', pg('campaign', 'waiting')), 'clock')),
         'danger': lambda: region(toast('danger', 'Campaign 3 stopped: the language model didn’t answer. Its state is saved; resume when it’s back.', ('Resume', nt('campaign-toast', 'info')), 'alert', True)),
     }, {}),
-    'tag-toast': ('Tag feedback', 'tags-manage', 'default', ['L2-078'], {
+    'tag-toast': ('Tag feedback', 'tags-manage', 'default', ['L2-078', 'L2-082'], {
         'success': lambda: region(toast('success', 'Created “Weekend”.')),
         'saved': lambda: region(toast('success', 'Saved “Prenatal”.')),
-    }, {'info': 'Creating and saving a tag either work or fail; nothing is queued.', 'warning': 'A name that breaks a rule is said beside the field, in the dialog.',
-        'danger': 'A save that fails keeps its dialog open and says so there (dialogs/new-tag/failed).'}),
+        'merged': lambda: region(toast('success', 'Merged “Drop-ins” into “Drop-in”.')),
+        'deleted': lambda: region(toast('success', 'Deleted “Twins”. Every record was kept.')),
+        'deleted-searched': lambda: region(toast('success', 'Deleted “Prenatal”. Every record was kept. It left your search in Find by tag.')),
+    }, {'info': 'Creating, saving, merging and deleting a tag either work or fail; nothing is queued.', 'warning': 'A name that breaks a rule is said beside the field, in the dialog.',
+        'danger': 'A change that fails keeps its dialog open and says so there (dialogs/new-tag/failed, dialogs/merge-tag/failed, dialogs/delete-tag/failed).'}),
     'connection-banner': ('Connection', 'dashboard', 'default', ['L2-057', 'L2-051'], {
         'info': lambda: banner('info', 'Fonti is stopping', 'Running jobs finish their current request and the campaign pauses at its next checkpoint.'),
         'success': lambda: banner('success', 'Reconnected', 'Everything on this page is up to date.'),

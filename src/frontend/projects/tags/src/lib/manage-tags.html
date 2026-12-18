@@ -65,7 +65,7 @@
       @for (tag of shown(); track tag.id) {
         <div role="row" class="tag-row">
           <div role="cell" class="tag-row__tag">
-            <a class="tag-find" [href]="'/tags?has=' + tag.id" [attr.aria-label]="'Find records tagged ' + tag.name">
+            <a #find class="tag-find" [href]="'/tags?has=' + tag.id" [attr.aria-label]="'Find records tagged ' + tag.name">
               <fn-tag-pill [name]="tag.name" [colour]="tag.colour" />
             </a>
             @if (tag.description) {
@@ -90,6 +90,19 @@
               (click)="edit.emit(tag)"
             >
               <fn-icon name="pencil" />
+            </button>
+            <button
+              fnButton
+              variant="ghost"
+              iconOnly
+              title="Merge into another tag"
+              [attr.aria-label]="'Merge ' + tag.name + ' into another tag'"
+              (click)="merge.emit(tag)"
+            >
+              <fn-icon name="merge" />
+            </button>
+            <button fnButton variant="ghost" iconOnly data-danger title="Delete" [attr.aria-label]="'Delete ' + tag.name" (click)="remove.emit(tag)">
+              <fn-icon name="trash" />
             </button>
           </span>
         </div>

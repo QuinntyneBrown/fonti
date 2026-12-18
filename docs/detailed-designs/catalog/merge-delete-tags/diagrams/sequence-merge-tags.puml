@@ -1,0 +1,48 @@
+@startuml
+title UML sequence behaviour — Merge two tags
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "TagsPage" as page
+  participant "MergeTagDialog" as dialog
+  participant "TagRemovalApi" as api
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "TagEndpoints" as ep
+  participant "TagRemoval" as removal
+  participant "CatalogTagRemover" as remover
+  participant "SavedView" as view
+end box
+database "Catalog\nfonti.db" as db
+actor -> page : Merge Drop-ins into another tag
+page -> dialog : Opens with Drop-ins and every tag
+dialog -> dialog : Merge into starts on Drop-in: the same name but for a final "s"
+dialog -> api : use("tag_0008")
+api -> ep : GET /api/tags/tag_0008/use with the session (L2-052)
+ep -> removal : UseAsync("tag_0008")
+removal -> remover : UseAsync(8)
+remover -> db : Records that hold tag 8 and another tag, counted by that tag; the saved views
+remover --> removal : TagRemovalUse(Shared: {7: 1}, Views)
+removal --> ep : TagUseView
+ep --> api : 200 { shared: [{ id: "tag_0007", records: 1 }], views: [] }
+api --> dialog : "2 records will change to Drop-in. 1 already has both, so it keeps one."
+actor -> dialog : Merge
+dialog -> api : merge("tag_0008", "tag_0007")
+api -> ep : POST /api/tags/tag_0008/merge { into: "tag_0007" } with the request token
+ep -> removal : MergeAsync("tag_0008", "tag_0007")
+removal -> remover : MergeAsync(8, 7)
+remover -> db : Both tags; the assignments of tag 8; the records that hold tag 7
+remover -> remover : Each assignment of tag 8 is removed; a record without tag 7 gets it at the same position
+remover -> view : RenameTag("drop-ins", "Drop-in") on every saved view (L2-069)
+remover -> db : One save: the assignments, the views and tag 8 removed
+remover --> removal : Merged
+removal --> ep : The destination with its use
+ep --> api : 200 { id: "tag_0007", name: "Drop-in", sources: 3, jobs: 0, campaigns: 1 }
+api --> dialog : The dialog closes
+dialog --> page : merged(Drop-ins, Drop-in)
+page -> page : The search uses Drop-in; the list drops Drop-ins; toast; focus on the row in its place
+@enduml

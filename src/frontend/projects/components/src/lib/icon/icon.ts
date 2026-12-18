@@ -51,6 +51,9 @@ export type IconName =
   | 'tag'
   | 'tags'
   | 'pencil'
+  | 'merge'
+  | 'trash'
+  | 'arrow-right'
   | 'folder'
   | 'undo';
 

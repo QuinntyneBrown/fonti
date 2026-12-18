@@ -1,0 +1,51 @@
+<fn-dialog [(open)]="open" [locked]="busy()" heading="Merge tags" size="sm">
+  @if (failure() !== undefined) {
+    <fn-alert tone="danger">
+      <p><b>Couldn’t merge the tags.</b> {{ failure() ?? 'Fonti didn’t answer. Nothing changed; try again.' }}</p>
+    </fn-alert>
+  } @else if (uncounted()) {
+    <fn-alert tone="danger">
+      <p><b>Couldn’t count the records.</b> Fonti didn’t answer. Nothing changed.</p>
+    </fn-alert>
+  }
+  @if (tag(); as from) {
+    <div class="tag-merge">
+      <fn-tag-pill [name]="from.name" [colour]="from.colour" />
+      <span class="tag-merge__into" role="img" aria-label="into"><fn-icon name="arrow-right" /></span>
+      @if (destination(); as into) {
+        <fn-tag-pill [name]="into.name" [colour]="into.colour" />
+      } @else {
+        <span class="tag-merge__none">No other tag</span>
+      }
+    </div>
+  }
+  <div class="field">
+    <label class="field__label" for="merge-into">Merge into</label>
+    <select #select class="select" id="merge-into" aria-describedby="merge-effect" [disabled]="busy() || !others().length" (change)="chosen($event)">
+      @for (other of others(); track other.id) {
+        <option [value]="other.id" [selected]="other.id === into()">{{ other.name }}</option>
+      }
+    </select>
+  </div>
+  <p class="tag-effect" id="merge-effect" aria-live="polite">
+    @if (!others().length) {
+      <span>There is no other tag to merge into.</span>
+    } @else if (effect(); as parts) {
+      @for (part of parts; track $index) {
+        @if (part.strong) {
+          <b>{{ part.text }}</b>
+        } @else {
+          <span>{{ part.text }}</span>
+        }
+      }
+    } @else if (!uncounted()) {
+      <span>Counting the records…</span>
+    }
+  </p>
+  <button footer fnButton [disabled]="busy()" (click)="open.set(false)">Cancel</button>
+  @if (uncounted()) {
+    <button footer fnButton variant="primary" (click)="count()">Try again</button>
+  } @else {
+    <button footer fnButton variant="primary" [busy]="busy()" [disabled]="!effect()" (click)="merge()">{{ busy() ? 'Merging…' : 'Merge' }}</button>
+  }
+</fn-dialog>
