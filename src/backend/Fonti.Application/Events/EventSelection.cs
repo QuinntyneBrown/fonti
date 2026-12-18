@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Fonti.Domain.Events;
 using Fonti.Domain.Profiles;
@@ -19,55 +20,95 @@ public interface IEventSorter
     Task<IReadOnlyList<Sorting>> SortAsync(Profile profile, IReadOnlyList<SourceItem> items, CancellationToken cancellationToken);
 }
 
-/// <summary>The events to write, and what was left out and why.</summary>
-public sealed record Selection(IReadOnlyList<OggioEvent> Events, IReadOnlyDictionary<string, int> LeftOut, IReadOnlyList<string> Notes);
+/// <summary>What was left out and why, and the problems met, counted while the events stream past.</summary>
+public sealed class SelectionTally
+{
+    public Dictionary<string, int> LeftOut { get; } = [];
+
+    public List<string> Notes { get; } = [];
+
+    public void Leave(string reason) => LeftOut[reason] = LeftOut.GetValueOrDefault(reason) + 1;
+}
 
 /// <summary>
 /// Chooses which items become events (L2-039, L2-040, L2-042, L2-050). Rules that need no judgement
-/// go first, so that the model is asked only about the items they keep.
+/// go first, so that the model is asked only about the items they keep. Items stream through it:
+/// it holds at most one batch for the model, so that a job's memory does not grow with its source (L2-032).
 /// </summary>
 public sealed partial class EventSelection(IEventSorter sorter)
 {
     /// <summary>Items the model sorts in one question.</summary>
     public const int Batch = 20;
 
-    public async Task<Selection> SelectAsync(
-        Source source, Profile? profile, IReadOnlyList<SourceItem> items, TimeZoneInfo zone, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <summary>The events to write, in the source's order, as the items arrive. What is left out is counted in <paramref name="tally"/>.</summary>
+    public async IAsyncEnumerable<OggioEvent> SelectAsync(
+        Source source,
+        Profile? profile,
+        IAsyncEnumerable<SourceItem> items,
+        TimeZoneInfo zone,
+        DateTimeOffset now,
+        SelectionTally tally,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        Dictionary<string, int> leftOut = [];
-        void Leave(string reason) => leftOut[reason] = leftOut.GetValueOrDefault(reason) + 1;
-
         HashSet<(string, DateTime)> seen = [];
-        List<SourceItem> kept = [];
-        foreach (var item in items)
+        List<SourceItem> batch = [];
+        await foreach (var item in items.WithCancellation(cancellationToken))
         {
             if (Reason(item, profile, zone, now, seen) is { } reason)
             {
-                Leave(reason);
+                tally.Leave(reason);
+            }
+            else if (profile is null)
+            {
+                yield return Map(item, Placement.Unplaced);
             }
             else
             {
-                kept.Add(item);
+                batch.Add(item);
+                if (batch.Count == Batch)
+                {
+                    foreach (var placed in await PlaceAsync(profile, batch, cancellationToken))
+                    {
+                        yield return placed;
+                    }
+
+                    batch.Clear();
+                }
             }
         }
 
-        var placements = profile is null ? [.. kept.Select(_ => (Placement.Unplaced, (string?)null))] : await PlaceAsync(profile, kept, cancellationToken);
-        List<OggioEvent> events = [];
-        List<string> notes = [];
-        foreach (var (item, (placement, reason)) in kept.Zip(placements))
+        if (profile is not null && batch.Count > 0)
         {
-            if (reason is not null)
+            foreach (var placed in await PlaceAsync(profile, batch, cancellationToken))
             {
-                Leave(reason);
-                continue;
+                yield return placed;
             }
-
-            var (written, broken) = OggioEventMapper.Map(item, source.Id, source.EntryUrl, zone, placement);
-            events.Add(written);
-            notes.AddRange(broken);
         }
 
-        return new Selection(events, leftOut, notes);
+        OggioEvent Map(SourceItem item, Placement placement)
+        {
+            var (written, broken) = OggioEventMapper.Map(item, source.Id, source.EntryUrl, zone, placement);
+            tally.Notes.AddRange(broken);
+            return written;
+        }
+
+        async Task<List<OggioEvent>> PlaceAsync(Profile profile, List<SourceItem> sorting, CancellationToken cancellationToken)
+        {
+            List<OggioEvent> placed = [];
+            foreach (var (item, (placement, reason)) in sorting.Zip(await PlacementsAsync(profile, sorting, cancellationToken)))
+            {
+                if (reason is null)
+                {
+                    placed.Add(Map(item, placement));
+                }
+                else
+                {
+                    tally.Leave(reason);
+                }
+            }
+
+            return placed;
+        }
     }
 
     /// <summary>Why an item is left out before any judgement, or null to keep it.</summary>
@@ -102,8 +143,8 @@ public sealed partial class EventSelection(IEventSorter sorter)
     /// <summary>When an event is over. A date alone lasts the whole day, and an event without an end is over once it starts.</summary>
     private static DateTimeOffset Last(EventTime time) => time.HasTime ? time.At : time.At.AddDays(1);
 
-    /// <summary>Each item's placement, or the reason it is left out.</summary>
-    private async Task<List<(Placement Placement, string? Reason)>> PlaceAsync(Profile profile, List<SourceItem> items, CancellationToken cancellationToken)
+    /// <summary>Each item's placement, or the reason it is left out. The model sorts one batch at a time.</summary>
+    private async Task<List<(Placement Placement, string? Reason)>> PlacementsAsync(Profile profile, List<SourceItem> items, CancellationToken cancellationToken)
     {
         List<(Placement, string?)> placed = [];
         foreach (var batch in items.Chunk(Batch))

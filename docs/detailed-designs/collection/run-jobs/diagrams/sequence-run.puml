@@ -28,13 +28,15 @@ runner -> adapter : ReadAsync(cursor, conditional client); --full sends neither 
 alt 304 Not Modified
   adapter --> runner : No items
 else items
-  adapter --> runner : SourceItems; stop at --limit (L2-015)
+  loop each item as it is read, until --limit (L2-015)
+    adapter --> runner : SourceItem
+    runner -> runner : Select and map, in batches of 20 for the model; keep it if its fingerprint changed (L2-017)
+    runner -> writer : Write the event to the temporary file at once, secrets masked (L2-031, L2-034, L2-032)
+  end
 end
-runner -> runner : Select and map, then keep events whose fingerprint changed (L2-017)
 alt nothing new
   runner -> db : Run NothingNew, 0 events, no file (L2-017)
 else new or changed events
-  runner -> writer : Temporary file, secrets masked (L2-031, L2-034)
   alt success
     runner -> writer : Commit and rename
   else failure or Ctrl+C

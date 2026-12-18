@@ -24,6 +24,14 @@ public sealed class FakeSites : IPoliteHttpClient
 
     public FakeSites Has(string url, string body, string type = "text/html; charset=utf-8") => Has(url, Encoding.UTF8.GetBytes(body), type);
 
+    /// <summary>A page whose body is a stream the test makes for each request, such as one that notes how far it was read.</summary>
+    public FakeSites Has(string url, Func<Stream> body, string type)
+    {
+        pages[url] = () => new FetchResult(
+            new Uri(url), 200, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Content-Type"] = type }, body());
+        return this;
+    }
+
     public FakeSites Has(string url, byte[] body, string type)
     {
         pages[url] = () => new FetchResult(

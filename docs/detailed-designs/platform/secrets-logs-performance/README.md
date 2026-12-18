@@ -18,7 +18,22 @@ Three cross-cutting concerns apply to every feature. Secrets never land in Fonti
 - **`RunScope`** — the run that the current work belongs to. It follows the work through every `await`, so `RequestLogHandler` counts each run's requests without being told which run it serves. Log lines carry the run's ID as `RunId`.
 - **`IRunStore`** and **`CatalogRunStore`** — save and list run records. The catalog counts run IDs up, so two runs that start together never share one.
 - **`FontiLog`** — Serilog with one JSON file a day, `logs/fonti-<yyyyMMdd>.log`, kept for 30 days. The finished line is masked, so no property, exception or scope can be forgotten. With `--verbose`, the requests that `RequestLogHandler` logs are also printed on standard error.
-- **Performance** — items stream from adapter to file without buffering, keeping memory under 500 MB for 100,000 items; lists use indexed, paged queries; the CLI starts work within 1 second when it makes no network request (L2-032).
+- **Performance** — items stream from adapter to file: `EventSelection` takes them as they are read and holds at most one batch of 20 for the model, and `RunJobHandler` writes each event as it is chosen, so memory does not grow with the source. `LargeSourceTests` runs a 100,000-item feed of 59 MB through the real adapter, selection and writer. It checks that 25 MB of events are already in the file when the source has been read to its end, and that the process grows by less than 500 MB; it grew by 142 MB. Backend tests may not measure time, so the times below were measured by hand (L2-032, L2-060). The web lists ask the catalog for the recent runs of only the sources a page shows.
+
+  Measured on 18 December 2026, with a release build on an Apple laptop, on a catalog of 10,000 sources and 100,000 runs. One source held the 7.4 MB of fingerprints that a 100,000-item job leaves.
+
+  | What | Target | Measured |
+  |---|---:|---:|
+  | A job of 100,000 items of about 590 bytes, from a local fixture, with recording and testing the fixture | 60 s | 5 s |
+  | `fonti sources`, all 10,000 | 1 s | 0.74 s |
+  | `fonti sources --state approved` | 1 s | 0.65 s |
+  | `fonti topics`, `fonti runs` and `fonti campaign status`, start to end | 1 s | 0.43–0.46 s |
+  | `fonti import` of 100,000 events (50 MB) into SQLite | 60 s | 6.5 s |
+  | Sources and Jobs screens, from a cold load to their first rows | 1 s | 0.36–0.48 s |
+  | A search on the Sources screen, from typing to the result shown | 300 ms | 204–222 ms |
+  | `GET /api/sources` and `GET /api/jobs` | — | 140–280 ms |
+
+  Two costs grow with the catalog and are left to follow-up issues. First, `fonti import` reads a whole file into memory to check it against the schema: 2.6 GB at its peak for 100,000 events. Second, the lists load every source with its fingerprints: one source of 100,000 items adds 40–80 ms to each list.
 
 ## Requirements
 
