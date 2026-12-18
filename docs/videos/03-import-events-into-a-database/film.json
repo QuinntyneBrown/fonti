@@ -1,0 +1,183 @@
+{
+  "title": "Import events into a database",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0.0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 03",
+      "headline": "Import events into a database",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "Finding events is half the job. The other half is putting them somewhere your app can read them."
+        }
+      ]
+    },
+    {
+      "id": "source",
+      "type": "clip",
+      "clip": "source",
+      "theme": "paper",
+      "bars": 5,
+      "kicker": "Real events",
+      "headline": "Straight from *the library*",
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "These are real events, from Toronto Public Library's open data feed. Every program, at every branch, under an open licence."
+        }
+      ]
+    },
+    {
+      "id": "fields",
+      "type": "blocks",
+      "theme": "night",
+      "bars": 6,
+      "kicker": "Oggio's format",
+      "headline": "Only what *the source says*",
+      "groups": [
+        {
+          "title": "From the feed",
+          "columns": 3,
+          "width": 300,
+          "left": -780,
+          "size": 29,
+          "names": [
+            "externalId",
+            "title",
+            "start",
+            "end",
+            "venue",
+            "area",
+            "organiser",
+            "ageMin",
+            "ageMax",
+            "url",
+            "image"
+          ]
+        },
+        {
+          "title": "Not stated, so left out",
+          "columns": 1,
+          "width": 380,
+          "left": 330,
+          "size": 29,
+          "names": [
+            "price",
+            "category"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "We took this weekend's programs for children under six, and wrote them in Oggio's format, in two files a day apart."
+        },
+        {
+          "beat": 13.5,
+          "text": "The feed gives no price or category, so they're left out. Nothing is made up."
+        }
+      ]
+    },
+    {
+      "id": "import",
+      "type": "clip",
+      "clip": "import",
+      "theme": "night",
+      "bars": 16,
+      "kicker": "On your computer",
+      "headline": "One command *per file*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "First, tell Fonti where events should go. Here, a SQLite file called events dot D B."
+        },
+        {
+          "beat": 19.5,
+          "text": "Import the first file, and forty three events go in."
+        },
+        {
+          "beat": 31,
+          "text": "Import it again, and nothing changes. Each event is matched by its I D."
+        },
+        {
+          "beat": 41,
+          "text": "Give it the whole folder, and it reads the files in time order. Fourteen new events, the rest unchanged."
+        },
+        {
+          "beat": 53,
+          "text": "And the library's raw feed? It isn't Oggio's format, so nothing is written at all."
+        }
+      ]
+    },
+    {
+      "id": "rows",
+      "type": "clip",
+      "clip": "rows",
+      "theme": "night",
+      "bars": 5,
+      "kicker": "In the database",
+      "headline": "An ordinary *table*",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "It's an ordinary table, so any tool can read it. Ask what's on tomorrow morning, and there it is."
+        },
+        {
+          "beat": 11.5,
+          "text": "Baby time, toddler time and family time, at libraries across the city."
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "type": "clip",
+      "clip": "code",
+      "theme": "paper",
+      "bars": 5,
+      "kicker": "Your choice",
+      "headline": "SQLite, PostgreSQL or *SQL Server*",
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "The same table works in PostgreSQL and SQL Server. Their connection strings stay in environment variables, never in Fonti."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "clip",
+      "clip": "tests",
+      "theme": "spring",
+      "bars": 5,
+      "kicker": "The proof",
+      "headline": "Fifteen tests *hold it in place*",
+      "lines": [
+        {
+          "beat": 8.5,
+          "text": "Fifteen acceptance tests cover it, from bad files to failures part way through. All fifteen pass."
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 03 · Complete",
+      "headline": "Events, *in your database*",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "Real events, checked before they're written, and matched so they're never doubled."
+        }
+      ]
+    }
+  ]
+}

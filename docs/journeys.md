@@ -20,7 +20,7 @@
 | Run sources in a batch | Run all due sources or a topic, one per site | 2 | 95% |
 | Schedule a source | Run a source on an interval of 15 minutes or more | 2 | 75% |
 | Write events in Oggio’s format | Map items to Oggio events without inventing values | 3 | 95% |
-| Import events into a database | Import an output file into SQLite, PostgreSQL or SQL Server | 3 | 100% |
+| [Import events into a database](videos/03-import-events-into-a-database/03-import-events-into-a-database.mp4) | Import an output file into SQLite, PostgreSQL or SQL Server | 3 | 100% |
 | Fix a failing source | See sources needing attention, retry or rebuild their adapter | 2 | 70% |
 | Run a campaign | Discover, approve, adapt and collect unattended for days | 6 | 75% |
 | Follow a campaign | Watch progress, budgets and coverage by category and municipality | 3 | 30% |
