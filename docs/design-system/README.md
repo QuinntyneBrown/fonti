@@ -56,6 +56,9 @@ The mocks link these files directly, so a token change shows in every mock.
 | [Bulk action bar](components/bulk-action-bar.html) | What can be done to the selected sources, with how many are selected and a way to select every match. | pages/sources/selected, pages/sources/all-matching, pages/sources/partly-failed |
 | [Views and collections panel](components/views-panel.html) | Saved views and the owner’s collections beside the list, with counts, options and the drop targets of a drag. | pages/sources/default, pages/sources/dragging, dialogs/new-collection/default |
 | [Group header](components/group-header.html) | A group of sources, named with how many it holds, their average score and how many need attention, that opens to list them. | pages/sources/grouped |
+| [Tag pill](components/tag-pill.html) | One of the owner’s tags, by name, in the colour the owner gave it. | pages/tags-manage/default, pages/tags-manage/edge, dialogs/new-tag/default |
+| [Colour swatches](components/tag-swatches.html) | Chooses one of the six tag colours, with the chosen one ticked, ringed and named in words. | dialogs/new-tag/default, dialogs/edit-tag/default, dialogs/new-tag/invalid |
+| [Tag list](components/tag-list.html) | Every tag with its meaning, how many sources, jobs and campaigns hold it, who made it and when, and its actions. | pages/tags-manage/default, pages/tags-manage/searched, pages/tags-manage/no-results |
 
 ## Components from the base system
 
@@ -142,5 +145,6 @@ These pages come from the base design system, unchanged apart from navigation. T
 
 ## Changelog
 
-- 17 December 2026: adopted the base design system; kept the 45 components Fonti's mocks use; added 14 Fonti components.
+- 17 December 2026: adopted the base design system; kept the 45 components Fonti's mocks use; added 17 Fonti components.
 - 18 December 2026: added the source manager (L2-063 to L2-076): 5 components (source marks, filter chips, bulk action bar, views and collections panel, group header) and the source-manager pattern.
+- 18 December 2026: added tags (L2-077, L2-078): the 3 components tag pill, colour swatches, tag list, and the twelve `--color-tag-*` tokens with their primitives, from the Tags design. Tags joined the sidebar and the More tab.

@@ -486,6 +486,78 @@
       "bg": "--color-warning-bg",
       "min": 4.5,
       "note": "search words marked in a source row"
+    },
+    {
+      "fg": "--color-tag-spring-fg",
+      "bg": "--color-tag-spring-bg",
+      "min": 4.5,
+      "note": "spring tag pill"
+    },
+    {
+      "fg": "--color-tag-sky-fg",
+      "bg": "--color-tag-sky-bg",
+      "min": 4.5,
+      "note": "sky tag pill"
+    },
+    {
+      "fg": "--color-tag-amber-fg",
+      "bg": "--color-tag-amber-bg",
+      "min": 4.5,
+      "note": "amber tag pill"
+    },
+    {
+      "fg": "--color-tag-plum-fg",
+      "bg": "--color-tag-plum-bg",
+      "min": 4.5,
+      "note": "plum tag pill"
+    },
+    {
+      "fg": "--color-tag-clay-fg",
+      "bg": "--color-tag-clay-bg",
+      "min": 4.5,
+      "note": "clay tag pill"
+    },
+    {
+      "fg": "--color-tag-slate-fg",
+      "bg": "--color-tag-slate-bg",
+      "min": 4.5,
+      "note": "slate tag pill"
+    },
+    {
+      "fg": "--color-tag-spring-fg",
+      "bg": "--color-bg-surface-raised",
+      "min": 3,
+      "note": "spring colour swatch on the dialog"
+    },
+    {
+      "fg": "--color-tag-sky-fg",
+      "bg": "--color-bg-surface-raised",
+      "min": 3,
+      "note": "sky colour swatch on the dialog"
+    },
+    {
+      "fg": "--color-tag-amber-fg",
+      "bg": "--color-bg-surface-raised",
+      "min": 3,
+      "note": "amber colour swatch on the dialog"
+    },
+    {
+      "fg": "--color-tag-plum-fg",
+      "bg": "--color-bg-surface-raised",
+      "min": 3,
+      "note": "plum colour swatch on the dialog"
+    },
+    {
+      "fg": "--color-tag-clay-fg",
+      "bg": "--color-bg-surface-raised",
+      "min": 3,
+      "note": "clay colour swatch on the dialog"
+    },
+    {
+      "fg": "--color-tag-slate-fg",
+      "bg": "--color-bg-surface-raised",
+      "min": 3,
+      "note": "slate colour swatch on the dialog"
     }
   ]
 }

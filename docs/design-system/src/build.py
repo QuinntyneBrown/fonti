@@ -525,6 +525,78 @@ SM_PATTERN = {
 }
 COMPONENTS.extend(SM_COMPONENTS)
 
+# ── Tags (L2-077, L2-078) ──────────────────────────────────────────────────
+_PILLS = '<div class="cluster">' + "".join(M.pill(c, c.lower()) for c in M.TAG_COLOURS) + "</div>"
+_PILL = M.pill("Prenatal", "plum")
+import itertools
+_SW_N = itertools.count()
+_SW = lambda chosen="plum", extra="": (lambda n: '<fieldset class="tag-swatches"><legend>Colour <span>· ' + chosen.capitalize() + '</span></legend>' + "".join(
+    f'<label class="tag-swatch" data-colour="{c.lower()}" title="{c}"{extra if c.lower() == "sky" else ""}><input type="radio" name="ds-colour-{n}" value="{c.lower()}" aria-label="{c}"{" checked" if c.lower() == chosen else ""}>{M.I("check")}</label>'
+    for c in M.TAG_COLOURS) + "</fieldset>")(next(_SW_N))
+_TAGROWS = lambda names: M.tag_table("".join(M.tag_row(*t) for t in M.TAGS if t[0] in names))
+_TAG_PAIRS = [(f"{c} pill", f"--color-tag-{c.lower()}-fg", f"--color-tag-{c.lower()}-bg", 4.5) for c in M.TAG_COLOURS]
+TAG_COMPONENTS = [
+    {"slug": "tag-pill", "name": "Tag pill", "native": "<code>&lt;span&gt;</code>",
+     "lead": "One of the owner’s tags, by name, in the colour the owner gave it.",
+     "overview": "<p>Use wherever a shared tag is shown by name: in Manage tags, in the tag dialog’s preview and, later, on the records that hold it (L2-077, L2-078). The colour is the owner’s choice and means nothing by itself; the name always shows.</p>",
+     "anatomy": (block(_PILL), [("Fill", "The soft colour of the tag."), ("Name", "As the owner wrote it, capitals kept, in the strong colour of the tag.")]),
+     "variants": [("Six colours", block(_PILLS), "Spring, Sky, Amber, Plum, Clay and Slate. A tag made by tagging a record is Slate."),
+                  ("Long name", block(M.pill("Prenatal classes at hospitals and birth centres in Peel 2027", "plum"), "14rem"), "A name is cut with an ellipsis, never wrapped.")],
+     "sizes": ("13px by default, and 11px with <code>tag-pill--sm</code> for a row that holds many.", block(f'<div class="cluster">{_PILL}{M.pill("Prenatal", "plum", True)}</div>')),
+     "states": None, "responsive": ["It never grows wider than what holds it.", "The same at every width."],
+     "theming": "Each colour is a pair of tokens, text on fill, with its own values in light and in dark.", "themes": block(_PILLS),
+     "a11y": a11y("Text. No role of its own.", "The name is the label. The colour is never the only thing that tells two tags apart.", _TAG_PAIRS),
+     "content": ["The name as the owner wrote it: “EarlyON”, not “earlyon”.", "No “#” before the name; the pill already says it is a tag."],
+     "dos": [(block(_PILL), "Show the name.", block('<span class="tag-pill" data-colour="plum" style="min-width: 1.5rem;">&nbsp;</span>'), "A dot of colour alone says nothing to someone who can’t tell plum from clay."),
+             (block(_PILLS), "Use the six colours.", block('<span class="tag-pill" style="background: var(--color-danger-bg); color: var(--color-danger-fg);">Prenatal</span>'), "The danger colours mean something is wrong.")],
+     "tokens": [f"--color-tag-{c.lower()}-{k}" for c in M.TAG_COLOURS for k in ("bg", "fg")] + ["--radius-full", "--text-caption"],
+     "code": '<span class="tag-pill" data-colour="plum">Prenatal</span>',
+     "classes": [(".tag-pill", "The pill; Slate without a colour."), ('[data-colour="spring|sky|amber|plum|clay|slate"]', "Its colour."), (".tag-pill--sm", "The small size.")],
+     "sources": ["pages/tags-manage/default", "pages/tags-manage/edge", "dialogs/new-tag/default"]},
+
+    {"slug": "tag-swatches", "name": "Colour swatches", "native": "<code>&lt;fieldset&gt;</code> of <code>&lt;input type=\"radio\"&gt;</code>",
+     "lead": "Chooses one of the six tag colours, with the chosen one ticked, ringed and named in words.",
+     "overview": '<p>Use in the tag dialog (L2-078). It is a group of radio buttons drawn as round swatches. The preview below it shows the <a href="tag-pill.html">tag pill</a> in the chosen colour.</p>',
+     "anatomy": (block(_SW()), [("Legend", "“Colour”, then the name of the chosen colour."), ("Swatch", "A 32px round target in the strong colour of the tag."), ("Tick and ring", "On the chosen swatch.")]),
+     "variants": [("Plum chosen", block(_SW()), ""), ("Spring chosen", block(_SW("spring")), "A new tag starts on Spring.")],
+     "sizes": None,
+     "states": [("Swatch", [("Default and chosen", block(_SW("amber"))), ("Focus", block(_SW("clay", ' data-state="focus"')))])],
+     "responsive": ["The swatches wrap onto a second line when six do not fit.", "Each keeps its 32px target at every width."],
+     "theming": "A swatch is the tag’s text colour, so it is dark in light and light in dark; the tick is the dialog’s surface.", "themes": block(_SW()),
+     "a11y": a11y("A radio group in a fieldset with a legend (WAI-ARIA radio group, with the browser’s own radio buttons).", "Each radio is named by its colour, “Plum”. The legend names the chosen colour in words too.",
+                  [(f"{c} swatch on the dialog", f"--color-tag-{c.lower()}-fg", "--color-bg-surface-raised", 3) for c in M.TAG_COLOURS] + [RING],
+                  keys=[("<kbd>Tab</kbd>", "Moves to the chosen swatch, then on."), ("<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>", "Choose the previous or next colour."), ("<kbd>Space</kbd>", "Chooses the focused colour.")],
+                  focus="The focused swatch has the shared focus ring outside its own ring.", touch="Each swatch is 32px with 12px between them, above the 24px minimum."),
+     "content": ["Name colours as the design system does: Spring, Sky, Amber, Plum, Clay, Slate.", "Don’t give a colour a meaning, such as “red for broken”."],
+     "dos": [(block(_SW()), "Say the chosen colour in words.", block(_SW().replace("<span>· Plum</span>", "")), "A ring alone is hard to see for some, and says nothing to a screen reader between swatches."),
+             (block(_SW()), "Keep one choice always made.", block(_SW("none")), "A tag always has a colour; an empty group has no place to start.")],
+     "tokens": [f"--color-tag-{c.lower()}-fg" for c in M.TAG_COLOURS] + ["--color-bg-surface-raised", "--color-fg-default", "--color-focus-ring", "--radius-full"],
+     "code": '<fieldset class="tag-swatches">\n  <legend>Colour <span>· Plum</span></legend>\n  <label class="tag-swatch" data-colour="plum" title="Plum">\n    <input type="radio" name="colour" value="plum" aria-label="Plum" checked>\n    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>\n  </label>\n  …\n</fieldset>',
+     "classes": [(".tag-swatches", "The group."), (".tag-swatch", "One swatch around its radio button."), ('[data-colour]', "Its colour."), (".tag-preview", "The preview line under the fields."), (".tag-name-foot", "The help and the count under Name.")],
+     "sources": ["dialogs/new-tag/default", "dialogs/edit-tag/default", "dialogs/new-tag/invalid"]},
+
+    {"slug": "tag-list", "name": "Tag list", "native": "<code>&lt;div role=\"table\"&gt;</code>",
+     "lead": "Every tag with its meaning, how many sources, jobs and campaigns hold it, who made it and when, and its actions.",
+     "overview": '<p>Use in Manage tags (L2-078), under its tools: Find a tag, Sort and how many tags are unused. Each row shows the <a href="tag-pill.html">tag pill</a>.</p>',
+     "anatomy": (block(M.tag_tools() + _TAGROWS(("Prenatal",))), [("Tools", "Find a tag with Clear, Sort, and the number unused."), ("Tag", "The pill, and its meaning or “No description”."), ("Numbers", "Sources, jobs and campaigns, each its own number."), ("Made by", "Who, and the day."), ("Action", "Rename or edit.")]),
+     "variants": [("Rows", block(_TAGROWS(("Prenatal", "Breastfeeding", "Twins"))), "A tag with a meaning, one without, and one nothing holds."),
+                  ("Searching", block(M.tag_tools("birth") + _TAGROWS(("Prenatal", "Postpartum"))), "Clear appears once there is text."),
+                  ("No match", block(M.tag_tools("swimming") + '<p class="tag-none" role="status">No tag name or description contains “swimming”.</p>'), "")],
+     "sizes": None, "states": None,
+     "responsive": ["Below 768px a row stacks: the tag, then the three numbers each with its label, then who made it and the action.", "From 768px the labels become column headings and each row is one line of six columns.", "Find a tag takes the full width below 768px."],
+     "theming": "Rows are divided by hairlines on the page; a zero is muted, not hidden.", "themes": block(_TAGROWS(("Prenatal", "Twins"))),
+     "a11y": a11y("A table of rows and cells; the search is a search landmark.", "Each action names its tag: “Rename or edit Prenatal”. Each number keeps its label for screen readers at every width.",
+                  [("Text on page", "--color-fg-default", "--color-bg-canvas", 4.5), ("Muted text on page", "--color-fg-muted", "--color-bg-canvas", 4.5), RING], keys=LINK_KEYS),
+     "content": ["“No description”, in italics, for a tag without a meaning.", "Numbers are plain: 0, not a dash.", "The owner is “You”."],
+     "dos": [(block(_TAGROWS(("Twins",))), "List a tag nothing holds, with zeros.", block('<p class="tag-none">No tags are in use.</p>'), "Hiding unused tags hides the ones the owner just made."),
+             (block(_TAGROWS(("Prenatal",))), "Keep three numbers.", block(M.tag_table(M.tag_row("Prenatal", "plum", "Classes and care before birth.", "May 2").replace("<span>Sources </span><b>3</b>", "<span>Records </span><b>7</b>"))), "One total hides whether a tag is on sources or only on old job runs.")],
+     "tokens": ["--color-border-default", "--color-fg-muted", "--color-fg-default", "--font-family-mono", "--text-caption", "--text-body-sm"],
+     "code": '<div class="tag-table" role="table" aria-label="Tags">\n  <div role="row" class="tag-heads"><span role="columnheader">Tag</span>…</div>\n  <div role="row" class="tag-row">\n    <div role="cell" class="tag-row__tag"><span class="tag-pill" data-colour="plum">Prenatal</span><p>Classes and care before birth.</p></div>\n    <span role="cell" class="tag-count"><span>Sources </span><b>3</b></span>\n    …\n    <span role="cell" class="tag-row__by">You · May 2</span>\n    <span role="cell" class="tag-row__acts"><button type="button" class="btn btn--ghost btn--icon" aria-label="Rename or edit Prenatal">…</button></span>\n  </div>\n</div>',
+     "classes": [(".tag-tools", "Find a tag, Sort and the unused count."), (".tag-table, .tag-heads, .tag-row", "The list, its headings and a row."), (".tag-count", "One number with its label; <code>data-zero</code> mutes a zero."), (".tag-none", "The line when a search finds nothing."), (".tag-lock, .tag-tabs", "The lock line and the tabs under the Tags heading.")],
+     "sources": ["pages/tags-manage/default", "pages/tags-manage/searched", "pages/tags-manage/no-results", "pages/tags-manage/edge"]},
+]
+COMPONENTS.extend(TAG_COMPONENTS)
+
 
 def pattern_page(c):
     p = "../"
@@ -814,6 +886,7 @@ These pages come from the base design system, unchanged apart from navigation. T
 
 - 17 December 2026: adopted the base design system; kept the {len(list((ROOT / "components").glob("*.html"))) - len(COMPONENTS)} components Fonti's mocks use; added {len(COMPONENTS) - len(SM_COMPONENTS)} Fonti components.
 - 18 December 2026: added the source manager (L2-063 to L2-076): {len(SM_COMPONENTS)} components ({", ".join(c["name"].lower() for c in SM_COMPONENTS)}) and the source-manager pattern.
+- 18 December 2026: added tags (L2-077, L2-078): the {len(TAG_COMPONENTS)} components {", ".join(c["name"].lower() for c in TAG_COMPONENTS)}, and the twelve `--color-tag-*` tokens with their primitives, from the Tags design. Tags joined the sidebar and the More tab.
 """
 
 
