@@ -31,4 +31,7 @@
     </div>
     <div class="dialog__footer"><ng-content select="[footer]" /></div>
   </div>
+  @if (open()) {
+    <fn-toasts />
+  }
 </dialog>

@@ -1,0 +1,36 @@
+@startuml
+title UML sequence behaviour — Generate an adapter from the source drawer
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "GenerateAdapter dialog" as dialog
+  participant "SourcesApi" as client
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "SourceActionEndpoints" as ep
+  participant "AdapterGenerations" as generations
+  participant "GenerateAdapterHandler" as handler
+end box
+participant "Language model" as model
+participant "The source's site" as site
+actor -> dialog : Generate adapter (L2-055)
+dialog -> client : generate(src_0011)
+client -> ep : POST /api/sources/src_0011/adapter
+ep -> generations : Start, unless one runs for this source
+generations ->> handler : Run in a scope of its own, reporting each step
+ep --> dialog : 202 and step record
+handler -> site : One live request through the polite client (L2-014, L2-011)
+handler -> model : Write the adapter and its expected items (L2-013)
+handler -> handler : Safety check, then the test against the fixture (L2-030)
+loop every second while it runs
+  dialog -> client : generation(src_0011)
+  client -> ep : GET /api/sources/src_0011/adapter
+  ep --> dialog : The step that started last
+end
+handler --> generations : Registered, or the problems of the last try
+dialog --> actor : "Adapter registered" with its code, or "Adapter not registered" with why (L2-013)
+@enduml

@@ -16,12 +16,17 @@ export class SourcesPage {
     this.list = page.getByRole('region', { name: 'All sources' });
     this.search = page.getByRole('searchbox', { name: 'Search sources by name or address' });
     this.needsYou = page.getByRole('region', { name: 'Needs you' });
-    this.drawer = page.getByRole('dialog');
+    this.drawer = page.getByRole('dialog').first();
     this.pages = page.getByRole('navigation', { name: 'Pages' });
   }
 
   async open(path = '/sources'): Promise<void> {
     await this.page.goto(path);
+  }
+
+  /** A dialog over the drawer, such as "Approve this source?". */
+  dialog(name: string): Locator {
+    return this.page.getByRole('dialog', { name, exact: true });
   }
 
   /** A tab, such as "Awaiting review". */

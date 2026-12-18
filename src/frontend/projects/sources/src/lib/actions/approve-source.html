@@ -1,0 +1,44 @@
+@let s = source();
+<fn-dialog [(open)]="open" size="sm" [heading]="forbids() ? 'This source can’t be approved' : 'Approve this source?'">
+  @if (forbids()) {
+    <fn-alert tone="danger">
+      <p>
+        <b>Its terms forbid automated access</b>, so Fonti won’t run it, even for local use. Reject it to keep it out
+        of later campaigns.
+      </p>
+    </fn-alert>
+  } @else if (failed() !== undefined) {
+    <fn-alert tone="danger">
+      <p><b>Couldn’t approve it.</b> {{ failed() ?? 'The catalog didn’t answer. Your choice is kept; try again.' }}</p>
+    </fn-alert>
+  }
+  <p class="dialog__desc">
+    {{ s.line.name }} runs once its adapter passes a test.{{ terms() ? ' Record what its terms say first.' : '' }}
+  </p>
+  @if (terms(); as url) {
+    <fn-radio-group
+      name="verdict"
+      legend="The terms of use (required)"
+      [options]="verdicts"
+      [value]="verdict()"
+      (valueChange)="choose($event)"
+      [error]="invalid()"
+      [disabled]="busy()"
+    >
+      <a [href]="url" target="_blank" rel="noopener noreferrer">
+        Read the terms at {{ address(url) }}<fn-icon name="external" size="sm" /><span class="sr-only">&ngsp;(opens in a new tab)</span>
+      </a>
+    </fn-radio-group>
+  }
+  <ng-container ngProjectAs="[footer]">
+    @if (forbids()) {
+      <button fnButton (click)="choose('')">Back</button>
+      <button fnButton variant="primary" (click)="reject()">Reject instead</button>
+    } @else {
+      <button fnButton [disabled]="busy()" (click)="open.set(false)">Cancel</button>
+      <button fnButton variant="primary" [busy]="busy()" (click)="approve()">
+        {{ busy() ? 'Approving…' : failed() !== undefined ? 'Try again' : 'Approve' }}
+      </button>
+    }
+  </ng-container>
+</fn-dialog>

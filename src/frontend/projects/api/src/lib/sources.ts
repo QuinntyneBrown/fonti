@@ -90,6 +90,44 @@ export interface SourceDetailsDto {
   lastGood: SourceRunDto | null;
 }
 
+export type GenerationStep = 'record' | 'write' | 'check' | 'test';
+
+/** How generating an adapter is going (L2-013). */
+export interface GenerationDto {
+  running: boolean;
+  /** The step that started last, or null if none did. */
+  step: GenerationStep | null;
+  /** Whether the adapter passed its test and was registered; null while it runs or if it never ran. */
+  registered: boolean | null;
+  items: number;
+  /** What was wrong with the last try. */
+  problems: string[];
+  codePath: string | null;
+  /** Why it could not start or carry on. */
+  error: string | null;
+}
+
+/** A fixture that was recorded (L2-014). */
+export interface FixtureDto {
+  items: number;
+  url: string;
+}
+
+/** How an adapter did against its fixture (L2-014). */
+export interface AdapterTestDto {
+  passed: boolean;
+  expected: number;
+  found: number;
+  problems: string[];
+}
+
+/** Why an action on a source didn't happen: what Fonti said, or null if it didn't answer. */
+export class ActionRefused extends Error {
+  constructor(readonly reason: string | null) {
+    super(reason ?? 'Fonti didn’t answer.');
+  }
+}
+
 export interface SourceQuery {
   tab?: SourceTab;
   search?: string;
@@ -119,6 +157,58 @@ export class SourcesApi {
     } catch (problem) {
       if (problem instanceof HttpErrorResponse && problem.status === 404) return null;
       throw problem;
+    }
+  }
+
+  approve(id: string, terms: TermsVerdict | null): Promise<SourceDetailsDto> {
+    return this.act(id, 'approve', { terms });
+  }
+
+  reject(id: string, reason: string): Promise<SourceDetailsDto> {
+    return this.act(id, 'reject', { reason });
+  }
+
+  retire(id: string): Promise<SourceDetailsDto> {
+    return this.act(id, 'retire', {});
+  }
+
+  /** @param every An interval such as 30m, 6h or 1d. */
+  schedule(id: string, every: string): Promise<SourceDetailsDto> {
+    return this.act(id, 'schedule', { every });
+  }
+
+  recordFixture(id: string): Promise<FixtureDto> {
+    return this.act(id, 'fixture', {});
+  }
+
+  testAdapter(id: string): Promise<AdapterTestDto> {
+    return this.act(id, 'test', {});
+  }
+
+  /** Starts generating an adapter, or answers with the generation that is already running. */
+  generate(id: string): Promise<GenerationDto> {
+    return this.act(id, 'adapter', {});
+  }
+
+  /** The source's latest generation, or null if none ran since Fonti started. */
+  async generation(id: string): Promise<GenerationDto | null> {
+    try {
+      return await firstValueFrom(
+        this.http.get<GenerationDto | null>(`${this.base}/sources/${encodeURIComponent(id)}/adapter`, { context: this.context }),
+      );
+    } catch {
+      throw new ActionRefused(null);
+    }
+  }
+
+  private async act<T>(id: string, action: string, body: object): Promise<T> {
+    try {
+      return await firstValueFrom(
+        this.http.post<T>(`${this.base}/sources/${encodeURIComponent(id)}/${action}`, body, { context: this.context }),
+      );
+    } catch (problem) {
+      const said = problem instanceof HttpErrorResponse && problem.status >= 400 && problem.status < 500 ? problem.error?.title : null;
+      throw new ActionRefused(typeof said === 'string' ? said : null);
     }
   }
 }

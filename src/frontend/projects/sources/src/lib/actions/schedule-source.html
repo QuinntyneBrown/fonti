@@ -1,0 +1,20 @@
+<fn-dialog [(open)]="open" size="sm" [heading]="'Schedule ' + source().line.name">
+  @if (failed() !== undefined) {
+    <fn-alert tone="danger">
+      <p><b>Couldn’t save the schedule.</b> {{ failed() ?? 'The catalog didn’t answer. Try again.' }}</p>
+    </fn-alert>
+  }
+  <fn-interval-field
+    controlId="schedule-every"
+    label="Run every"
+    help="At least 15 minutes. The next run is counted from the last successful one."
+    [error]="invalid()"
+    [disabled]="busy()"
+    [(count)]="count"
+    [(unit)]="unit"
+  />
+  <button footer fnButton [disabled]="busy()" (click)="open.set(false)">Cancel</button>
+  <button footer fnButton variant="primary" [busy]="busy()" (click)="save()">
+    {{ busy() ? 'Saving…' : failed() !== undefined ? 'Try again' : 'Save schedule' }}
+  </button>
+</fn-dialog>
