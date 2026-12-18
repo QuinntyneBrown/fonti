@@ -1,0 +1,52 @@
+@startuml
+title UML sequence behaviour — A query that cannot be read, and back to tags
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "FindByTag" as find
+  participant "QueryEditor" as editor
+  participant "FinderState" as state
+  participant "TaggedApi" as tapi
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "TagEndpoints" as ep
+  participant "TagSearch" as search
+  participant "TagQuery" as parser
+  participant "CatalogRecordFinder" as finder
+end box
+database "Catalog\nfonti.db" as db
+actor -> editor : Types tags has all ("Prenatal", "Toronot") and not
+editor -> find : textChange
+find -> state : setQuery(text)
+find -> tapi : find(search)
+tapi -> ep : GET /api/tagged?query=…
+ep -> search : FindAsync(request)
+search -> finder : TagNamesAsync()
+search -> parser : Parse(text, tags)
+parser -> parser : "Toronot" is no tag: it is the first thing wrong, before the query ends too early
+parser --> search : QueryException("No tag called “Toronot”", 27)
+search --> ep : The exception
+ep --> tapi : 400 { title: "No tag called “Toronot”", position: 27 }
+tapi --> find : SearchFailed with refused
+find -> editor : error: the words and the position
+editor -> editor : Marks the editor invalid; the alert says "No tag called “Toronot” at character 27"
+find -> find : Hides the last rows behind "Fix the query to see results"; the three numbers show 0
+actor -> editor : Corrects Toronot to Toronto and removes "and not"
+editor -> find : textChange
+find -> tapi : find(search)
+tapi -> ep : GET /api/tagged?query=…
+ep --> tapi : 200 TaggedPage
+tapi --> find : The page
+find -> editor : error: none
+find -> find : Shows the rows again, without loading the page
+actor -> editor : Chooses Back to tags
+editor -> find : back
+find -> state : setQuery(null): the address loses query; has, not and match were never changed
+find -> tapi : find({ has, not, any, text, kinds, page })
+tapi --> find : The page of the picker's search
+find -> find : Shows the picker with its tags and its match; the focus goes to Edit as query
+@enduml

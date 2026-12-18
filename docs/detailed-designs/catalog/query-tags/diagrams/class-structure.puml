@@ -1,0 +1,108 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Edit a tag search as a query
+
+package "Fonti.Domain" {
+  abstract class TagCondition
+  class HasTag {
+    +int Number
+  }
+  class AllOf {
+    +TagCondition[] Of
+  }
+  class AnyOf {
+    +TagCondition[] Of
+  }
+  class NotOf {
+    +TagCondition Of
+  }
+  class IsKind {
+    +RecordKind Kind
+  }
+  class Titled {
+    +string Text
+    +bool Whole
+    +Holds(title): bool
+  }
+  class InStatus {
+    +string Text
+    +bool Whole
+    +Holds(status): bool
+  }
+}
+
+package "Fonti.Application" {
+  class TagQuery {
+    +{static} Longest = 1000
+    +{static} Deepest = 20
+    +{static} Parse(text, tags): TagCondition
+  }
+  class QueryException {
+    +string Message
+    +int Position
+  }
+  class InvalidInputException
+  interface IRecordFinder {
+    +TagNamesAsync(): Dictionary<string, int>
+    +CountAsync(query): RecordCounts
+    +ListAsync(query, kind, skip, take): FoundRecord[]
+  }
+  class RecordQuery {
+    +TagCondition Tags
+    +string? Text
+    +Dictionary<string, string> ProfileNames
+  }
+  class TagSearch {
+    +FindAsync(request): TaggedPage
+  }
+  class TagSearchRequest {
+    +string? Query
+    +string? Has
+    +string? Not
+    +string? Match
+    +string? Search
+    +string? Kinds
+    +int Page
+  }
+}
+
+package "Fonti.Infrastructure" {
+  class CatalogRecordFinder
+  class TagConditionSql {
+    +{static} Predicate(condition, kind, catalog, profiles)
+  }
+  class RecordFieldSql {
+    +{static} Titled(catalog, kind, title, profileNames)
+    +{static} Names(kind, status): bool
+    +{static} InStatus(catalog, kind, status)
+  }
+}
+
+TagCondition <|-- HasTag
+TagCondition <|-- AllOf
+TagCondition <|-- AnyOf
+TagCondition <|-- NotOf
+TagCondition <|-- IsKind
+TagCondition <|-- Titled
+TagCondition <|-- InStatus
+InvalidInputException <|-- QueryException
+TagQuery ..> TagCondition : builds
+TagQuery ..> QueryException : throws
+TagSearch --> TagQuery
+TagSearch --> IRecordFinder
+TagSearch ..> TagSearchRequest
+RecordQuery --> TagCondition
+IRecordFinder ..> RecordQuery
+CatalogRecordFinder ..|> IRecordFinder
+CatalogRecordFinder --> TagConditionSql
+TagConditionSql --> RecordFieldSql
+@enduml

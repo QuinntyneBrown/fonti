@@ -48,6 +48,12 @@ public static class SourceEndpoints
         {
             return Results.Problem(title: problem.Message, statusCode: StatusCodes.Status404NotFound);
         }
+        catch (Application.Tags.QueryException problem)
+        {
+            // A query that cannot be read says where (L2-081).
+            return Results.Problem(
+                title: problem.Message, statusCode: StatusCodes.Status400BadRequest, extensions: new Dictionary<string, object?> { ["position"] = problem.Position });
+        }
         catch (FontiException problem)
         {
             return Results.Problem(title: problem.Message, statusCode: StatusCodes.Status400BadRequest);

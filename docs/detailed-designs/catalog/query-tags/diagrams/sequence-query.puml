@@ -1,0 +1,54 @@
+@startuml
+title UML sequence behaviour — Open the editor and run a query
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "FindByTag" as find
+  participant "QueryEditor" as editor
+  participant "FinderState" as state
+  participant "TaggedApi" as tapi
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "TagEndpoints" as ep
+  participant "TagSearch" as search
+  participant "TagQuery" as parser
+  participant "CatalogRecordFinder" as finder
+end box
+database "Catalog\nfonti.db" as db
+actor -> find : Chooses Edit as query, with Prenatal and Toronto needed
+find -> state : setQuery(expression(filter)): tags has all ("Prenatal", "Toronto")
+state -> state : The address gains query=…; has, not and match stay
+find -> editor : Shows it with the text; the editor takes the focus
+find -> tapi : find({ query, text, kinds, page })
+tapi -> ep : GET /api/tagged?query=tags has all ("Prenatal", "Toronto")
+ep -> search : FindAsync(request)
+search -> finder : TagNamesAsync()
+finder -> db : SELECT LookupName, Number FROM Tags
+search -> parser : Parse(text, tags)
+parser --> search : AllOf[HasTag(1), HasTag(2)]
+search -> finder : CountAsync(query), then ListAsync for each kind on the page
+finder -> db : One query for each kind, filtered and paged
+search --> ep : TaggedPage
+ep --> tapi : 200: the same 5 records as the picker found
+tapi --> find : The page
+find -> find : "5 records match the query"; no tag outlined
+actor -> editor : Adds: and (kind = source or status = failed)
+editor -> find : textChange
+find -> state : setQuery(text)
+find -> tapi : find(search)
+tapi -> ep : GET /api/tagged?query=…
+ep -> search : FindAsync(request)
+search -> parser : Parse(text, tags)
+parser --> search : AllOf[AllOf[HasTag(1), HasTag(2)], AnyOf[IsKind(Source), InStatus("failed", whole)]]
+search -> finder : CountAsync, ListAsync
+finder -> finder : For sources IsKind is everything; for jobs it is nothing, so the status decides; for campaigns neither holds
+finder -> db : Number IN (SELECT …) for each tag and for the failed runs, values as parameters
+search --> ep : TaggedPage: 2 sources, 1 job, 0 campaigns
+ep --> tapi : 200
+tapi --> find : The page
+find -> find : "3 records match the query"
+@enduml

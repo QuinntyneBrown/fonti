@@ -11,6 +11,9 @@ public interface IRecordFinder
     /// <summary>Which of these numbers are tags.</summary>
     Task<IReadOnlyList<int>> TagsAsync(IReadOnlyCollection<int> numbers, CancellationToken cancellationToken);
 
+    /// <summary>Each tag's number by the name it is found by (<see cref="Tag.LookupOf"/>).</summary>
+    Task<IReadOnlyDictionary<string, int>> TagNamesAsync(CancellationToken cancellationToken);
+
     /// <summary>How many records of each kind match.</summary>
     Task<RecordCounts> CountAsync(RecordQuery query, CancellationToken cancellationToken);
 
@@ -20,10 +23,10 @@ public interface IRecordFinder
     Task<IReadOnlyList<FoundRecord>> ListAsync(RecordQuery query, RecordKind kind, int skip, int take, CancellationToken cancellationToken);
 }
 
-/// <param name="Tags">What a record's tags must satisfy.</param>
+/// <param name="Tags">What a record must satisfy.</param>
 /// <param name="Text">Kept if a record's title, or the name of one of its tags, contains it, whatever its capitals; null for no text.</param>
-/// <param name="TitledProfiles">The IDs of the profiles whose name contains the text: a campaign is titled by its profile, which is a file.</param>
-public sealed record RecordQuery(TagCondition Tags, string? Text, IReadOnlyList<string> TitledProfiles);
+/// <param name="ProfileNames">Each profile's name by its ID: a campaign is titled by its profile, which is a file. Empty when no title is asked about.</param>
+public sealed record RecordQuery(TagCondition Tags, string? Text, IReadOnlyDictionary<string, string> ProfileNames);
 
 /// <param name="Empty">The catalog holds no source, no job run and no campaign at all.</param>
 public sealed record RecordCounts(int Sources, int Jobs, int Campaigns, bool Empty)

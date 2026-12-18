@@ -1,9 +1,9 @@
 namespace Fonti.Domain.Tags;
 
 /// <summary>
-/// What a record's tags must satisfy to be found (L2-079): a tree of "has this tag", "all of",
-/// "any of" and "not". The pill finder builds one with <see cref="Chosen"/>; a typed query can
-/// build any other.
+/// What a record must satisfy to be found (L2-079): a tree of "has this tag", "all of", "any of"
+/// and "not". The pill finder builds one with <see cref="Chosen"/>. A typed query (L2-081) builds
+/// any other, and can also ask for a record's kind, title and status.
 /// </summary>
 public abstract record TagCondition
 {
@@ -32,3 +32,20 @@ public sealed record AnyOf(IReadOnlyList<TagCondition> Of) : TagCondition;
 
 /// <summary>The condition does not hold.</summary>
 public sealed record NotOf(TagCondition Of) : TagCondition;
+
+/// <summary>The record is of this kind (L2-081).</summary>
+public sealed record IsKind(RecordKind Kind) : TagCondition;
+
+/// <summary>The record's title is the text, or contains it, whatever its capitals (L2-081).</summary>
+/// <param name="Whole">The title is the text; otherwise it contains it.</param>
+public sealed record Titled(string Text, bool Whole) : TagCondition
+{
+    public bool Holds(string title) => Whole ? title.Equals(Text, StringComparison.OrdinalIgnoreCase) : title.Contains(Text, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>The record's status, as a list shows it, such as needs-attention, is the text or contains it (L2-081).</summary>
+/// <param name="Whole">The status is the text; otherwise it contains it.</param>
+public sealed record InStatus(string Text, bool Whole) : TagCondition
+{
+    public bool Holds(string status) => Whole ? status.Equals(Text, StringComparison.OrdinalIgnoreCase) : status.Contains(Text, StringComparison.OrdinalIgnoreCase);
+}

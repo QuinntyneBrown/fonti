@@ -24,6 +24,12 @@ public sealed class CatalogRecordFinder(IDbContextFactory<CatalogContext> catalo
         return await catalog.Tags.AsNoTracking().Where(t => numbers.Contains(t.Number)).Select(t => t.Number).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<string, int>> TagNamesAsync(CancellationToken cancellationToken)
+    {
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        return await catalog.Tags.AsNoTracking().ToDictionaryAsync(t => t.LookupName, t => t.Number, cancellationToken);
+    }
+
     public async Task<RecordCounts> CountAsync(RecordQuery query, CancellationToken cancellationToken)
     {
         await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
@@ -72,24 +78,17 @@ public sealed class CatalogRecordFinder(IDbContextFactory<CatalogContext> catalo
             RecordKind.Source => catalog.Sources.AsNoTracking().Select(s => new RecordRow { Number = s.Number, Named = s.Name }),
             RecordKind.Job => catalog.Runs.AsNoTracking().Where(r => r.Kind == RunKind.Job).Select(r => new RecordRow { Number = r.Number, Named = r.SourceId ?? "" }),
             _ => catalog.Campaigns.AsNoTracking().Select(c => new RecordRow { Number = c.Number, Named = c.ProfileId }),
-        }).Where(TagConditionSql.Predicate(query.Tags, kind, catalog));
+        }).Where(TagConditionSql.Predicate(query.Tags, kind, catalog, query.ProfileNames));
         if (query.Text is not { } text)
         {
             return rows;
         }
 
         // The text is in the record's title, or in the name of a tag the record holds.
-        var like = $"%{text.Replace(Escape, Escape + Escape, StringComparison.Ordinal).Replace("%", Escape + "%", StringComparison.Ordinal).Replace("_", Escape + "_", StringComparison.Ordinal)}%";
+        var like = RecordFieldSql.Like(text, whole: false);
         var tagged = TagConditionSql.Among(
             TagConditionSql.Holders(catalog, kind).Where(a => EF.Functions.Like(a.Tag.Name, like, Escape)).Select(a => TagConditionSql.NumberIn(a.RecordId)));
-        var profiles = query.TitledProfiles;
-        var titledSources = catalog.Sources.Where(s => EF.Functions.Like(s.Name, like, Escape)).Select(s => s.Number);
-        Expression<Func<RecordRow, bool>> titled = kind switch
-        {
-            RecordKind.Source => row => EF.Functions.Like(row.Named, like, Escape),
-            RecordKind.Job => row => row.Named != "" && titledSources.Contains(TagConditionSql.NumberIn(row.Named)),
-            _ => row => profiles.Contains(row.Named),
-        };
+        var titled = RecordFieldSql.Titled(catalog, kind, new Titled(text, Whole: false), query.ProfileNames);
         return rows.Where(TagConditionSql.Both(titled, tagged, Expression.OrElse));
     }
 

@@ -1,0 +1,37 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Edit a tag search as a query
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+
+Container_Boundary(fe, "Fonti web interface (Angular)") {
+  Component(find, "FindByTag", "@fonti/tags", "Shows the picker or the editor, the results, and what is wrong with a query")
+  Component(editor, "QueryEditor", "@fonti/tags", "Query, Back to tags, the editor, the alert and the hint")
+  Component(state, "FinderState and TagFilter", "@fonti/tags", "The picker's search and the query, both kept in the address")
+  Component(api, "TaggedApi", "@fonti/api", "find(search): sends the query; a refusal carries Fonti's words and position")
+}
+
+Container_Boundary(be, "Fonti.Api process") {
+  Component(tagep, "TagEndpoints", "Minimal API", "GET /api/tagged?query=; 400 with title and position")
+  Component(search, "TagSearch", "Application", "Parses the query, counts, pages across kinds")
+  Component(parser, "TagQuery", "Application", "Text to a record condition, or a QueryException with a position")
+  Component(cond, "TagCondition", "Domain", "HasTag, AllOf, AnyOf, NotOf, IsKind, Titled, InStatus")
+  Component(finder, "CatalogRecordFinder", "IRecordFinder", "Tag names; counts and lists each kind")
+  Component(sql, "TagConditionSql and RecordFieldSql", "Infrastructure", "Folds the kinds, then a predicate with parameters")
+}
+
+ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources, Runs, Campaigns, Tags, TagAssignments")
+
+Rel(owner, find, "Chooses Edit as query, types")
+Rel(find, editor, "Gives the text and the error")
+Rel(find, state, "Sets and drops the query")
+Rel(find, api, "Asks on every change")
+Rel(api, tagep, "JSON", "HTTP on loopback")
+Rel(tagep, search, "FindAsync")
+Rel(search, finder, "TagNamesAsync, CountAsync, ListAsync")
+Rel(search, parser, "Parse(text, tags)")
+Rel(parser, cond, "Builds")
+Rel(finder, sql, "Where")
+Rel(finder, db, "Reads", "EF Core")
+@enduml

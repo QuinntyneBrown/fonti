@@ -1,5 +1,6 @@
 import type { TagColour, TagDto, TaggedKind, TaggedPageDto, TaggedRecordDto } from '@fonti/api';
 import { type FakeApi, Refused } from './api';
+import { queried } from './tag-queries';
 import { tag } from './tags';
 
 /** The 14 tags of the Find by tag design, in the order the catalog made them. Use is counted from RECORDS. */
@@ -78,21 +79,25 @@ export const DESIGN_TAGS: TagDto[] = NAMES.map(([name, colour]) => {
 const PAGE = 50;
 const listed = (value: string | null) => (value ? value.split(',') : []);
 
-/** What Fonti answers to a search of these records, by the rules of L2-079. It refuses a tag that is not one. */
+/** What Fonti answers to a search of these records, by the rules of L2-079. It refuses a tag that is not one, and answers a typed query from `tag-queries.ts`. */
 export function findTagged(
   query: URLSearchParams,
   records: readonly TaggedRecordDto[] = RECORDS,
   tags: readonly Pick<TagDto, 'id'>[] = DESIGN_TAGS,
 ): TaggedPageDto | Refused {
   const [has, not, kinds] = [listed(query.get('has')), listed(query.get('not')), listed(query.get('kinds'))];
-  if ([...has, ...not].some((id) => !tags.some((t) => t.id === id))) return new Refused('No tag with that ID.');
+  // With a typed query the tags of the pills are not read (L2-081).
+  const typed = query.has('query') ? queried(query.get('query')!) : null;
+  if (typed instanceof Refused) return typed;
+  if (!typed && [...has, ...not].some((id) => !tags.some((t) => t.id === id))) return new Refused('No tag with that ID.');
   const text = (query.get('search') ?? '').toLowerCase();
-  const found = records.filter((record) => {
+  const chosen = (record: TaggedRecordDto) => {
     const ids = record.tags.map((t) => t.id);
     if (not.some((id) => ids.includes(id))) return false;
-    if (has.length && !(query.get('match') === 'any' ? has.some((id) => ids.includes(id)) : has.every((id) => ids.includes(id)))) return false;
-    return !text || record.title.toLowerCase().includes(text) || record.tags.some((t) => t.name.toLowerCase().includes(text));
-  });
+    return !has.length || (query.get('match') === 'any' ? has.some((id) => ids.includes(id)) : has.every((id) => ids.includes(id)));
+  };
+  const keeps = typed ?? chosen;
+  const found = records.filter((record) => keeps(record) && (!text || record.title.toLowerCase().includes(text) || record.tags.some((t) => t.name.toLowerCase().includes(text))));
   const of = (kind: TaggedKind) => found.filter((r) => r.kind === kind).length;
   const wanted = found.filter((r) => !kinds.length || kinds.includes(r.kind));
   const pages = Math.max(1, Math.ceil(wanted.length / PAGE));

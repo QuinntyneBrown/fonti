@@ -1,27 +1,37 @@
 @let filter = state.filter();
 @let found = answer();
-<section class="tag-finder" aria-labelledby="tag-finder-title">
-  <div class="tag-finder__head">
-    <h2 id="tag-finder-title">Tagged with</h2>
-    <fieldset class="tag-match">
-      <legend class="sr-only">Match</legend>
-      <label><input type="radio" name="tag-match" value="all" [checked]="!filter.any" (change)="match(false)" />All of them · AND</label>
-      <label><input type="radio" name="tag-match" value="any" [checked]="filter.any" (change)="match(true)" />Any of them · OR</label>
-    </fieldset>
-  </div>
-  <fn-tag-picker [tags]="tags() ?? []" [filter]="filter" (filterChange)="changed($event)" />
-  @if (popular().length) {
-    <div class="tag-popular">
-      <span>Popular</span>
-      @for (tag of popular(); track tag.id) {
-        <button type="button" [attr.aria-label]="'Add ' + tag.name + ', used on ' + plural(used(tag), 'record', 'records')" (click)="add(tag)">
-          <fn-tag-pill [name]="tag.name" [colour]="tag.colour" size="sm" />
-        </button>
+@let query = state.query();
+@if (query !== null) {
+  <fn-tag-query [text]="query" [refused]="wrong()" (textChange)="state.setQuery($event)" (back)="closeQuery()" />
+} @else {
+  <section class="tag-finder" aria-labelledby="tag-finder-title">
+    <div class="tag-finder__head">
+      <h2 id="tag-finder-title">Tagged with</h2>
+      <fieldset class="tag-match">
+        <legend class="sr-only">Match</legend>
+        <label><input type="radio" name="tag-match" value="all" [checked]="!filter.any" (change)="match(false)" />All of them · AND</label>
+        <label><input type="radio" name="tag-match" value="any" [checked]="filter.any" (change)="match(true)" />Any of them · OR</label>
+      </fieldset>
+    </div>
+    <fn-tag-picker [tags]="tags() ?? []" [filter]="filter" (filterChange)="changed($event)" />
+    @if (popular().length) {
+      <div class="tag-popular">
+        <span>Popular</span>
+        @for (tag of popular(); track tag.id) {
+          <button type="button" [attr.aria-label]="'Add ' + tag.name + ', used on ' + plural(used(tag), 'record', 'records')" (click)="add(tag)">
+            <fn-tag-pill [name]="tag.name" [colour]="tag.colour" size="sm" />
+          </button>
+        }
+      </div>
+    }
+    <div class="tag-query">
+      <p>{{ line() || '&nbsp;' }}</p>
+      @if (tags()) {
+        <button #editAsQuery type="button" class="tag-query__btn" (click)="openQuery()"><fn-icon name="code" />Edit as query</button>
       }
     </div>
-  }
-  <p class="tag-query">{{ query() || '&nbsp;' }}</p>
-</section>
+  </section>
+}
 <div class="rec-tools">
   <div class="rec-kinds" role="group" aria-label="Record types">
     @for (kind of kinds(); track kind.kind) {
@@ -60,6 +70,10 @@
       </fn-empty-state>
     }
   </div>
+} @else if (wrong()) {
+  <fn-empty-state class="rec-panel" heading="Fix the query to see results" icon="tag">
+    <p class="text-muted">The results come back as soon as the expression is valid.</p>
+  </fn-empty-state>
 } @else if (!found) {
   <div class="rec-list">
     <p class="sr-only" role="status">Loading…</p>
@@ -89,7 +103,7 @@
     </fn-empty-state>
   } @else {
     <fn-empty-state class="rec-panel" heading="No records match" icon="tag">
-      <p class="text-muted">Try fewer tags, another record type or a shorter search.</p>
+      <p class="text-muted">Try {{ foundBy().typed ? 'a wider query' : 'fewer tags' }}, another record type or a shorter search.</p>
     </fn-empty-state>
   }
 } @else {
