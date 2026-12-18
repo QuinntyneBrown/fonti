@@ -84,10 +84,14 @@ test('tags are added and removed, and a tag the catalog refuses says why beside 
   await expect.poll(() => bulk(api).at(-1)).toEqual({ ids: ['src_0001'], action: 'untag', value: 'library' });
   await expect(tags.getByRole('listitem')).toHaveText(['drop-in']);
 
-  api.json('POST', '/api/sources/bulk', { title: 'Use 1 to 40 letters, digits, spaces or hyphens.' }, 400);
+  const asked = bulk(api).length;
+  await tags.getByRole('textbox', { name: 'Add a tag' }).fill('a'.repeat(61));
+  await tags.getByRole('textbox', { name: 'Add a tag' }).press('Enter');
+  await expect(tags.getByRole('alert')).toHaveText('Use 1 to 60 letters, digits, spaces or hyphens.');
   await tags.getByRole('textbox', { name: 'Add a tag' }).fill('baby & me');
   await tags.getByRole('textbox', { name: 'Add a tag' }).press('Enter');
-  await expect(tags.getByRole('alert')).toHaveText('Use 1 to 40 letters, digits, spaces or hyphens.');
+  await expect(tags.getByRole('alert')).toHaveText('Use 1 to 60 letters, digits, spaces or hyphens.');
+  expect(bulk(api)).toHaveLength(asked);
   await expect(tags.getByRole('textbox', { name: 'Add a tag' })).toHaveAttribute('aria-invalid', 'true');
   await expect(tags.getByRole('textbox', { name: 'Add a tag' })).toHaveValue('baby & me');
 });

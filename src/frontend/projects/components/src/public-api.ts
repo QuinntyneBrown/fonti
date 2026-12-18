@@ -68,6 +68,8 @@ export * from './lib/sample-list/sample-list';
 export * from './lib/quote/quote';
 export * from './lib/category-list/category-list';
 export * from './lib/chips/chips';
+export * from './lib/tag-pill/tag-pill';
+export * from './lib/tag-swatches/tag-swatches';
 export * from './lib/source-status/source-status';
 export * from './lib/source-list/source-list';
 export * from './lib/filter-menus/filter-menus';

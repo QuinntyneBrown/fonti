@@ -1,0 +1,12 @@
+<fn-page-header heading="Tags" [subtitle]="subtitle()" locked>
+  <button #newTag fnButton variant="primary" (click)="openDialog(null)"><fn-icon name="plus" />New tag</button>
+</fn-page-header>
+<fn-tabs label="Tags" [active]="tab()" (activeChange)="show($event)">
+  <fn-tab label="Find by tag">
+    <fn-find-by-tag (manage)="show(1)" />
+  </fn-tab>
+  <fn-tab label="Manage tags">
+    <fn-manage-tags [tags]="tags()" [failed]="failed()" (create)="openDialog(null)" (edit)="openDialog($event)" (retry)="tryAgain()" />
+  </fn-tab>
+</fn-tabs>
+<fn-tag-dialog [(open)]="dialogOpen" [tag]="editing()" [tags]="tags() ?? []" (saved)="saved($event)" />

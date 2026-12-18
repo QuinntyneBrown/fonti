@@ -13,3 +13,4 @@ export * from './lib/server-errors';
 export * from './lib/session';
 export * from './lib/settings';
 export * from './lib/sources';
+export * from './lib/tags';

@@ -6,6 +6,7 @@ export const destinations = [
   { id: 'sources', label: 'Sources', href: '/sources' },
   { id: 'jobs', label: 'Jobs', href: '/jobs' },
   { id: 'campaigns', label: 'Campaigns', href: '/campaigns' },
+  { id: 'tags', label: 'Tags', href: '/tags' },
   { id: 'profiles', label: 'Profiles', href: '/profiles' },
   { id: 'settings', label: 'Settings', href: '/settings' },
 ] as const;

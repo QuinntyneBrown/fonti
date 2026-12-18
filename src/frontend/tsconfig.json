@@ -22,6 +22,9 @@
       "@fonti/campaigns": [
         "./projects/campaigns/src/public-api.ts"
       ],
+      "@fonti/tags": [
+        "./projects/tags/src/public-api.ts"
+      ],
       "@fonti/profiles": [
         "./projects/profiles/src/public-api.ts"
       ],
@@ -68,6 +71,9 @@
     },
     {
       "path": "./projects/campaigns/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/tags/tsconfig.lib.json"
     },
     {
       "path": "./projects/profiles/tsconfig.lib.json"

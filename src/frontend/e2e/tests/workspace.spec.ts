@@ -11,6 +11,7 @@ const screens = [
   { path: '/sources', heading: 'Sources' },
   { path: '/jobs', heading: 'Jobs' },
   { path: '/campaigns', heading: 'Campaigns' },
+  { path: '/tags', heading: 'Tags' },
   { path: '/profiles', heading: 'Profiles' },
   { path: '/settings', heading: 'Settings' },
 ];

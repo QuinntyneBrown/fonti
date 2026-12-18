@@ -48,6 +48,8 @@ export type IconName =
   | 'star-filled'
   | 'flag'
   | 'tag'
+  | 'tags'
+  | 'pencil'
   | 'folder'
   | 'undo';
 

@@ -19,7 +19,7 @@ test.describe('from 768 px', () => {
     await expect(shell.rail).toBeVisible();
     await expect(shell.bottomBar).toBeHidden();
     await expect(shell.header).toBeHidden();
-    for (const section of ['Dashboard', 'Sources', 'Jobs', 'Campaigns', 'Profiles', 'Settings']) {
+    for (const section of ['Dashboard', 'Sources', 'Jobs', 'Campaigns', 'Tags', 'Profiles', 'Settings']) {
       await expect(shell.link(section)).toBeVisible();
     }
     await expect(shell.link('Jobs')).toHaveAttribute('aria-current', 'page');
@@ -78,12 +78,13 @@ test.describe('below 768 px', () => {
     await expect(shell.more).toBeVisible();
   });
 
-  test('More holds Profiles, Settings and the appearance switch, and closes after a choice', async ({ page }) => {
+  test('More holds Tags, Profiles, Settings and the appearance switch, and closes after a choice', async ({ page }) => {
     const shell = new ShellPage(page);
     await shell.open('/');
 
     await shell.more.click();
     await expect(shell.bottomBar.getByRole('radiogroup', { name: 'Appearance' })).toBeVisible();
+    await expect(shell.bottomBar.getByRole('link', { name: 'Tags' })).toBeVisible();
     await shell.bottomBar.getByRole('link', { name: 'Profiles' }).click();
 
     await expect(shell.heading).toHaveText('Profiles');

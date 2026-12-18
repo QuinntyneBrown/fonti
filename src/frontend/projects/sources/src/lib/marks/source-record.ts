@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CollectionDto, QualityScoreDto, SourceDetailsDto, SourceState, SourcesApi } from '@fonti/api';
+import { CollectionDto, QualityScoreDto, SourceDetailsDto, SourceState, SourcesApi, TAG_NAME_RULE, tagNameFault } from '@fonti/api';
 import { ButtonDirective, ButtonLinkDirective, Checkbox, DescriptionList, Icon, LinkDirective, Table, TextField, Textarea, ago, count, dateTime, plural } from '@fonti/components';
 import { SourceMarking } from './source-marking';
 
@@ -133,8 +133,8 @@ export class SourceRecord {
   }
 
   protected async addTag(): Promise<void> {
-    if (!this.tag().trim()) {
-      this.marking.refuse('tag', 'Use 1 to 40 letters, digits, spaces or hyphens.');
+    if (tagNameFault(this.tag())) {
+      this.marking.refuse('tag', TAG_NAME_RULE);
     } else if (await this.marking.mark(this.line().id, 'tag', 'tag', this.tag())) {
       this.tag.set('');
     }
