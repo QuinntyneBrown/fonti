@@ -49,6 +49,7 @@ public static class InfrastructureServices
         services.AddSingleton<ICollectionStore, CatalogCollectionStore>();
         services.AddSingleton<IViewStore, CatalogViewStore>();
         services.AddSingleton<ITagStore, CatalogTagStore>();
+        services.AddSingleton<ITagRemover, CatalogTagRemover>();
         services.AddSingleton<IRecordFinder, CatalogRecordFinder>();
         services.AddSingleton<ICampaignStore, CatalogCampaignStore>();
         services.AddSingleton<IFixtureStore, FixtureFiles>();

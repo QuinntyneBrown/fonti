@@ -32,6 +32,7 @@ public static class ApplicationServices
         services.TryAddScoped<SourceOrganiser>();
         services.TryAddScoped<Tags.RecordTags>();
         services.TryAddScoped<Tags.TagCatalog>();
+        services.TryAddScoped<Tags.TagRemoval>();
         services.TryAddScoped<Tags.TagSearch>();
         services.TryAddScoped<Dashboard.ChangeMarks>();
         services.TryAddSingleton<IJobRunner, ScopedJobRunner>();
