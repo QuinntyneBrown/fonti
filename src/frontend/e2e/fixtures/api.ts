@@ -219,8 +219,22 @@ function fakeEventSource(): void {
   });
 }
 
-/** Every test gets the built app and the fake API, whether or not it asks for them. */
-export const test = base.extend<{ api: FakeApi }>({
+/**
+ * Every test gets the built app and the fake API, whether or not it asks for them.
+ *
+ * Each worker opens and closes one page before its first test. A browser's first page can take
+ * seconds on a busy CI runner, and that belongs to starting the worker, not to whichever test
+ * happens to run first in it.
+ */
+export const test = base.extend<{ api: FakeApi }, { warm: void }>({
+  warm: [
+    async ({ browser }, use) => {
+      const page = await browser.newPage();
+      await page.close();
+      await use();
+    },
+    { scope: 'worker', auto: true },
+  ],
   api: [
     async ({ context, page }, use) => {
       const api = new FakeApi(page);
