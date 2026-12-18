@@ -1,0 +1,156 @@
+{
+  "title": "Configure Fonti",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0.0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 04",
+      "headline": "Configure Fonti",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "Before Fonti fetches anything, it needs a few things from you. Most of all, who's asking."
+        }
+      ]
+    },
+    {
+      "id": "keys",
+      "type": "blocks",
+      "theme": "night",
+      "bars": 7,
+      "kicker": "Six settings",
+      "headline": "One small file, *your rules*",
+      "groups": [
+        {
+          "title": "fonti config set",
+          "columns": 2,
+          "width": 520,
+          "left": -540,
+          "size": 29,
+          "names": [
+            "contact",
+            "delay",
+            "max-requests-per-day",
+            "model",
+            "model-key-env",
+            "max-tokens-per-day"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "There are six settings, kept in one file in the data folder. Only the contact has no default."
+        },
+        {
+          "beat": 13,
+          "text": "The rest start out polite. One second between requests to a site, and a daily limit on requests and tokens."
+        }
+      ]
+    },
+    {
+      "id": "config",
+      "type": "clip",
+      "clip": "config",
+      "theme": "night",
+      "bars": 18,
+      "kicker": "On your computer",
+      "headline": "fonti config *set*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "On a new computer, Fonti makes no request at all. Ask it to discover sources, and it stops, and says why."
+        },
+        {
+          "beat": 12.5,
+          "text": "So set a contact, an email or a web address. Every request carries it, so a site can reach you."
+        },
+        {
+          "beat": 23,
+          "text": "Fonti waits at least a second between requests to one site. Zero is refused. Two is fine."
+        },
+        {
+          "beat": 40,
+          "text": "Mistype a setting, and it suggests the one you meant."
+        },
+        {
+          "beat": 50,
+          "text": "Paste a key where its variable's name belongs, and it's refused, and never printed back. Keys stay in environment variables."
+        },
+        {
+          "beat": 62.5,
+          "text": "Everything else keeps its default, in one plain file."
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "type": "clip",
+      "clip": "settings",
+      "theme": "paper",
+      "bars": 7,
+      "kicker": "In the browser",
+      "headline": "The same settings, *on screen*",
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "The same settings are on the Settings screen, in fonti serve."
+        },
+        {
+          "beat": 10,
+          "text": "Same rules here. Zero is refused, and the screen says why. Three is saved."
+        }
+      ]
+    },
+    {
+      "id": "file",
+      "type": "clip",
+      "clip": "file",
+      "theme": "night",
+      "bars": 4,
+      "kicker": "One place",
+      "headline": "The file *agrees*",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "And the file agrees. One place, whichever way you change it."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "clip",
+      "clip": "tests",
+      "theme": "spring",
+      "bars": 7,
+      "kicker": "The proof",
+      "headline": "Twenty five tests *hold it in place*",
+      "lines": [
+        {
+          "beat": 11,
+          "text": "Twenty five acceptance tests cover it, from the command line and from the screen. All twenty five pass."
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 04 · Complete",
+      "headline": "Polite, *from the first request*",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "A contact on every request, limits you choose, and keys that never leave your environment."
+        }
+      ]
+    }
+  ]
+}
