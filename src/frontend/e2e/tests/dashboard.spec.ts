@@ -90,14 +90,14 @@ test('what needs the owner links to the sources that need attention and those aw
 
   await expect(dashboard.needsYou.getByRole('link', { name: '7 sources need attention' })).toHaveAttribute(
     'href',
-    '/sources?filter=attention',
+    '/sources?tab=attention',
   );
   await expect(dashboard.needsYou.getByRole('link', { name: '21 sources awaiting review' })).toHaveAttribute(
     'href',
-    '/sources?filter=review',
+    '/sources?tab=review',
   );
   await dashboard.needsYou.getByRole('button', { name: /^Review/ }).click();
-  await expect(page).toHaveURL('/sources?filter=review');
+  await expect(page).toHaveURL('/sources?tab=review');
 });
 
 test('an empty catalog says there are no sources yet and offers to start a campaign', async ({ page }) => {

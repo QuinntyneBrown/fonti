@@ -15,8 +15,15 @@ import {
   SourceAttention,
   Stat,
   StatRow,
+  clockTime,
+  count,
+  dayAndTime,
+  duration,
+  longDate,
+  plural,
+  timeSpan,
+  whichDay,
 } from '@fonti/components';
-import { clockTime, count, dayAndTime, duration, longDate, plural, timeSpan, whichDay } from './format';
 
 const statuses: Record<RunLineDto['result'], [string, RunRow['tone']]> = {
   queued: ['Queued', 'quiet'],
@@ -82,7 +89,7 @@ export class DashboardPage {
         value: count(d.sources.needAttention),
         level: d.sources.needAttention ? 'bad' : undefined,
         detail: d.sources.needAttention ? 'See them' : 'None',
-        href: d.sources.needAttention ? '/sources?filter=attention' : undefined,
+        href: d.sources.needAttention ? '/sources?tab=attention' : undefined,
       },
       { label: 'Jobs', value: count(d.jobsRunning), detail: `running · ${count(d.jobsQueued)} queued` },
       {
@@ -101,7 +108,7 @@ export class DashboardPage {
       items.push({
         id: 'attention',
         name: sources.needAttention === 1 ? '1 source needs attention' : `${count(sources.needAttention)} sources need attention`,
-        href: '/sources?filter=attention',
+        href: '/sources?tab=attention',
         reason: 'Batch runs skip them until you clear them',
         action: 'Open',
       });
@@ -110,7 +117,7 @@ export class DashboardPage {
       items.push({
         id: 'review',
         name: `${plural(sources.awaitingReview, 'source', 'sources')} awaiting review`,
-        href: '/sources?filter=review',
+        href: '/sources?tab=review',
         reason: 'Found by discovery or a campaign; not approved by rule',
         action: 'Review',
       });

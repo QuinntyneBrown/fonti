@@ -1,0 +1,27 @@
+<section class="src-past" [attr.aria-labelledby]="headingId">
+  <h3 [id]="headingId">{{ heading() }}</h3>
+  @if (runs().length) {
+    <ul>
+      @for (run of runs(); track run.id) {
+        <li>
+          <span [attr.data-result]="run.result">
+            <fn-icon size="sm" [name]="run.result === 'good' ? 'check' : run.result === 'bad' ? 'alert' : 'clock'" />
+            <span class="sr-only">{{ run.result === 'good' ? 'Worked' : run.result === 'bad' ? 'Failed' : 'Other' }}:&ngsp;</span>
+          </span>
+          <div>
+            <a [href]="run.href">{{ run.when }}</a>
+            <p>{{ run.detail }}</p>
+          </div>
+          @if (run.took) {
+            <span class="src-length">{{ run.took }}</span>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="text-muted">It has not run yet.</p>
+  }
+  @if (allHref(); as href) {
+    <a class="src-text" [href]="href">All its runs</a>
+  }
+</section>

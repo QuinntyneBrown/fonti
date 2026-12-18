@@ -1,6 +1,9 @@
-<dl [class]="columns() === 1 ? 'dl' : 'facts'" [class.facts--3]="columns() === 3">
+<dl
+  [class]="variant() === 'source' ? 'src-about' : columns() === 1 ? 'dl' : 'facts'"
+  [class.facts--3]="variant() !== 'source' && columns() === 3"
+>
   @for (item of items(); track $index) {
-    @if (columns() === 1) {
+    @if (columns() === 1 && variant() !== 'source') {
       <dt>{{ item.label }}</dt>
       <dd>{{ item.value }}</dd>
     } @else {

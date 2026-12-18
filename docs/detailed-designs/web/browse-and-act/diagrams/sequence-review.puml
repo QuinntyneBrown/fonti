@@ -13,25 +13,25 @@ box "Frontend — Fonti web interface" #E0F2FE
   participant "LiveUpdates" as live
 end box
 box "Backend — Fonti.Api application" #D1FADF
-  participant "SourcesEndpoints" as ep
-  participant "EventsStream" as sse
+  participant "SourceEndpoints" as ep
+  participant "LiveEndpoints" as sse
 end box
-actor -> page : Open Sources, filter Awaiting review
-page -> client : list(state=Proposed, page=1)
-client -> ep : GET /api/sources?state=Proposed&page=1
-ep --> client : 50 rows and total within 300 ms (L2-060)
+actor -> page : Open Sources, choose the Awaiting review tab
+page -> client : list(tab=review, page=1)
+client -> ep : GET /api/sources?tab=review
+ep --> client : Counts per tab, 50 rows and Needs you within 300 ms (L2-060)
 client --> page : Show rows (L2-055)
 actor -> page : Open Trillium Health
-page -> drawer : Open drawer from the right (L2-055)
+page -> drawer : /sources/src_0005?tab=review opens the drawer over the list (L2-055)
 drawer -> client : get(src_0005)
 client -> ep : GET /api/sources/src_0005
-ep --> drawer : Details, sample, terms quote
+ep --> drawer : Details, sample, terms quote, recent runs (L2-008)
 actor -> drawer : Approve with verdict silent
 drawer -> client : approve(src_0005, Silent)
 client -> ep : POST /api/sources/src_0005/approve
 ep --> client : 200
-ep -> sse : Publish source changed
-sse --> live : Change within 2 s (L2-057)
+sse -> sse : The next read of the catalog sees the change
+sse --> live : event source within 2 s (L2-057)
 live --> page : Refresh counts and row
 page --> actor : Toast and live region announcement (L2-059)
 @enduml

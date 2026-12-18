@@ -66,6 +66,8 @@ export * from './lib/chips/chips';
 export * from './lib/source-status/source-status';
 export * from './lib/source-list/source-list';
 export * from './lib/run-list/run-list';
+export * from './lib/recent-runs/recent-runs';
+export * from './lib/format/format';
 export * from './lib/source-attention/source-attention';
 export * from './lib/source-panel/source-panel';
 export * from './lib/button/button.directive';

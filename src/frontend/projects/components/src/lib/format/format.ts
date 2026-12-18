@@ -1,4 +1,4 @@
-/** Words for dates, times and durations as the mocks write them, in this browser's time zone. */
+/** Words for dates, times, durations and counts as the mocks write them, in this browser's time zone. */
 
 const time = new Intl.DateTimeFormat('en-CA', { hour: 'numeric', minute: '2-digit' });
 const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
@@ -56,4 +56,39 @@ export function count(value: number): string {
 /** "1 source" or "7 sources". */
 export function plural(value: number, one: string, many: string): string {
   return `${count(value)} ${value === 1 ? one : many}`;
+}
+
+/** Such as "Today, 10:41 a.m.", "Yesterday, 10:39 a.m." or "Dec 15, 10:40 a.m.". */
+export function dayTime(at: string, now = new Date()): string {
+  return `${whichDay(at, now)}, ${clockTime(at)}`;
+}
+
+/** Such as "Dec 15, 2:31 p.m.". */
+export function dateTime(at: string): string {
+  return `${monthDay.format(new Date(at))}, ${time.format(new Date(at))}`;
+}
+
+/** How long ago, such as "25 min ago", "2 h ago", "Yesterday" or "Dec 15". */
+export function ago(at: string, now = new Date()): string {
+  const minutes = Math.floor((now.getTime() - new Date(at).getTime()) / 60_000);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60 && whichDay(at, now) === 'Today') return `${Math.floor(minutes / 60)} h ago`;
+  return whichDay(at, now);
+}
+
+/** How long until, such as "in 21 h" or "in 15 min". */
+export function until(at: string, now = new Date()): string {
+  const milliseconds = new Date(at).getTime() - now.getTime();
+  return milliseconds <= 0 ? 'now' : `in ${duration(milliseconds).replace(/ \d+ (s|min)$/, '')}`;
+}
+
+/** An interval in minutes in words, such as "Every 15 min", "Hourly", "Every 6 h" or "Daily". */
+export function every(minutes: number): string {
+  if (minutes === 60) return 'Hourly';
+  if (minutes === 1440) return 'Daily';
+  if (minutes === 10080) return 'Weekly';
+  if (minutes % 1440 === 0) return `Every ${minutes / 1440} days`;
+  if (minutes % 60 === 0) return `Every ${minutes / 60} h`;
+  return `Every ${duration(minutes * 60_000)}`;
 }

@@ -117,7 +117,15 @@
         </button>
       </article>
     } @empty {
-      <ng-content select="[empty]" />
+      @if (query()) {
+        <div class="src-none" role="status">
+          <p><b>No sources match “{{ query() }}”.</b></p>
+          <p>Try fewer words, or search by address.</p>
+          <button type="button" class="btn btn--link" (click)="query.set('')">Clear search</button>
+        </div>
+      } @else {
+        <ng-content select="[empty]" />
+      }
     }
   </div>
   <ng-content />
