@@ -14,7 +14,7 @@
 - **use** — how many sources, job runs and campaigns hold a tag, as three numbers
 - **tag dialog** — the one dialog behind both New tag and Rename or edit
 
-Merging and deleting a tag, finding records by tag and editing a record's tags in place are later features.
+Merging and deleting a tag are in [Merge and delete tags](../merge-delete-tags/README.md). Finding records by tag and editing a record's tags in place are other features.
 
 ### The name rule changed
 

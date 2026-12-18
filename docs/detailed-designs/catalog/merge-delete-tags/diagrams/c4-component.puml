@@ -1,0 +1,41 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Merge and delete tags
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+
+Container_Boundary(fe, "Fonti web interface (Angular)") {
+  Component(page, "TagsPage", "@fonti/tags", "Opens the dialogs; updates the list, the search and the focus")
+  Component(manage, "ManageTags", "@fonti/tags", "A row's Merge and Delete actions; focusRow")
+  Component(merge, "MergeTagDialog", "@fonti/tags", "Merge into, and what will change")
+  Component(delete, "DeleteTagDialog", "@fonti/tags", "What loses the tag, and the saved views")
+  Component(finder, "FinderState", "@fonti/tags", "The search of Find by tag, kept in the address")
+  Component(api, "TagRemovalApi", "@fonti/api", "use, merge, remove")
+}
+
+Container_Boundary(be, "Fonti.Api process") {
+  Component(tagep, "TagEndpoints", "Minimal API", "GET /api/tags/{id}/use, POST /api/tags/{id}/merge, DELETE /api/tags/{id}")
+  Component(removal, "TagRemoval", "Application", "Checks the IDs; merges and deletes")
+  Component(remover, "CatalogTagRemover", "ITagRemover", "Moves assignments, rewrites saved views, removes the tag, in one save")
+  Component(tstore, "CatalogTagStore", "ITagStore", "Lists tags with their use")
+  Component(view, "SavedView", "Domain", "RenameTag, ReferenceTo")
+}
+
+ContainerDb(db, "Catalog", "SQLite fonti.db", "Tags, TagAssignments, SavedViews")
+
+Rel(owner, manage, "Chooses Merge or Delete on a row")
+Rel(manage, page, "merge, remove")
+Rel(page, merge, "Opens")
+Rel(page, delete, "Opens")
+Rel(page, finder, "Swaps or removes the tag in the search")
+Rel(merge, api, "use, then merge")
+Rel(delete, api, "use, then remove")
+Rel(api, tagep, "JSON", "HTTP on loopback")
+Rel(tagep, removal, "UseAsync, MergeAsync, DeleteAsync")
+Rel(removal, remover, "UseAsync, MergeAsync, DeleteAsync")
+Rel(removal, tstore, "ListAsync, for the destination's use")
+Rel(remover, view, "RenameTag, ReferenceTo")
+Rel(remover, db, "Reads, and writes in one save", "EF Core")
+Rel(tstore, db, "Reads", "EF Core")
+@enduml
