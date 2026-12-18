@@ -226,22 +226,33 @@
     {
       "id": "tags",
       "kind": "page",
-      "title": "Tags",
+      "title": "Find by tag",
       "route": "/tags",
       "requirements": [
-        "L2-078",
+        "L2-079",
         "L2-077",
+        "L2-074",
         "L2-058",
-        "L2-059"
+        "L2-059",
+        "L2-060"
       ],
       "states": [
-        "default"
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "no-results",
+        "searched",
+        "filtered",
+        "no-match",
+        "any",
+        "no-tags",
+        "picking",
+        "long",
+        "edge"
       ],
-      "not_applicable": {
-        "loading": "Find by tag reads nothing yet: it is a note until the finder is built. Manage tags has the loading state.",
-        "empty": "No collection on this tab yet. Manage tags has the empty state.",
-        "error": "Nothing is read on this tab yet. Manage tags has the error state."
-      }
+      "not_applicable": {}
     },
     {
       "id": "tags-manage",

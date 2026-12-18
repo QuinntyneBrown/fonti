@@ -541,7 +541,8 @@ TAG_COMPONENTS = [
      "overview": "<p>Use wherever a shared tag is shown by name: in Manage tags, in the tag dialog’s preview and, later, on the records that hold it (L2-077, L2-078). The colour is the owner’s choice and means nothing by itself; the name always shows.</p>",
      "anatomy": (block(_PILL), [("Fill", "The soft colour of the tag."), ("Name", "As the owner wrote it, capitals kept, in the strong colour of the tag.")]),
      "variants": [("Six colours", block(_PILLS), "Spring, Sky, Amber, Plum, Clay and Slate. A tag made by tagging a record is Slate."),
-                  ("Long name", block(M.pill("Prenatal classes at hospitals and birth centres in Peel 2027", "plum"), "14rem"), "A name is cut with an ellipsis, never wrapped.")],
+                  ("Long name", block(M.pill("Prenatal classes at hospitals and birth centres in Peel 2027", "plum"), "14rem"), "A name is cut with an ellipsis, never wrapped."),
+                  ("Asked for", block('<span class="tag-pill tag-pill--sm" data-colour="plum" data-match>Prenatal</span>'), "A thin accent outline, with <code>data-match</code>, on a tag that a search in Find by tag asked for (L2-079). It comes first among the record’s tags, so the outline is not the only sign.")],
      "sizes": ("13px by default, and 11px with <code>tag-pill--sm</code> for a row that holds many.", block(f'<div class="cluster">{_PILL}{M.pill("Prenatal", "plum", True)}</div>')),
      "states": None, "responsive": ["It never grows wider than what holds it.", "The same at every width."],
      "theming": "Each colour is a pair of tokens, text on fill, with its own values in light and in dark.", "themes": block(_PILLS),
@@ -596,6 +597,70 @@ TAG_COMPONENTS = [
      "sources": ["pages/tags-manage/default", "pages/tags-manage/searched", "pages/tags-manage/no-results", "pages/tags-manage/edge"]},
 ]
 COMPONENTS.extend(TAG_COMPONENTS)
+
+_BOTH = ("Prenatal", "Toronto")
+_RECS = lambda has=_BOTH, out=(), any_=False: "".join(M.rec_row(r, has) for r in M.found_records(has, out, any_))
+_RECLIST = lambda *a: f'<ul class="rec-list" aria-label="Records">{_RECS(*a)}</ul>'
+_FIND_KEYS = [("<kbd>↓</kbd> <kbd>↑</kbd>", "Open the list and move the highlight."), ("<kbd>Enter</kbd>", "The highlighted tag becomes one a record must have."),
+              ("<kbd>Shift</kbd>+<kbd>Enter</kbd>", "The highlighted tag is left out."), ("<kbd>Backspace</kbd> in the empty box", "Removes the last tag chosen, a left-out tag first."),
+              ("<kbd>Esc</kbd>", "Closes the list."), ("<kbd>Tab</kbd>", "Moves through each chosen tag’s remove button, the box, Popular, and the two ways to match.")]
+FIND_COMPONENTS = [
+    {"slug": "tag-finder", "name": "Tag finder", "native": "<code>&lt;section&gt;</code> with <code>&lt;input role=\"combobox\"&gt;</code>",
+     "lead": "Chooses the tags a record must have and the tags to leave out, and whether it needs all of them or any.",
+     "overview": '<p>Use at the top of Find by tag (L2-079). It holds the chosen tags, a box that offers the tags not chosen yet, the most used tags, and the search read back as a query. The <a href="record-list.html">record list</a> below shows what it finds.</p>',
+     "anatomy": (block(M.tag_finder(_BOTH, ("Online",))), [("Match", "All of them · AND, or Any of them · OR: two radio buttons."), ("Chosen tags", "Each with its own remove button; AND or OR between the needed ones; a left-out tag is struck through after NOT."),
+                                                             ("Box", "Type to find a tag that is not chosen."), ("Popular", "Up to six of the most used tags not chosen."), ("Query", "The search in words a query would use, in code type.")]),
+     "variants": [("Nothing chosen", block(M.tag_finder()), "Everything shows, tagged or not."),
+                  ("Any of them", block(M.tag_finder(_BOTH, ("Online",), True)), "OR between the needed tags. A left-out tag still wins."),
+                  ("Only left-out tags", block(M.tag_finder((), ("Online",))), "Every record that holds none of them."),
+                  ("List open", block('<div style="min-height: 26rem;">' + M.tag_finder(("Prenatal",), (), False, "o", True).replace(M.tag_menu(("Prenatal",), (), ""), M.tag_menu(("Prenatal",), (), "o")) + "</div>"), "Up to eight tags: names that start with the text first, then the most used. Each row has how many records hold it, Must have and Leave out.")],
+     "sizes": None,
+     "states": [("Box", [("Rest", block(M.tag_finder(("Prenatal",)))), ("Focus", block(M.tag_finder(("Prenatal",)).replace('class="tag-picker__box"', 'class="tag-picker__box" data-state="focus"')))])],
+     "responsive": ["The chosen tags and the box wrap onto as many lines as they need.", "Below 768px the two ways to match move under the title.", "The list is as wide as the box and scrolls inside itself after about eight rows."],
+     "theming": "The panel is the subtle fill with a hairline border; the box and the list are surfaces. A left-out tag uses the danger pair in both themes.", "themes": block(M.tag_finder(_BOTH, ("Online",))),
+     "a11y": a11y("A combobox with a grid popup: each row is a tag, with Must have and Leave out as buttons in its cells. The two ways to match are a radio group.",
+                  "The box is “Add a tag to the search”. Each row is named by its tag and its use, “Prenatal, on 7 records”. Remove buttons name their tag: “Remove Prenatal”, “Stop leaving out Online”. AND and OR between pills are decoration; the query line says the same in text.",
+                  [(f"{c} pill", f"--color-tag-{c.lower()}-fg", f"--color-tag-{c.lower()}-bg", 4.5) for c in M.TAG_COLOURS] +
+                  [("Left-out tag", "--color-danger-fg", "--color-danger-bg", 4.5), ("Muted text on the panel", "--color-fg-muted", "--color-bg-subtle", 4.5), ("Chosen way to match", "--color-bg-surface", "--color-fg-default", 4.5), RING],
+                  keys=_FIND_KEYS, focus="The focus stays in the box while the list is open; the highlighted row is its active descendant. Removing a tag puts the focus back in the box.",
+                  motion="Colour changes take 150ms and are off with reduced motion. The list opens at once.", touch="Remove buttons are 24px inside a pill with space around; Must have and Leave out are 32px."),
+     "content": ["“Must have” and “Leave out”, never plus and minus alone.", "The placeholder is “Type a tag, e.g. Prenatal” when nothing is chosen, then “Add a tag”.", "The query line is “No tags chosen — showing everything” when nothing is chosen."],
+     "dos": [(block(M.tag_finder(_BOTH, ("Online",))), "Say NOT in words on a left-out tag.", block(M.tag_finder(_BOTH + ("Online",)).replace("AND</span>" + M.chosen_pill("Online"), "AND</span>" + M.chosen_pill("Online").replace("data-colour", "style=\"opacity: .5\" data-colour"))), "A faded pill does not say that its records are left out."),
+             (block(M.tag_finder(_BOTH)), "Offer a chosen tag only once.", block(M.tag_finder(("Prenatal",), ("Prenatal",))), "A tag on both sides finds nothing and says nothing about why.")],
+     "tokens": ["--color-bg-subtle", "--color-bg-surface", "--color-bg-surface-raised", "--color-border-default", "--color-border-strong", "--color-danger-bg", "--color-danger-fg", "--color-focus-ring", "--shadow-3", "--z-dropdown", "--font-family-mono"],
+     "code": '<section class="tag-finder" aria-labelledby="tag-finder-title">\n  <div class="tag-finder__head">\n    <h2 id="tag-finder-title">Tagged with</h2>\n    <fieldset class="tag-match"><legend class="sr-only">Match</legend>\n      <label><input type="radio" name="match" value="all" checked>All of them · AND</label>\n      <label><input type="radio" name="match" value="any">Any of them · OR</label>\n    </fieldset>\n  </div>\n  <div class="tag-picker">\n    <div class="tag-picker__box">\n      <span class="tag-chosen" data-colour="plum"><span>Prenatal</span><button type="button" aria-label="Remove Prenatal">…</button></span>\n      <span class="tag-chosen" data-colour="sky" data-out><b>NOT</b><span>Online</span><button type="button" aria-label="Stop leaving out Online">…</button></span>\n      <input type="text" role="combobox" aria-label="Add a tag to the search" aria-haspopup="grid" aria-expanded="false" aria-controls="tag-menu">\n    </div>\n    <div class="tag-picker__menu" id="tag-menu" role="grid" aria-label="Matching tags">…</div>\n  </div>\n  <div class="tag-popular"><span>Popular</span>…</div>\n  <p class="tag-query">tags has "Prenatal" and not tags has "Online"</p>\n</section>',
+     "classes": [(".tag-finder, .tag-finder__head", "The panel and its title row."), (".tag-match", "The two ways to match, as radio buttons."), (".tag-picker, .tag-picker__box, .tag-picker__word", "The box, its chosen tags and the AND or OR between them."),
+                 (".tag-chosen", "A chosen tag with its remove button; <code>data-out</code> for a left-out tag."), (".tag-picker__menu, .tag-option, .tag-option__n, .tag-option__act, .tag-picker__hint", "The list, a row, its number, its two actions and the hint."),
+                 (".tag-popular", "The most used tags."), (".tag-query", "The search as a query.")],
+     "sources": ["pages/tags/default", "pages/tags/filtered", "pages/tags/any", "pages/tags/no-tags", "pages/tags/picking"]},
+
+    {"slug": "record-list", "name": "Record list", "native": "<code>&lt;ul&gt;</code>",
+     "lead": "Sources, job runs and campaigns in one list, each with its kind, status, title, context and tags.",
+     "overview": '<p>Use under the <a href="tag-finder.html">tag finder</a> in Find by tag (L2-079). Its tools switch each kind of record on or off and search titles and tags. A line says the result in words. Each row opens the record where it lives: the source drawer, the run page or the campaign page.</p>',
+     "anatomy": (block(M.rec_tools((2, 2, 1)) + f'<p class="rec-summary">{M.rec_summary(5, _BOTH, (), False)}</p>' + _RECLIST()),
+                 [("Record types", "Three toggles, each with how many records of its kind match, counted before any is switched off."), ("Search", "Titles and tag names, with Clear."), ("Summary", "The result in words."),
+                  ("Row", "The kind’s icon; kind and status; the title, which is the link; context in code type; the tags, those the search asked for first with an outline."), ("Actions", "An empty place at the end of each row for what later acts on a record.")]),
+     "variants": [("A kind switched off", block(M.rec_tools((2, 2, 1), ("campaign",)) + f'<p class="rec-summary">{M.rec_summary(4, _BOTH, (), False, "", ("campaign",))}</p>'), "The number stays; the rows of that kind go."),
+                  ("Private source, failed run, stopped campaign", block('<ul class="rec-list" aria-label="Records">' + "".join(M.rec_row(M.RECORDS[i], _BOTH) for i in (1, 8, 13)) + "</ul>"), "A private source keeps its label (L2-074). A failed status is in the danger colour and a stopped one in the warning colour, each in words."),
+                  ("Nothing to show", block(M.rec_empty("No records match", "Try fewer tags, another record type or a shorter search.")), "With All of them and two or more tags it offers Match any of them instead.")],
+     "sizes": None, "states": [("List", [("Shown", block(_RECLIST(_BOTH, ("Online",)))), ("Being replaced", block(_RECLIST(_BOTH, ("Online",)).replace('class="rec-list"', 'class="rec-list" aria-busy="true"')))])],
+     "responsive": ["Below 768px the search takes the full width under the toggles, and a row’s actions sit under its text.", "From 768px the search sits at the right and a row’s actions at its end.", "A title wraps; an address is cut with an ellipsis; a long tag is cut inside its pill."],
+     "theming": "Rows are divided by hairlines on the page. A toggle that is on has a strong border on a surface; one that is off is muted.", "themes": block(M.rec_tools((2, 2, 1), ("job",)) + _RECLIST(_BOTH, ("Online",))),
+     "a11y": a11y("A list. The toggles are buttons with a pressed state in a group named “Record types”. The search is a search landmark.",
+                  "The title link is the row’s name. Kind, status and “Private” are text, never colour alone. The tags are a list named “Tags”. The summary is a status, so a new result is announced.",
+                  [("Text on page", "--color-fg-default", "--color-bg-canvas", 4.5), ("Muted text on page", "--color-fg-muted", "--color-bg-canvas", 4.5), ("Failed status", "--color-danger-fg", "--color-bg-canvas", 4.5), ("Stopped status", "--color-warning-fg", "--color-bg-canvas", 4.5), RING],
+                  keys=LINK_KEYS + [("<kbd>Space</kbd>", "Switches a record type on or off.")], motion="A replaced result dims over 150ms, off with reduced motion.", touch="Toggles are 32px tall with space between; a title is a full line."),
+     "content": ["Status in Fonti’s words: Healthy, Needs attention, Succeeded, Failed, Running, Stopped.", "“No tags” in italics for a record that holds none.", "A run is named by its source; if the source is gone, by its run ID."],
+     "dos": [(block(M.rec_tools((2, 2, 1), ("campaign",))), "Keep the number on a kind that is off.", block(M.rec_tools((2, 2, 0), ("campaign",))), "A zero would say that no campaign matches."),
+             (block('<ul class="rec-list">' + M.rec_row(M.RECORDS[0], _BOTH) + "</ul>"), "Put the tags the search asked for first.", block('<ul class="rec-list">' + M.rec_row(M.RECORDS[0]) + "</ul>"), "Without the outline nobody sees why the record is here.")],
+     "tokens": ["--color-border-default", "--color-fg-muted", "--color-fg-default", "--color-accent", "--color-danger-fg", "--color-warning-fg", "--font-family-mono", "--text-caption", "--text-body"],
+     "code": '<div class="rec-tools">\n  <div class="rec-kinds" role="group" aria-label="Record types">\n    <button type="button" class="rec-kind" aria-pressed="true">Sources <b>2</b></button>…\n  </div>\n  <div class="search" role="search"><input class="input" type="search" aria-label="Search titles and tags"></div>\n</div>\n<p class="rec-summary" role="status">5 records tagged with all of ‘Prenatal’ and ‘Toronto’</p>\n<ul class="rec-list" aria-label="Records">\n  <li class="rec-row">\n    <div class="rec-row__main">\n      <span class="rec-row__mark" aria-hidden="true">…</span>\n      <div class="rec-row__body">\n        <p class="rec-row__meta">Source · <span>Healthy</span></p>\n        <a class="rec-row__title" href="/sources/src_0001">Toronto Public Health · prenatal classes</a>\n        <p class="rec-row__context">torontopublichealth.example/prenatal</p>\n        <ul class="rec-row__tags" aria-label="Tags"><li><span class="tag-pill tag-pill--sm" data-colour="plum" data-match>Prenatal</span></li>…</ul>\n      </div>\n    </div>\n    <div class="rec-row__acts"></div>\n  </li>\n</ul>',
+     "classes": [(".rec-tools, .rec-kinds, .rec-kind", "The tools and the three toggles."), (".rec-summary", "The result in words."), (".rec-list, .rec-row", "The list and a row; <code>aria-busy</code> dims a result that is being replaced."),
+                 (".rec-row__mark, .rec-row__meta, .rec-row__title, .rec-row__context, .rec-row__tags", "The parts of a row; <code>data-tone=\"bad|warn\"</code> colours a status."), (".rec-row__acts", "The place for a row’s actions; hidden while empty."),
+                 (".rec-panel", "The bordered surface of an empty or failed result."), (".tag-pill[data-match]", "The outline on a tag the search asked for.")],
+     "sources": ["pages/tags/default", "pages/tags/filtered", "pages/tags/searched", "pages/tags/no-match", "pages/tags/long", "pages/tags/edge"]},
+]
+COMPONENTS.extend(FIND_COMPONENTS)
 
 
 def pattern_page(c):
@@ -887,6 +952,7 @@ These pages come from the base design system, unchanged apart from navigation. T
 - 17 December 2026: adopted the base design system; kept the {len(list((ROOT / "components").glob("*.html"))) - len(COMPONENTS)} components Fonti's mocks use; added {len(COMPONENTS) - len(SM_COMPONENTS)} Fonti components.
 - 18 December 2026: added the source manager (L2-063 to L2-076): {len(SM_COMPONENTS)} components ({", ".join(c["name"].lower() for c in SM_COMPONENTS)}) and the source-manager pattern.
 - 18 December 2026: added tags (L2-077, L2-078): the {len(TAG_COMPONENTS)} components {", ".join(c["name"].lower() for c in TAG_COMPONENTS)}, and the twelve `--color-tag-*` tokens with their primitives, from the Tags design. Tags joined the sidebar and the More tab.
+- 18 December 2026: added Find by tag (L2-079): the {len(FIND_COMPONENTS)} components {", ".join(c["name"].lower() for c in FIND_COMPONENTS)}, the outline on a tag pill that a search asked for, and the link on a Manage tags pill that finds its records.
 """
 
 
