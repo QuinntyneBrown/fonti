@@ -1,11 +1,12 @@
 // Acceptance Test
-// Traces to: L2-060
-// Description: with 10,000 sources and 100,000 runs, the Sources and Jobs screens show their first
-// 50 rows within 1 second, and a search shows its result within 300 milliseconds.
+// Traces to: L2-060, L2-079
+// Description: with 10,000 sources and 100,000 runs, the Sources, Jobs and Find by tag screens show
+// their first 50 rows within 1 second, and a search shows its result within 300 milliseconds.
 
 import { expect, test } from '../fixtures/api';
 import { jobs, run } from '../fixtures/jobs';
 import { line } from '../fixtures/sources';
+import { DESIGN_TAGS, RECORDS } from '../fixtures/tagged';
 
 const SOURCES = 10_000;
 const RUNS = 100_000;
@@ -72,4 +73,33 @@ test('100,000 runs show their first 50 within 1 second', async ({ page, api }) =
   await expect(page.getByRole('link', { name: /^Source \d+$/ })).toHaveCount(PAGE);
   await expect(page.getByText('Showing 1–50 of 100,000')).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { shownAt: number }).shownAt)).toBeLessThan(1000);
+});
+
+test('Find by tag shows the first 50 of 110,014 records within 1 second, and a search answers within 300 milliseconds', async ({ page, api }) => {
+  const rows = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => ({ ...RECORDS[0], id: `src_${10_001 + i}`, title: `${prefix} ${i + 1}` }));
+  const everything = { sources: SOURCES, jobs: RUNS, campaigns: 14, matching: SOURCES + RUNS + 14, empty: false, page: 1, pages: 2201, rows: rows('Source', PAGE) };
+  api.json('GET', '/api/tags', DESIGN_TAGS);
+  api.json('GET', '/api/tagged', everything);
+  await page.addInitScript(timeRows, PAGE);
+
+  await page.goto('/tags');
+
+  await expect(page.getByRole('link', { name: /^Source \d+$/ })).toHaveCount(PAGE);
+  await expect(page.getByText('Showing 1–50 of 110,014')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { shownAt: number }).shownAt)).toBeLessThan(1000);
+
+  api.json('GET', '/api/tagged', { ...everything, sources: 11, jobs: 0, campaigns: 0, matching: 11, pages: 1, rows: rows('Library', 11) });
+  const took = await page.getByRole('searchbox', { name: 'Search titles and tags' }).evaluate(async (search: HTMLInputElement) => {
+    const libraries = () => [...document.querySelectorAll('a')].filter((a) => /^Library \d+$/.test(a.textContent?.trim() ?? '')).length;
+    const start = performance.now();
+    search.value = 'Library';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    return new Promise<number>((resolve) => {
+      const check = () => (libraries() === 11 ? resolve(performance.now() - start) : requestAnimationFrame(check));
+      check();
+    });
+  });
+
+  expect(took).toBeLessThan(300);
+  await expect(page.getByText('11 records, no tags chosen, matching “Library”')).toBeVisible();
 });

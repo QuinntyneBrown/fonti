@@ -23,7 +23,7 @@ test('Tags opens on Find by tag, and Manage tags lists every tag with its use', 
   await expect(screen.heading).toHaveText('Tags');
   await expect(screen.subtitle).toHaveText('Only you · 5 tags across sources, jobs and campaigns');
   await expect(screen.tab('Find by tag')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('heading', { name: 'Find by tag isn’t here yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tagged with' })).toBeVisible();
 
   await screen.tab('Manage tags').click();
 

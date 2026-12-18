@@ -1,4 +1,4 @@
-import type { CampaignListDto, DashboardDto, JobPageDto, ProfileListDto, SettingsDto, SourceOverviewDto, SourcePageDto } from '@fonti/api';
+import type { CampaignListDto, DashboardDto, JobPageDto, ProfileListDto, SettingsDto, SourceOverviewDto, SourcePageDto, TaggedPageDto } from '@fonti/api';
 import { test as base, type Page, type Route } from '@playwright/test';
 import { serveApp } from './app';
 
@@ -46,6 +46,9 @@ export const EMPTY_OVERVIEW: SourceOverviewDto = {
   changes: null,
 };
 
+/** What GET /api/tagged answers when the catalog holds no source, run or campaign (L2-079). */
+export const NOTHING_TAGGED: TaggedPageDto = { sources: 0, jobs: 0, campaigns: 0, matching: 0, empty: true, page: 1, pages: 1, rows: [] };
+
 /** A request the app sent to the fake API. */
 export const NO_JOBS: JobPageDto = {
   counts: { all: 0, running: 0, queued: 0, succeeded: 0, failed: 0, cancelled: 0 },
@@ -79,6 +82,14 @@ export const DEFAULT_SETTINGS: SettingsDto = {
   address: '127.0.0.1:4590',
 };
 
+/** What Fonti answers when it refuses a request: a status and why, in `title`. */
+export class Refused {
+  constructor(
+    readonly title: string,
+    readonly status = 400,
+  ) {}
+}
+
 export interface SentRequest {
   query: URLSearchParams;
   body: unknown;
@@ -104,6 +115,7 @@ export class FakeApi {
     this.json('GET', '/api/jobs', NO_JOBS);
     this.json('GET', '/api/campaigns', NO_CAMPAIGNS);
     this.json('GET', '/api/tags', []);
+    this.json('GET', '/api/tagged', NOTHING_TAGGED);
     this.json('GET', '/api/profiles', NO_PROFILES);
     this.json('GET', '/api/settings', DEFAULT_SETTINGS);
   }
@@ -135,6 +147,14 @@ export class FakeApi {
   /** Answers `method path` with JSON, now and every time it is asked again. */
   json(method: string, path: string, body: unknown, status = 200): void {
     this.handlers.set(`${method} ${path}`, (route) => route.fulfill({ status, json: body }));
+  }
+
+  /** Answers `method path` with what `body` makes of the request's query, as a search does. A `Refused` is answered as Fonti refuses. */
+  answer(method: string, path: string, body: (query: URLSearchParams) => unknown): void {
+    this.handlers.set(`${method} ${path}`, (route) => {
+      const made = body(new URL(route.request().url()).searchParams);
+      return made instanceof Refused ? route.fulfill({ status: made.status, json: { title: made.title } }) : route.fulfill({ json: made });
+    });
   }
 
   /** Answers `method path` as fonti serve does when it has stopped: the request fails. */
