@@ -11,6 +11,7 @@ box "Backend — Fonti CLI application" #D1FADF
 end box
 box "Backend — Fonti Application" #ECFDF3
   participant "ImportEventsHandler" as handler
+  participant "RunRecorder" as recorder
 end box
 box "Backend — Fonti Infrastructure" #FFF4E5
   participant "EventFileReader" as schema
@@ -19,6 +20,7 @@ end box
 database "Import target" as db
 actor -> cmd : fonti import file.json --target local
 cmd -> handler : Send ImportEvents
+handler -> recorder : RecordAsync(Import run, with the source and topic its folders show) (L2-036)
 handler -> schema : CheckAsync every file first, one event at a time (L2-021, L2-032)
 alt invalid
   schema --> handler : Problems with JSON paths
@@ -35,6 +37,7 @@ else valid
   else done
     handler -> target : Commit
   end
+  handler -> recorder : Succeeded: inserted and updated; or failed with the error (L2-036)
   handler --> cmd : Inserted, updated, unchanged
   cmd --> actor : Summary and exit code 0
 end
