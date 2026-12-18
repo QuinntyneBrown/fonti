@@ -210,6 +210,7 @@ fonti source src_0001 --clear       # after fixing it, lets batches run it again
 
 # Campaigns
 fonti campaign start gta-pregnancy-early-years --for 72h   # runs in this terminal; 1h to 30d
+fonti campaign start gta-pregnancy-early-years --max-requests-per-day 5000   # up to 100,000
 fonti campaign status                                      # every campaign; add an ID for one in detail
 fonti campaign stop cmp_0003                               # from another terminal: stops at the next checkpoint
 fonti campaign resume cmp_0003                             # carries on from the checkpoint, also after a crash

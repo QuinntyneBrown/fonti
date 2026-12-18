@@ -20,7 +20,7 @@ public class CampaignTests
     [Fact]
     public void Time_stopped_does_not_count_against_the_duration()
     {
-        var campaign = new Campaign("gta", Plan, TimeSpan.FromHours(2), Noon);
+        var campaign = new Campaign("gta", Plan, TimeSpan.FromHours(2), Noon, 20_000, 2_000_000);
         campaign.Checkpoint(new StepOutcome(), Noon.AddMinutes(30));
         campaign.CheckIn(Noon.AddMinutes(40));
         campaign.Stop(Noon.AddMinutes(40));
@@ -34,7 +34,7 @@ public class CampaignTests
     [Fact]
     public void A_running_campaign_that_stops_checking_in_was_interrupted()
     {
-        var campaign = new Campaign("gta", Plan, TimeSpan.FromHours(2), Noon);
+        var campaign = new Campaign("gta", Plan, TimeSpan.FromHours(2), Noon, 20_000, 2_000_000);
 
         Assert.False(campaign.IsInterrupted(Noon.AddMinutes(2)));
         Assert.True(campaign.IsInterrupted(Noon.AddMinutes(3)));
@@ -44,12 +44,12 @@ public class CampaignTests
     [InlineData(59)]
     [InlineData(30 * 24 * 60 + 1)]
     public void A_campaign_lasts_from_1_hour_to_30_days(int minutes) =>
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Campaign("gta", Plan, TimeSpan.FromMinutes(minutes), Noon));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Campaign("gta", Plan, TimeSpan.FromMinutes(minutes), Noon, 20_000, 2_000_000));
 
     [Fact]
     public void Each_checkpoint_adds_its_step_and_what_it_found()
     {
-        var campaign = new Campaign("gta", Plan, TimeSpan.FromHours(2), Noon);
+        var campaign = new Campaign("gta", Plan, TimeSpan.FromHours(2), Noon, 20_000, 2_000_000);
 
         campaign.Checkpoint(new StepOutcome(CandidatesFound: 3, ApprovedByRule: 1, AwaitingReview: 2), Noon.AddMinutes(1));
         campaign.Checkpoint(new StepOutcome(Failure: "Down"), Noon.AddMinutes(2));

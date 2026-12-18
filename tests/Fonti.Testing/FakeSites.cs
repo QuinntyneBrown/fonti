@@ -1,3 +1,4 @@
+using Fonti.Application.Campaigns;
 using System.Text;
 using Fonti.Application.Fetching;
 using Fonti.Application.Runs;
@@ -62,6 +63,7 @@ public sealed class FakeSites : IPoliteHttpClient
     {
         cancellationToken.ThrowIfCancellationRequested();
         RunScope.Current?.CountRequest();
+        UsageMeter.Current?.CountRequest();
 
         // A batch runs jobs together, so requests can arrive at the same time.
         lock (pages)

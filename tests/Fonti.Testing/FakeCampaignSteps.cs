@@ -32,6 +32,12 @@ public sealed class FakeCampaignSteps : ICampaignStep
     /// <summary>The step, counted as for <see cref="HoldAt"/>, that throws as a power cut would end the process.</summary>
     public int? CrashAt { get; set; }
 
+    /// <summary>The HTTP requests each step makes, counted against the day's budget as the polite client counts them.</summary>
+    public int RequestsPerStep { get; set; }
+
+    /// <summary>The language-model tokens each step uses, counted as the model client counts them.</summary>
+    public long TokensPerStep { get; set; }
+
     /// <summary>Done when the held step has begun.</summary>
     public TaskCompletionSource Holding { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -45,6 +51,17 @@ public sealed class FakeCampaignSteps : ICampaignStep
         }
 
         OnStep?.Invoke(step);
+        for (var request = 0; request < RequestsPerStep; request++)
+        {
+            UsageMeter.Current?.CountRequest();
+        }
+
+        if (TokensPerStep > 0)
+        {
+            UsageMeter.Current?.BeforeQuestion();
+            UsageMeter.Current?.CountTokens(TokensPerStep);
+        }
+
         if (index == CrashAt)
         {
             throw new InvalidOperationException("The power went out.");

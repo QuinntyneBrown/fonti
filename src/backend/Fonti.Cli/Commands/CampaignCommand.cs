@@ -13,14 +13,15 @@ internal static class CampaignCommand
     {
         var profile = new Argument<string>("profile-id") { Description = "The profile's ID" };
         var duration = new Option<string>("--for") { Description = "How long the campaign runs, from 1h to 30d, such as 72h. The profile's own duration if left out" };
-        var start = new Command("start", "Start a campaign for a profile and run it in this terminal") { profile, duration };
+        var requests = new Option<int?>("--max-requests-per-day") { Description = "The most HTTP requests in a local day, up to 100000. The lower of the profile's and the settings' if left out" };
+        var start = new Command("start", "Start a campaign for a profile and run it in this terminal") { profile, duration, requests };
         start.SetAction(async (result, cancellationToken) =>
         {
             Campaign campaign;
             await using (var scope = context.Scope())
             {
                 campaign = await scope.ServiceProvider.GetRequiredService<StartCampaignHandler>()
-                    .HandleAsync(new StartCampaign(result.GetRequiredValue(profile), result.GetValue(duration)), cancellationToken);
+                    .HandleAsync(new StartCampaign(result.GetRequiredValue(profile), result.GetValue(duration), result.GetValue(requests)), cancellationToken);
             }
 
             var json = result.GetValue(CommandTree.Json);
@@ -102,16 +103,33 @@ internal static class CampaignCommand
     private static async Task<int> RunAsync(CliContext context, string id, bool json, CancellationToken cancellationToken)
     {
         await using var scope = context.Scope();
-        var campaign = await scope.ServiceProvider.GetRequiredService<RunCampaignHandler>().RunAsync(id, json ? null : (at, step, outcome) =>
-            context.Write(false, at, $"Step {at.StepsDone} of {at.Plan.Count}, {step.Municipality} · {step.Query}: " + (outcome.Failure is { } failure
-                ? $"failed: {failure}"
-                : $"found {outcome.CandidatesFound}, {outcome.ApprovedByRule} approved by rule, {outcome.AwaitingReview} awaiting review.")), cancellationToken);
+        var campaign = await scope.ServiceProvider.GetRequiredService<RunCampaignHandler>().RunAsync(
+            id,
+            json ? null : (at, step, outcome) => context.Write(false, at, Step(at, step, outcome)),
+            cancellationToken,
+            json ? null : waiting => context.Write(false, waiting, $"{Campaign.WaitingForBudget}: {Budget(waiting)}. It carries on at {Time(waiting.WaitingUntil!.Value)}."));
         var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
         context.Write(json, View(campaign, now), campaign.State == CampaignState.Stopped
             ? $"{campaign.Id} stopped at a checkpoint after {campaign.StepsDone} of {campaign.Plan.Count} steps. Resume it with: fonti campaign resume {campaign.Id}"
             : $"{campaign.Id} ended: {campaign.Ended}. {Progress(campaign)} Its approved sources keep running on their schedules.");
         return ExitCodes.Success;
     }
+
+    private static string Step(Campaign at, CampaignStep step, StepOutcome outcome)
+    {
+        var line = $"Step {at.StepsDone} of {at.Plan.Count}, {step.Municipality} · {step.Query}: " + (outcome.Failure is { } failure
+            ? $"failed: {failure}"
+            : $"found {outcome.CandidatesFound}, {outcome.ApprovedByRule} approved by rule, {outcome.AwaitingReview} awaiting review.");
+        if (outcome.JobsRun > 0 || outcome.WorkingAdapters > 0)
+        {
+            line += $" {outcome.WorkingAdapters} working {(outcome.WorkingAdapters == 1 ? "adapter" : "adapters")}, {outcome.JobsRun} first {(outcome.JobsRun == 1 ? "job" : "jobs")}, {outcome.EventsWritten} events written.";
+        }
+
+        return string.Join(Environment.NewLine, (outcome.Problems ?? []).Select(p => "  Could not set up " + p).Prepend(line));
+    }
+
+    private static string Budget(Campaign c) =>
+        $"{c.RequestsToday:N0} of {c.MaxRequestsPerDay:N0} requests and {c.TokensToday:N0} of {c.MaxTokensPerDay:N0} tokens used today";
 
     private static object View(Campaign c, DateTimeOffset now) => new
     {
@@ -133,6 +151,13 @@ internal static class CampaignCommand
         workingAdapters = c.WorkingAdapters,
         jobsRun = c.JobsRun,
         eventsWritten = c.EventsWritten,
+        sourcesFailed = c.SourcesFailed,
+        waitingUntil = c.State == CampaignState.Running ? c.WaitingUntil : null,
+        maxRequestsPerDay = c.MaxRequestsPerDay,
+        maxTokensPerDay = c.MaxTokensPerDay,
+        budgetDay = c.BudgetDay,
+        requestsToday = c.RequestsToday,
+        tokensToday = c.TokensToday,
     };
 
     private static string Detail(Campaign c, DateTimeOffset now)
@@ -153,7 +178,10 @@ internal static class CampaignCommand
             ("Next step", c.NextStep is { } next && c.State != CampaignState.Finished ? $"{next.Municipality} · {next.Query}" : null),
             ("Candidates", $"{c.CandidatesFound} found, {c.ApprovedByRule} approved by rule, {c.AwaitingReview} awaiting review"),
             ("Working adapters", Count(c.WorkingAdapters)),
+            ("Waiting until", c.State == CampaignState.Running && c.WaitingUntil is { } until ? Time(until) : null),
             ("Jobs", $"{c.JobsRun} run, {c.EventsWritten} events written"),
+            ("Sources failed", c.SourcesFailed > 0 ? Count(c.SourcesFailed) : null),
+            ("Budget", c.BudgetDay is { } day ? $"{Budget(c)} ({day})" : $"{c.MaxRequestsPerDay:N0} requests and {c.MaxTokensPerDay:N0} tokens a day"),
         ];
         return string.Join(Environment.NewLine, details.Where(d => d.Value is not null)
             .Select(d => $"{d.Label,-18}{d.Value}")
@@ -170,6 +198,7 @@ internal static class CampaignCommand
         CampaignState.Stopped => "Stopped",
         _ when c.IsInterrupted(now) => "Interrupted",
         _ when c.StopRequested => "Stopping",
+        _ when c.WaitingUntil is not null => Campaign.WaitingForBudget,
         _ => "Running",
     };
 

@@ -1,3 +1,4 @@
+using Fonti.Application.Campaigns;
 using System.Text.Json;
 using Anthropic;
 using Anthropic.Exceptions;
@@ -97,12 +98,14 @@ public sealed partial class ClaudeModel(ISettingsStore settingsStore, ISecretRes
 
     private async Task<Message> SendAsync(MessageCreateParams question, CancellationToken cancellationToken)
     {
+        UsageMeter.Current?.BeforeQuestion();
         var settings = await settingsStore.LoadAsync(cancellationToken);
         var client = new AnthropicClient { ApiKey = secrets.Resolve(new SecretRef(settings.ModelKeyEnv)), HttpClient = http };
         try
         {
             var answer = await client.Messages.Create(question with { Model = settings.Model }, cancellationToken);
             Answered(settings.Model, answer.Usage.InputTokens, answer.Usage.OutputTokens, answer.Usage.ServerToolUse?.WebSearchRequests ?? 0);
+            UsageMeter.Current?.CountTokens(answer.Usage.InputTokens + answer.Usage.OutputTokens);
             return answer;
         }
         catch (AnthropicUnauthorizedException failure)

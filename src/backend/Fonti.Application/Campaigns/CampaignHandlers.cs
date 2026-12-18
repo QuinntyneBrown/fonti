@@ -6,7 +6,8 @@ using Fonti.Domain.Campaigns;
 namespace Fonti.Application.Campaigns;
 
 /// <param name="For">Such as 72h or 3d; the profile's duration if null.</param>
-public sealed record StartCampaign(string ProfileId, string? For);
+/// <param name="MaxRequestsPerDay">Replaces the default of the profile and the settings, whichever is lower (L2-046).</param>
+public sealed record StartCampaign(string ProfileId, string? For, int? MaxRequestsPerDay = null);
 
 /// <summary>fonti campaign start: plans a campaign for a profile (L2-044, L2-045). <see cref="RunCampaignHandler"/> runs it.</summary>
 public sealed class StartCampaignHandler(IProfileStore profiles, ICampaignStore campaigns, ISettingsStore settings, TimeProvider clock)
@@ -27,10 +28,19 @@ public sealed class StartCampaignHandler(IProfileStore profiles, ICampaignStore 
             throw new InvalidInputException($"A campaign for this profile is already running. It is {running.Id}.");
         }
 
-        if ((await settings.LoadAsync(cancellationToken)).Contact is null)
+        if (command.MaxRequestsPerDay is < 1 or > Campaign.MostRequestsPerDay)
+        {
+            throw new InvalidInputException("The most requests a day must be from 1 to 100,000.");
+        }
+
+        var saved = await settings.LoadAsync(cancellationToken);
+        if (saved.Contact is null)
         {
             throw new ContactRequiredException();
         }
+
+        var requests = command.MaxRequestsPerDay ?? Math.Min(profile.Campaign.MaxRequestsPerDay, saved.MaxRequestsPerDay);
+        var tokens = Math.Min(profile.Campaign.MaxTokensPerDay, saved.MaxTokensPerDay);
 
         var plan = CampaignStep.PlanFor(profile);
         if (plan.Count == 0)
@@ -38,7 +48,7 @@ public sealed class StartCampaignHandler(IProfileStore profiles, ICampaignStore 
             throw new InvalidInputException("The profile has no seed queries, so a campaign would have nothing to search.");
         }
 
-        return await campaigns.AddAsync(new Campaign(profile.Id, plan, duration, clock.GetUtcNow()), cancellationToken);
+        return await campaigns.AddAsync(new Campaign(profile.Id, plan, duration, clock.GetUtcNow(), requests, tokens), cancellationToken);
     }
 }
 

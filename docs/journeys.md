@@ -1,6 +1,6 @@
 # Fonti User Journeys
 
-**Overall: 68%** by effort · 3 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
+**Overall: 71%** by effort · 3 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
 
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
@@ -22,8 +22,8 @@
 | Write events in Oggio’s format | Map items to Oggio events without inventing values | 3 | 95% |
 | Import events into a database | Import an output file into SQLite, PostgreSQL or SQL Server | 3 | 100% |
 | Fix a failing source | See sources needing attention, retry or rebuild their adapter | 2 | 70% |
-| Run a campaign | Discover, approve, adapt and collect unattended for days | 6 | 40% |
-| Follow a campaign | Watch progress, budgets and coverage by category and municipality | 3 | 20% |
+| Run a campaign | Discover, approve, adapt and collect unattended for days | 6 | 75% |
+| Follow a campaign | Watch progress, budgets and coverage by category and municipality | 3 | 30% |
 | See the dashboard | Sources, running jobs, campaign progress and what needs attention | 2 | 0% |
 | Follow jobs and runs | List runs, open one, cancel it and download its JSON | 3 | 0% |
 | Use the command line | Do everything from fonti with scriptable output and exit codes | 3 | 45% |

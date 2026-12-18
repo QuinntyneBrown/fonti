@@ -28,6 +28,11 @@ class Campaign {
   +DateTimeOffset CheckedInAt
   +int StepsDone
   +int StepsFailed
+  +int SourcesFailed
+  +int MaxRequestsPerDay
+  +long MaxTokensPerDay
+  +RequestsToday, TokensToday, BudgetDay
+  +DateTimeOffset? WaitingUntil
   +counts: candidates, approved, waiting, adapters, jobs, events
   +NextStep: CampaignStep?
   +IsInterrupted(now): bool
@@ -50,6 +55,16 @@ interface ICampaignStep {
   +RunAsync(profile, step): StepOutcome
 }
 class DiscoveryStep
+class OnboardSourceHandler {
+  +HandleAsync(sourceId, profile): Onboarded
+}
+class UsageMeter {
+  +Current: UsageMeter?
+  +CountRequest()
+  +BeforeQuestion()
+  +CountTokens(used)
+  +bool Spent
+}
 class RunCampaignHandler {
   +CheckEvery = 5 s
   +RunAsync(id, checkpoint): Campaign
@@ -61,5 +76,7 @@ Campaign ..> StepOutcome
 DiscoveryStep ..|> ICampaignStep
 RunCampaignHandler ..> ICampaignStep
 RunCampaignHandler ..> ICampaignStore
+RunCampaignHandler ..> UsageMeter : sets per step
+DiscoveryStep ..> OnboardSourceHandler
 ICampaignStore ..> Campaign
 @enduml

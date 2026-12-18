@@ -1,3 +1,4 @@
+using Fonti.Application.Campaigns;
 using Fonti.Application.Runs;
 using Microsoft.Extensions.Logging;
 
@@ -9,6 +10,7 @@ public sealed partial class RequestLogHandler(ILogger<RequestLogHandler> log, Ti
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         RunScope.Current?.CountRequest();
+        UsageMeter.Current?.CountRequest();
         var started = clock.GetTimestamp();
         try
         {

@@ -167,6 +167,9 @@ public sealed class Source(string name, Uri entryUrl, SourceType type)
         return needed;
     }
 
+    /// <summary>A campaign could not set the source up, so nothing collects from it until the owner looks (L2-047).</summary>
+    public void CouldNotSetUp(string why, DateTimeOffset at) => NeedAttention($"{SourceHealth.NotSetUp}: {why}", at);
+
     private void NeedAttention(string reason, DateTimeOffset at)
     {
         if (Attention is null)
