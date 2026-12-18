@@ -21,25 +21,25 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Worker", "Fonti.Worke
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Adapters.Tests", "..\..\tests\Fonti.Adapters.Tests\Fonti.Adapters.Tests.csproj", "{CC0CDDA9-6C7A-4570-A76C-C766E461B294}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Cli.Tests", "..\..\tests\Fonti.Cli.Tests\Fonti.Cli.Tests.csproj", "{7F1D446A-A464-4A55-BF01-50E710A6974F}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Agent.Tests", "..\..\tests\Fonti.Agent.Tests\Fonti.Agent.Tests.csproj", "{C847E98A-E3B4-4A24-8142-11AB5F4092A5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Cli.Memory.Tests", "..\..\tests\Fonti.Cli.Memory.Tests\Fonti.Cli.Memory.Tests.csproj", "{6F075FAC-C290-4861-83BC-25A7E17AA3DA}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Api.Tests", "..\..\tests\Fonti.Api.Tests\Fonti.Api.Tests.csproj", "{95CC3B6C-C910-4C18-81AE-B04BC0DF0CFF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Application.Tests", "..\..\tests\Fonti.Application.Tests\Fonti.Application.Tests.csproj", "{3B083C6B-F8F9-476C-9526-0454F6370560}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Cli.Tests", "..\..\tests\Fonti.Cli.Tests\Fonti.Cli.Tests.csproj", "{7F1D446A-A464-4A55-BF01-50E710A6974F}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Domain.Tests", "..\..\tests\Fonti.Domain.Tests\Fonti.Domain.Tests.csproj", "{7A4E5ED9-4A81-49DF-A4F5-560A165D4C4C}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Infrastructure.Tests", "..\..\tests\Fonti.Infrastructure.Tests\Fonti.Infrastructure.Tests.csproj", "{552D919A-9BB7-4CD7-81A6-6C2259C09119}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Adapters.Tests", "..\..\tests\Fonti.Adapters.Tests\Fonti.Adapters.Tests.csproj", "{CC0CDDA9-6C7A-4570-A76C-C766E461B294}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Worker.Tests", "..\..\tests\Fonti.Worker.Tests\Fonti.Worker.Tests.csproj", "{1CB06165-5937-48E4-8CFE-3A81373FE5C3}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Testing", "..\..\tests\Fonti.Testing\Fonti.Testing.csproj", "{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Agent.Tests", "..\..\tests\Fonti.Agent.Tests\Fonti.Agent.Tests.csproj", "{C847E98A-E3B4-4A24-8142-11AB5F4092A5}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Cli.Memory.Tests", "..\..\tests\Fonti.Cli.Memory.Tests\Fonti.Cli.Memory.Tests.csproj", "{6F075FAC-C290-4861-83BC-25A7E17AA3DA}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Domain.Tests", "..\..\tests\Fonti.Domain.Tests\Fonti.Domain.Tests.csproj", "{7A4E5ED9-4A81-49DF-A4F5-560A165D4C4C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Application.Tests", "..\..\tests\Fonti.Application.Tests\Fonti.Application.Tests.csproj", "{3B083C6B-F8F9-476C-9526-0454F6370560}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fonti.Testing", "..\..\tests\Fonti.Testing\Fonti.Testing.csproj", "{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -281,5 +281,6 @@ Global
 		{552D919A-9BB7-4CD7-81A6-6C2259C09119} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{1CB06165-5937-48E4-8CFE-3A81373FE5C3} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{A543B8C7-FDC2-47A4-AEEE-90E99B909CAB} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{6F075FAC-C290-4861-83BC-25A7E17AA3DA} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
