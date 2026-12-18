@@ -1331,9 +1331,9 @@ RECORDS = [
     ('job', 'Mount Sinai · prenatal classes', 'Failed', 'bad', 'Started 20 min ago · HTTP 403 Forbidden', 'Prenatal Toronto Online', False),
     ('job', 'EarlyON Toronto · programs', 'Succeeded', '', 'Started 1 h ago · 506 events', 'EarlyON Toronto', False),
     ('job', 'Peel Public Health · prenatal classes', 'Succeeded', '', 'Started 3 h ago · 12 events', 'Prenatal Peel', False),
-    ('campaign', 'Campaign 3 · ' + PROFILE, 'Running', '', '233 sources found · started Dec 15', 'Prenatal Toronto Free', False),
-    ('campaign', 'Campaign 2 · ' + PROFILE, 'Finished', '', '17 sources found · started Nov 24', 'Postpartum Breastfeeding Newborn Online', False),
-    ('campaign', 'Campaign 1 · ' + PROFILE, 'Stopped', 'warn', '9 sources found · started Nov 3', 'Peel Drop-ins Drop-in', False),
+    ('campaign', PROFILE, 'Running', '', 'Campaign 3 · 233 sources found · started Dec 15', 'Prenatal Toronto Free', False),
+    ('campaign', PROFILE, 'Finished', '', 'Campaign 2 · 17 sources found · started Nov 24', 'Postpartum Breastfeeding Newborn Online', False),
+    ('campaign', PROFILE, 'Stopped', 'warn', 'Campaign 1 · 9 sources found · started Nov 3', 'Peel Drop-ins Drop-in', False),
 ]
 KINDS = (('source', 'Source', 'Sources', 'sources', 'sources'), ('job', 'Job', 'Jobs', 'jobs', 'run'), ('campaign', 'Campaign', 'Campaigns', 'campaigns', 'campaign'))
 TAG_COLOUR = {t[0]: t[1] for t in TAGS}

@@ -1,0 +1,110 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Find by tag
+
+package "Fonti.Domain" {
+  abstract class TagCondition {
+    +{static} Chosen(needed, leftOut, any): TagCondition
+    +{abstract} Holds(tags): bool
+  }
+  class HasTag {
+    +int Number
+  }
+  class AllOf {
+    +TagCondition[] Of
+  }
+  class AnyOf {
+    +TagCondition[] Of
+  }
+  class NotOf {
+    +TagCondition Of
+  }
+  enum RecordKind {
+    Source
+    Job
+    Campaign
+  }
+}
+
+package "Fonti.Application" {
+  interface IRecordFinder {
+    +CountAsync(query): RecordCounts
+    +ListAsync(query, kind, skip, take): FoundRecord[]
+  }
+  class RecordQuery {
+    +TagCondition Tags
+    +string? Text
+    +string[] TitledProfiles
+  }
+  class RecordCounts {
+    +int Sources
+    +int Jobs
+    +int Campaigns
+    +int Records
+  }
+  class FoundRecord {
+    +RecordKind Kind
+    +string Id
+    +string Title
+    +string Status
+    +string? Context
+    +int? Count
+    +DateTimeOffset? At
+    +bool Private
+    +Tag[] Tags
+  }
+  class TagSearch {
+    +{static} PageSize = 50
+    +FindAsync(request): TaggedPage
+  }
+  class TagSearchRequest {
+    +string? Has
+    +string? Not
+    +string? Match
+    +string? Search
+    +string? Kinds
+    +int Page
+  }
+  class TaggedPage {
+    +int Sources
+    +int Jobs
+    +int Campaigns
+    +int Matching
+    +int Records
+    +int Page
+    +int Pages
+    +TaggedRecordView[] Rows
+  }
+}
+
+package "Fonti.Infrastructure" {
+  class CatalogRecordFinder
+  class TagConditionSql {
+    +{static} Where(records, id, condition, kind, catalog)
+  }
+}
+
+TagCondition <|-- HasTag
+TagCondition <|-- AllOf
+TagCondition <|-- AnyOf
+TagCondition <|-- NotOf
+RecordQuery --> TagCondition
+IRecordFinder ..> RecordQuery
+IRecordFinder ..> RecordCounts
+IRecordFinder ..> FoundRecord
+FoundRecord --> RecordKind
+TagSearch --> IRecordFinder
+TagSearch ..> TagSearchRequest
+TagSearch ..> TaggedPage
+CatalogRecordFinder ..|> IRecordFinder
+CatalogRecordFinder --> TagConditionSql
+@enduml
