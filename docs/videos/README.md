@@ -9,6 +9,7 @@ One short, narrated film for each journey in [journeys.md](../journeys.md), made
 | Import events into a database | [03-import-events-into-a-database.mp4](03-import-events-into-a-database/03-import-events-into-a-database.mp4) | 2:09 |
 | Configure Fonti | [04-configure-fonti.mp4](04-configure-fonti/04-configure-fonti.mp4) | 2:12 |
 | Open the local web interface | [05-open-the-local-web-interface.mp4](05-open-the-local-web-interface/05-open-the-local-web-interface.mp4) | 1:51 |
+| Load a topic profile | [06-load-a-topic-profile.mp4](06-load-a-topic-profile/06-load-a-topic-profile.mp4) | 2:04 |
 
 ## The standard
 

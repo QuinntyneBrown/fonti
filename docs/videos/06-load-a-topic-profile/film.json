@@ -1,0 +1,166 @@
+{
+  "title": "Load a topic profile",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0.0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 06",
+      "headline": "Load a topic profile",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "Fonti searches by topic, and a profile is how you describe one."
+        }
+      ]
+    },
+    {
+      "id": "parts",
+      "type": "blocks",
+      "theme": "night",
+      "bars": 6,
+      "kicker": "One JSON file",
+      "headline": "Checked against *one schema*",
+      "groups": [
+        {
+          "title": "profiles/<profile-id>.json",
+          "columns": 3,
+          "width": 360,
+          "left": -560,
+          "size": 29,
+          "names": [
+            "id",
+            "name",
+            "description",
+            "area",
+            "audience",
+            "lifeStages",
+            "categories",
+            "seedQueries",
+            "excludedPhrases",
+            "timeZone",
+            "oldestAge",
+            "autoApprove",
+            "campaign"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "Every profile has the same parts: the area and audience, categories, seed queries, phrases to leave out, a time zone and campaign defaults."
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "type": "clip",
+      "clip": "load",
+      "theme": "night",
+      "bars": 7,
+      "kicker": "On your computer",
+      "headline": "fonti *profiles*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "On a new computer, the first command installs the profile Fonti ships, and lists it."
+        },
+        {
+          "beat": 12,
+          "text": "fonti profile shows one: who it's for, the area, the ages, and its eight categories, in order."
+        }
+      ]
+    },
+    {
+      "id": "screen",
+      "type": "clip",
+      "clip": "screen",
+      "theme": "paper",
+      "bars": 7,
+      "kicker": "In the browser",
+      "headline": "Every part, *on one page*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "The Profiles screen lists every profile file."
+        },
+        {
+          "beat": 7.5,
+          "text": "A profile's page shows its scope, what each category means, and the seed queries Fonti searches with, in each of twenty five municipalities."
+        }
+      ]
+    },
+    {
+      "id": "broken",
+      "type": "clip",
+      "clip": "broken",
+      "theme": "night",
+      "bars": 8,
+      "kicker": "A mistake",
+      "headline": "Nothing runs *on a broken file*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Now edit it by hand, and make two mistakes: a word where a number belongs, and a blank time zone."
+        },
+        {
+          "beat": 18,
+          "text": "Fonti refuses the file and runs nothing. Each problem is named by its JSON path."
+        }
+      ]
+    },
+    {
+      "id": "problems",
+      "type": "clip",
+      "clip": "problems",
+      "theme": "paper",
+      "bars": 5,
+      "kicker": "In the browser",
+      "headline": "The same problems, *on screen*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "The screen says the same. The file is listed with two problems."
+        },
+        {
+          "beat": 8.5,
+          "text": "Open it to see them. Fix the file and save it, and Fonti reads it again."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "clip",
+      "clip": "tests",
+      "theme": "spring",
+      "bars": 7,
+      "kicker": "The proof",
+      "headline": "Thirty one tests *hold it in place*",
+      "lines": [
+        {
+          "beat": 11,
+          "text": "Thirty one acceptance tests cover loading, checking and showing profiles. All thirty one pass."
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 06 · Complete",
+      "headline": "Your topic, *in one file*",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "Describe a topic once, and Fonti checks it before it searches."
+        }
+      ]
+    }
+  ]
+}
