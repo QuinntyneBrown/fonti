@@ -20,7 +20,7 @@ box "Backend — Fonti.Api application" #D1FADF
 end box
 database "Catalog\nfonti.db" as db
 actor -> find : Chooses Edit as query, with Prenatal and Toronto needed
-find -> state : openQuery(expression(filter)): tags has all ("Prenatal", "Toronto")
+find -> state : setQuery(expression(filter)): tags has all ("Prenatal", "Toronto")
 state -> state : The address gains query=…; has, not and match stay
 find -> editor : Shows it with the text; the editor takes the focus
 find -> tapi : find({ query, text, kinds, page })

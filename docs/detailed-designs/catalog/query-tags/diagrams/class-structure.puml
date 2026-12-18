@@ -31,10 +31,12 @@ package "Fonti.Domain" {
   class Titled {
     +string Text
     +bool Whole
+    +Holds(title): bool
   }
   class InStatus {
     +string Text
     +bool Whole
+    +Holds(status): bool
   }
 }
 
@@ -79,8 +81,9 @@ package "Fonti.Infrastructure" {
     +{static} Predicate(condition, kind, catalog, profiles)
   }
   class RecordFieldSql {
-    +{static} Titled(catalog, kind, text, whole, profiles)
-    +{static} InStatus(catalog, kind, text, whole)
+    +{static} Titled(catalog, kind, title, profileNames)
+    +{static} Names(kind, status): bool
+    +{static} InStatus(catalog, kind, status)
   }
 }
 

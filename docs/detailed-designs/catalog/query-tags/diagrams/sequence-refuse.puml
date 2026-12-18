@@ -45,7 +45,7 @@ find -> editor : error: none
 find -> find : Shows the rows again, without loading the page
 actor -> editor : Chooses Back to tags
 editor -> find : back
-find -> state : closeQuery(): the address loses query; has, not and match were never changed
+find -> state : setQuery(null): the address loses query; has, not and match were never changed
 find -> tapi : find({ has, not, any, text, kinds, page })
 tapi --> find : The page of the picker's search
 find -> find : Shows the picker with its tags and its match; the focus goes to Edit as query
