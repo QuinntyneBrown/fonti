@@ -1,4 +1,4 @@
-import type { DashboardDto, JobPageDto, SourcePageDto } from '@fonti/api';
+import type { CampaignListDto, DashboardDto, JobPageDto, SourcePageDto } from '@fonti/api';
 import { test as base, type Page, type Route } from '@playwright/test';
 import { serveApp } from './app';
 
@@ -39,6 +39,9 @@ export const NO_JOBS: JobPageDto = {
   queued: [],
 };
 
+/** No campaigns yet, and no profile to start one for. */
+export const NO_CAMPAIGNS: CampaignListDto = { campaigns: [], profiles: [] };
+
 export interface SentRequest {
   query: URLSearchParams;
   body: unknown;
@@ -59,6 +62,7 @@ export class FakeApi {
     this.json('GET', '/api/dashboard', EMPTY_DASHBOARD);
     this.json('GET', '/api/sources', NO_SOURCES);
     this.json('GET', '/api/jobs', NO_JOBS);
+    this.json('GET', '/api/campaigns', NO_CAMPAIGNS);
   }
 
   async install(): Promise<void> {

@@ -17,6 +17,20 @@ export function dayAndTime(at: string): string {
   return `${weekday.format(date)} ${monthDay.format(date)}, ${time.format(date)}`;
 }
 
+/** The days something ran, such as "Dec 15–17", "Dec 30–Jan 2" or "Dec 15". */
+export function dayRange(from: string, to: string): string {
+  const [a, b] = [new Date(from), new Date(to)];
+  if (a.toDateString() === b.toDateString()) return monthDay.format(a);
+  const end = a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? String(b.getDate()) : monthDay.format(b);
+  return `${monthDay.format(a)}–${end}`;
+}
+
+/** Hours left, rounded up, such as "22 h", or minutes in the last hour, such as "40 min". */
+export function timeLeft(until: string, now = new Date()): string {
+  const minutes = Math.max(0, Math.ceil((new Date(until).getTime() - now.getTime()) / 60_000));
+  return minutes < 60 ? `${minutes} min` : `${Math.ceil(minutes / 60)} h`;
+}
+
 /** Such as "10:41 a.m.". */
 export function clockTime(at: string): string {
   return time.format(new Date(at));

@@ -18,6 +18,10 @@ public sealed record CampaignStep(string Municipality, string Category, string O
         [.. profile.PlanSearches().Select(s => new CampaignStep(s.Municipality, s.Category.Id, s.Organisation, s.Query))];
 }
 
+/// <summary>What the steps of one category in one municipality found, for the coverage grid (L2-056).</summary>
+/// <param name="Sources">Candidates the steps found.</param>
+public sealed record CoverageCount(string Municipality, string Category, int Sources, int Events);
+
 /// <summary>What one step found and did, added to the campaign's progress at its checkpoint.</summary>
 /// <param name="Problems">A source of the step that could not be set up or run, with why; the campaign carries on (L2-047).</param>
 public sealed record StepOutcome(
@@ -123,6 +127,12 @@ public sealed class Campaign
 
     public int SourcesFailed { get; private set; }
 
+    /// <summary>Why it stopped by itself, so that it can say so; null when the owner stopped it or it runs.</summary>
+    public string? Problem { get; private set; }
+
+    /// <summary>What the finished steps found, by category and municipality, in the order first searched.</summary>
+    public IReadOnlyList<CoverageCount> Coverage { get; private set; } = [];
+
     public int MaxRequestsPerDay { get; private set; }
 
     public long MaxTokensPerDay { get; private set; }
@@ -178,6 +188,14 @@ public sealed class Campaign
     /// <summary>Saves a finished step and what it did (L2-044).</summary>
     public void Checkpoint(StepOutcome outcome, DateTimeOffset at)
     {
+        if (NextStep is { } step)
+        {
+            var found = Coverage.FirstOrDefault(c => c.Municipality == step.Municipality && c.Category == step.Category);
+            Coverage = found is null
+                ? [.. Coverage, new CoverageCount(step.Municipality, step.Category, outcome.CandidatesFound, outcome.EventsWritten)]
+                : [.. Coverage.Select(c => c == found ? c with { Sources = c.Sources + outcome.CandidatesFound, Events = c.Events + outcome.EventsWritten } : c)];
+        }
+
         CheckIn(at);
         StepsDone++;
         StepsFailed += outcome.Failure is null ? 0 : 1;
@@ -194,8 +212,10 @@ public sealed class Campaign
 
     public void RequestStop() => StopRequested = State == CampaignState.Running;
 
-    public void Stop(DateTimeOffset at)
+    /// <param name="problem">Why it stopped by itself, such as a missing key; null when the owner stopped it.</param>
+    public void Stop(DateTimeOffset at, string? problem = null)
     {
+        Problem = problem;
         WaitingUntil = null;
         if (!IsInterrupted(at))
         {
@@ -209,6 +229,7 @@ public sealed class Campaign
     /// <summary>Carries on from the last checkpoint; the time it was stopped does not count.</summary>
     public void Resume(DateTimeOffset at)
     {
+        Problem = null;
         State = CampaignState.Running;
         StopRequested = false;
         CheckedInAt = at;

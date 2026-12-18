@@ -38,6 +38,7 @@ internal sealed class WebHost : IAsyncDisposable
             services.Replace(ServiceDescriptor.Singleton<IPoliteHttpClient>(Sites));
             services.Replace(ServiceDescriptor.Singleton<ILanguageModel>(Model));
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
+            services.Replace(ServiceDescriptor.Singleton<Fonti.Application.Campaigns.ICampaignRunner>(Campaigns));
             services.AddSingleton<IHostLifetime, NoopLifetime>();
             services.AddSingleton<IServer>(provider => new TestServer(provider));
         });
@@ -51,6 +52,11 @@ internal sealed class WebHost : IAsyncDisposable
     public FakeSites Sites { get; } = new();
 
     public FakeLanguageModel Model { get; } = new();
+
+    /// <summary>Records the campaigns fonti serve would run, and runs none, so that a test moves them itself.</summary>
+    public FakeCampaignRunner Campaigns { get; } = new();
+
+    public IServiceProvider Services => app.Services;
 
     /// <summary>The data folder, as FONTI_HOME names it.</summary>
     public string Home => Path.Combine(root, "home");

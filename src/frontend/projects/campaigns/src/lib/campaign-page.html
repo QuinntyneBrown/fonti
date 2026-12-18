@@ -1,0 +1,117 @@
+@let c = campaign();
+<fn-back-link-admin href="/campaigns">Campaigns</fn-back-link-admin>
+@if (failed()) {
+  <fn-page-header heading="Campaign" subtitle="&nbsp;" />
+  <fn-empty-state heading="Couldn’t load this campaign." icon="alert" error>
+    <p class="text-muted">If it is running, it carries on. Try again in a moment.</p>
+    <button fnButton (click)="tryAgain()"><fn-icon name="refresh" />Try again</button>
+  </fn-empty-state>
+} @else if (c === undefined) {
+  <fn-empty-state heading="No campaign with that ID" icon="campaigns">
+    <p class="text-muted">It may be from another data folder. The Campaigns screen lists every campaign in this one.</p>
+    <a fnButton variant="primary" href="/campaigns">Go to campaigns</a>
+  </fn-empty-state>
+} @else if (!c) {
+  <fn-page-header heading="Campaign" subtitle="&nbsp;" />
+  <p class="sr-only" role="status">Loading the campaign…</p>
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+} @else {
+  @let line = c.line;
+  <fn-page-header [heading]="line.name" [subtitle]="subtitle()">
+    @switch (line.status) {
+      @case ('stopping') {}
+      @case ('stopped') {
+        <button fnButton variant="primary" [busy]="resuming()" (click)="resume()">Resume</button>
+      }
+      @case ('finished') {
+        <button fnButton variant="accent" (click)="startAnother()">Start another</button>
+      }
+      @default {
+        <button fnButton variant="ghost" (click)="stopping.set(true)">Stop</button>
+      }
+    }
+  </fn-page-header>
+  <p class="camp-state">
+    <fn-source-status [tone]="state() === 'running' || state() === 'complete' ? 'good' : 'quiet'">{{ label() }}</fn-source-status>
+  </p>
+  @switch (line.status) {
+    @case ('stopping') {
+      <p class="inline-status" role="status">Stopping at its next checkpoint…</p>
+    }
+    @case ('stopped') {
+      @if (line.problem) {
+        <fn-alert tone="danger">
+          <p><b>Stopped at step {{ count(line.stepsDone) }}.</b> {{ line.problem }}</p>
+          <p>Its state is saved. Resume when it’s fixed; it carries on from here and repeats nothing.</p>
+        </fn-alert>
+      } @else {
+        <fn-alert tone="info">
+          <p><b>Stopped at step {{ count(line.stepsDone) }}.</b> Its state is saved. Resume carries on from here and repeats nothing.</p>
+        </fn-alert>
+      }
+    }
+    @case ('waiting') {
+      <fn-alert tone="warning">
+        <p><b>Waiting for tomorrow’s budget.</b> {{ waiting() }}</p>
+      </fn-alert>
+    }
+    @case ('finished') {
+      @if (line.ended === 'Plan complete') {
+        <fn-alert tone="success">
+          <p>
+            <b>Plan complete.</b> Every category was searched in all {{ municipalitiesWord() }} municipalities. Approved
+            sources keep running on their schedules.
+          </p>
+        </fn-alert>
+      } @else {
+        <fn-alert tone="info">
+          <p>
+            <b>Time is up.</b> It ran its {{ line.durationHours }} hours and did {{ count(line.stepsDone) }} of
+            {{ count(line.steps) }} steps. Approved sources keep running on their schedules.
+          </p>
+        </fn-alert>
+      }
+    }
+  }
+  <fn-stat-row [items]="stats()" />
+  <div class="page-grid-2">
+    <section class="sec" aria-labelledby="campaign-coverage">
+      <h2 id="campaign-coverage">Coverage</h2>
+      <p>Sources and events found, by category and municipality. Mississauga and Toronto first.</p>
+      <fn-coverage-grid [municipalities]="c.municipalities" [rows]="coverage()" />
+    </section>
+    <section class="sec" aria-labelledby="campaign-now">
+      <h2 id="campaign-now">{{ c.step ? 'Now' : 'Today' }}</h2>
+      <div class="box">
+        @if (c.step; as step) {
+          <p>
+            {{ step.category }} in {{ step.municipality }} · query {{ step.number }} of {{ step.of }}: “{{ step.query }}”
+          </p>
+        }
+        <div class="camp-progress">
+          <p>
+            <span>Requests today</span>
+            <b>{{ count(c.requestsToday) }} of {{ count(c.maxRequestsPerDay) }}</b>
+          </p>
+          <fn-progress-bar label="Requests used today" [value]="requests()" />
+        </div>
+        <div class="camp-progress">
+          <p>
+            <span>Language model today</span>
+            <b>{{ tokens() }}%</b>
+          </p>
+          <fn-progress-bar label="Language model budget used today" [value]="tokens()" />
+        </div>
+      </div>
+      @if (line.awaitingReview) {
+        <div class="box box--quiet">
+          <p><b>{{ count(line.awaitingReview) }} awaiting review.</b> They didn’t pass every automatic approval rule.</p>
+          <a href="/sources?tab=review">Review them</a>
+        </div>
+      }
+    </section>
+  </div>
+  <fn-stop-campaign [(open)]="stopping" [campaignId]="line.id" [stepsDone]="line.stepsDone" (stopped)="stopped($event)" />
+  <fn-start-campaign [(open)]="starting" [profiles]="profiles()" [initialProfile]="line.profileId" />
+}

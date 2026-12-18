@@ -1,13 +1,11 @@
 <article class="camp">
   <div class="camp__heading cluster cluster--between">
-    <h2>
-      @if (href()) {
-        <a [href]="href()">{{ heading() }}</a>
-      } @else {
-        {{ heading() }}
-      }
-    </h2>
-    <fn-source-status [tone]="state() === 'running' || state() === 'complete' ? 'good' : 'quiet'">
+    @if (level() === 3) {
+      <h3><ng-container [ngTemplateOutlet]="title" /></h3>
+    } @else {
+      <h2><ng-container [ngTemplateOutlet]="title" /></h2>
+    }
+    <fn-source-status [tone]="state() === 'running' || state() === 'starting' || state() === 'complete' ? 'good' : state() === 'failed' ? 'bad' : 'quiet'">
       {{ states[state()] }}
     </fn-source-status>
   </div>
@@ -24,3 +22,10 @@
   }
   <ng-content />
 </article>
+<ng-template #title>
+  @if (href()) {
+    <a [href]="href()">{{ heading() }}</a>
+  } @else {
+    {{ heading() }}
+  }
+</ng-template>

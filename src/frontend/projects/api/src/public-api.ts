@@ -3,6 +3,7 @@
  */
 
 export * from './lib/api-base-url';
+export * from './lib/campaigns';
 export * from './lib/dashboard';
 export * from './lib/jobs';
 export * from './lib/live-updates';

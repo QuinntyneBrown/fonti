@@ -96,10 +96,10 @@ public sealed partial class RunCampaignHandler(
                 await campaigns.ChangeAsync(id, c => Cancelled(Spent(c, day, meter), clock.GetUtcNow()), CancellationToken.None);
                 throw;
             }
-            catch (SetupException)
+            catch (SetupException problem)
             {
                 // Every step would fail the same way, so the campaign stops here until the owner fixes it.
-                await campaigns.ChangeAsync(id, c => Spent(c, day, meter).Stop(clock.GetUtcNow()), CancellationToken.None);
+                await campaigns.ChangeAsync(id, c => Spent(c, day, meter).Stop(clock.GetUtcNow(), problem.Message), CancellationToken.None);
                 throw;
             }
             catch (FontiException failure)

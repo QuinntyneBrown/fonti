@@ -1,0 +1,50 @@
+@startuml
+title UML sequence behaviour — Start a campaign, then stop and resume it
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "Campaigns screen, campaign page" as page
+  participant "CampaignsApi" as client
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "CampaignEndpoints" as ep
+  participant "Start, Stop and Resume handlers" as handlers
+  participant "CampaignRunner" as runner
+  participant "RunCampaignHandler" as run
+end box
+database "Catalog" as catalog
+actor -> page : Start a campaign: profile, 800 hours
+page --> actor : "Choose from 1 hour to 30 days (720 hours)." (L2-056)
+actor -> page : 72 hours, Start campaign
+page -> client : start(profile, 72)
+client -> ep : POST /api/campaigns
+ep -> catalog : Is one running for this profile? (L2-044)
+ep -> handlers : StartCampaignHandler: plan, contact, add
+handlers -> catalog : Campaign, Running
+ep -> runner : Start(cmp_0003)
+ep --> page : 201 with the campaign, or 409 with the running one's ID
+runner ->> run : RunAsync, until the plan is done, the time is up or it stops
+loop each step
+  run -> catalog : Checkpoint: counts, coverage by category and municipality (L2-045)
+  page -> client : The live stream says a campaign changed (L2-057)
+  page --> actor : Progress, coverage grid, the step it is on, today's budgets
+end
+actor -> page : Stop, then "Stop campaign"
+page -> client : stop(cmp_0003)
+client -> ep : POST /api/campaigns/cmp_0003/stop
+ep -> handlers : StopCampaignHandler
+handlers -> catalog : Stop requested
+ep --> page : 202, "Stopping at its next checkpoint…"
+run -> catalog : Sees the request within 5 seconds; stops at its checkpoint
+page --> actor : "Stopped at step 412." with Resume
+actor -> page : Resume
+page -> client : resume(cmp_0003)
+client -> ep : POST /api/campaigns/cmp_0003/resume
+ep -> handlers : ResumeCampaignHandler
+ep -> runner : Start(cmp_0003)
+page --> actor : "Campaign 3 resumed at step 413. Nothing is repeated."
+@enduml

@@ -1,0 +1,66 @@
+@let l = list();
+<fn-page-header heading="Campaigns" [subtitle]="subtitle()">
+  @if (l?.campaigns?.length) {
+    <button fnButton variant="accent" [disabled]="!l?.profiles?.length" (click)="starting.set(true)">Start a campaign</button>
+  }
+</fn-page-header>
+@if (failed()) {
+  <fn-empty-state heading="Couldn’t load the campaigns." icon="alert" error>
+    <p class="text-muted">Campaigns that are running carry on. Try again in a moment.</p>
+    <button fnButton (click)="tryAgain()"><fn-icon name="refresh" />Try again</button>
+  </fn-empty-state>
+} @else if (!l) {
+  <p class="sr-only" role="status">Loading the campaigns…</p>
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+} @else if (!l.campaigns.length) {
+  <fn-empty-state heading="No campaigns yet" icon="campaigns">
+    <p class="text-muted">
+      A campaign works through a profile’s categories and municipalities for up to 30 days, finding sources and
+      collecting their events.
+    </p>
+    <button fnButton variant="primary" [disabled]="!l.profiles.length" (click)="starting.set(true)">Start a campaign</button>
+  </fn-empty-state>
+} @else {
+  @if (running().length) {
+    <section class="sec" aria-labelledby="campaigns-running">
+      <h2 id="campaigns-running">Running</h2>
+      <div class="camp-list">
+        @for (c of running(); track c.id) {
+          <fn-campaign-card
+            [level]="3"
+            [heading]="c.name"
+            [href]="'/campaigns/' + c.id"
+            [state]="state(c)"
+            [window]="window(c)"
+            [summary]="summary(c)"
+            [completed]="c.stepsDone"
+            [total]="c.steps"
+          />
+        }
+      </div>
+    </section>
+  }
+  @if (earlier().length) {
+    <section class="sec" aria-labelledby="campaigns-earlier">
+      <h2 id="campaigns-earlier">Earlier</h2>
+      <div class="camp-list camp-list--two">
+        @for (c of earlier(); track c.id) {
+          <fn-campaign-card
+            [level]="3"
+            [heading]="c.name + ' · campaign ' + c.number"
+            [href]="'/campaigns/' + c.id"
+            [state]="state(c)"
+            [window]="window(c)"
+            [summary]="summary(c)"
+            [completed]="c.stepsDone"
+            [total]="c.steps"
+          />
+        }
+      </div>
+    </section>
+  }
+}
+@if (l) {
+  <fn-start-campaign [(open)]="starting" [profiles]="l.profiles" />
+}
