@@ -10,7 +10,7 @@ node scripts/verify.mjs frontend    # or: backend
 
 `verify` runs the backend build and tests beside the frontend lint and build, then the Playwright tests. It prints one line per step, and a step's output only if it fails. It stops and fails at 120 seconds. Installing npm packages and the browser, which a fresh clone needs, is not counted. If a change makes it too slow, make the change faster: do not raise the budget, and do not split the check.
 
-CI runs the same file, so a change that passes here passes there. Add a check to `scripts/verify.mjs`, never to `ci.yml` alone. CI does not check out `docs/videos`, because the films are large. Nothing that is built or tested may read from it.
+CI runs the same file, so a change that passes here passes there. Add a check to `scripts/verify.mjs`, never to `ci.yml` alone. CI does not check out `docs/videos`, because the films are large. Nothing that is built or tested may read from it. CI splits the browser tests across two machines with `--shard=1/2` and `--shard=2/2`, because they are its slowest step. Each machine has the same two-minute limit. If a half gets close to it, add a third shard to the matrix in `ci.yml`. Never raise the limit.
 
 ## While you work
 
@@ -35,7 +35,7 @@ There is no web server, no port and no backend. [`e2e/fixtures/app.ts`](../src/f
 - Test behaviour: what a person sees and does. Find elements by role, label or text. Do not assert on CSS classes, component internals or signals.
 - Wait with `expect(locator)`. `waitForTimeout` fails lint, and so do `test.only`, `test.skip` and `test.fixme`.
 - Tests run in parallel and are never retried. Each must pass alone and in any order. One that passes only sometimes is a bug.
-- A failed test keeps a trace in `e2e/test-results`. In CI it is the `playwright-traces` artifact of the run. Open it with `npx playwright show-trace <trace.zip>` to see each step, request and screenshot. Fix the cause: do not raise a timeout or add a wait.
+- A failed test keeps a trace in `e2e/test-results`. In CI it is a `playwright-traces-N` artifact of the run, one for each half. Open it with `npx playwright show-trace <trace.zip>` to see each step, request and screenshot. Fix the cause: do not raise a timeout or add a wait.
 
 ### Testing a screen
 

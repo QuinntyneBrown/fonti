@@ -11,9 +11,11 @@ const frontend = join(root, 'src/frontend');
 const windows = process.platform === 'win32';
 
 const args = process.argv.slice(2);
-const unknown = args.filter((arg) => !['backend', 'frontend', '--changed'].includes(arg));
+// --shard=1/2 runs half of the browser tests. CI uses it to run them on two machines at once.
+const shard = args.find((arg) => /^--shard=\d+\/\d+$/.test(arg));
+const unknown = args.filter((arg) => !['backend', 'frontend', '--changed', shard].includes(arg));
 if (unknown.length > 0) {
-  console.error(`Unknown argument: ${unknown.join(' ')}\nUsage: node scripts/verify.mjs [backend] [frontend] [--changed]`);
+  console.error(`Unknown argument: ${unknown.join(' ')}\nUsage: node scripts/verify.mjs [backend] [frontend] [--changed] [--shard=N/M]`);
   process.exit(2);
 }
 
@@ -85,7 +87,7 @@ async function installFrontend() {
 
 async function verifyFrontend() {
   await Promise.all([step('frontend lint', 'npm run lint', frontend), step('frontend build', 'npm run build', frontend)]);
-  await step('frontend e2e', 'npm run e2e:built', frontend);
+  await step(shard ? `frontend e2e ${shard.slice(8)}` : 'frontend e2e', shard ? `npm run e2e:built -- ${shard}` : 'npm run e2e:built', frontend);
 }
 
 // Built once and then tested: faster than letting dotnet test build each test project, and it shows which part is slow.

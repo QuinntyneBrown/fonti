@@ -41,9 +41,13 @@ jobs:
       - run: node scripts/verify.mjs backend
 
   frontend:
-    name: Frontend build, lint and Playwright
+    # The browser tests are split across two machines, which run at the same time. Each builds the app.
+    name: Frontend build, lint and Playwright ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    strategy:
+      matrix:
+        shard: ['1/2', '2/2']
     env:
       # The runner's own Chrome, so that no browser is downloaded.
       PLAYWRIGHT_CHROMIUM_PATH: /usr/bin/google-chrome
@@ -60,10 +64,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: src/frontend/package-lock.json
-      - run: node scripts/verify.mjs frontend
+      - run: node scripts/verify.mjs frontend --shard=${{ matrix.shard }}
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ strategy.job-index }}
           path: src/frontend/e2e/test-results
           if-no-files-found: ignore
