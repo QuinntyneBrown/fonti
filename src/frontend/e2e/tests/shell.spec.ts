@@ -1,7 +1,8 @@
 // Acceptance Test
 // Traces to: L2-058, L2-051
 // Description: from 768 px navigation is a side rail with the wordmark, the six sections, the
-// appearance switch and the address Fonti listens on; below it a header shows the wordmark and the
+// appearance switch and the address Fonti listens on, and from 1200 px the rail widens and the content
+// keeps its maximum width; below 768 px a header shows the wordmark and the
 // connection flag, and a bottom bar holds Dashboard, Sources, Jobs, Campaigns and More.
 
 import { expect, test } from '../fixtures/api';
@@ -38,6 +39,26 @@ test.describe('from 768 px', () => {
     await expect(page).toHaveURL('/campaigns');
     expect(await page.evaluate(() => (window as unknown as { loadedOnce?: boolean }).loadedOnce)).toBe(true);
   });
+});
+
+test('from 1200 px the rail widens and the content keeps its maximum width', async ({ page }) => {
+  const shell = new ShellPage(page);
+  const widths = async (width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await shell.open('/');
+    await expect(shell.heading).toHaveText('Dashboard');
+    return {
+      rail: (await shell.rail.boundingBox())!.width,
+      content: (await page.getByRole('main').boundingBox())!.width,
+    };
+  };
+
+  const md = await widths(1024);
+  const xl = await widths(1280);
+  const wide = await widths(1920);
+
+  expect(xl.rail).toBeGreaterThan(md.rail);
+  expect(wide.content).toBe(1280);
 });
 
 test.describe('below 768 px', () => {

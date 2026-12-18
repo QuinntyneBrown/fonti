@@ -29,6 +29,7 @@ import {
 } from '@fonti/components';
 import { CancelRun } from './cancel-run';
 import { RESULTS, queuedMessage, took } from './words';
+import { RunAnnouncements } from './run-announcements';
 
 /**
  * One run: its record, stats, the first 20 events of its file, why items were left out, its details
@@ -61,6 +62,7 @@ import { RESULTS, queuedMessage, took } from './words';
 export class RunPage {
   private readonly api = inject(JobsApi);
   private readonly live = inject(LiveUpdates);
+  private readonly runs = inject(RunAnnouncements);
   private readonly toasts = inject(Toasts);
 
   /** From /jobs/:id. */
@@ -185,6 +187,7 @@ export class RunPage {
     try {
       const run = await this.api.run(id);
       if (request !== this.request) return;
+      if (run) this.runs.saw([run.line]);
       this.run.set(run ?? undefined);
       this.failed.set(false);
     } catch {

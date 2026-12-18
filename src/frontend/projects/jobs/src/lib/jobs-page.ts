@@ -17,6 +17,7 @@ import {
 import { CancelRun } from './cancel-run';
 import { RunDue } from './run-due';
 import { PAGE_SIZE, TABS, queuedMessage, queuedRow, runRow } from './words';
+import { RunAnnouncements } from './run-announcements';
 
 /**
  * Job runs newest first, by result and searched by source, with the sources waiting for a slot;
@@ -43,6 +44,7 @@ import { PAGE_SIZE, TABS, queuedMessage, queuedRow, runRow } from './words';
 export class JobsPage {
   private readonly api = inject(JobsApi);
   private readonly live = inject(LiveUpdates);
+  private readonly runs = inject(RunAnnouncements);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
 
@@ -160,6 +162,7 @@ export class JobsPage {
     try {
       const list = await this.api.list(query);
       if (request !== this.request) return;
+      this.runs.saw(list.rows);
       this.list.set(list);
       this.failed.set(false);
     } catch {

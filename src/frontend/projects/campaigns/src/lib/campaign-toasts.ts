@@ -1,16 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { CampaignDetailsDto, CampaignLineDto, CampaignsApi } from '@fonti/api';
-import { Toasts, count } from '@fonti/components';
+import { Announcer, Toasts, count } from '@fonti/components';
 import { firstSentence, named } from './words';
 
 /**
  * Says when a campaign the screen shows starts waiting for tomorrow's budget, stops by itself or finishes its plan,
- * as the campaign toasts in the mocks do (L2-045, L2-046).
+ * as the campaign toasts in the mocks do (L2-045, L2-046). Other ends, and carrying on after a wait, are said
+ * through the polite live region only (L2-059).
  */
 @Injectable({ providedIn: 'root' })
 export class CampaignToasts {
   private readonly toasts = inject(Toasts);
+  private readonly announcer = inject(Announcer);
   private readonly router = inject(Router);
   private readonly api = inject(CampaignsApi);
   private readonly known = new Map<string, CampaignLineDto['status']>();
@@ -38,6 +40,10 @@ export class CampaignToasts {
           'success',
           open,
         );
+      } else if (line.status === 'finished') {
+        this.announcer.say(`${named(line)} ended: ${line.ended ?? 'Time is up'}.`);
+      } else if (line.status === 'running' && before === 'waiting') {
+        this.announcer.say(`${named(line)} carries on with today’s budget.`);
       }
     }
   }

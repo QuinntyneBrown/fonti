@@ -3,6 +3,7 @@ export * from './lib/status-flag/status-flag';
 export * from './lib/status-pill/status-pill';
 export * from './lib/alert/alert';
 export * from './lib/inline-message/inline-message';
+export * from './lib/announcer/announcer';
 export * from './lib/toast/toast';
 export * from './lib/toast-region/toast-region';
 export * from './lib/toasts/toasts';
