@@ -6,6 +6,12 @@ namespace Fonti.Application.Sources;
 /// <summary>Keeps sources and their topics in the catalog.</summary>
 public interface ISourceStore
 {
+    /// <summary>What the source's last successful run left for its next, or <see cref="SourceMemory.None"/>. Only a job reads it (L2-017, L2-019).</summary>
+    Task<SourceMemory> MemoryAsync(string id, CancellationToken cancellationToken);
+
+    /// <summary>Keeps what a successful run leaves for the next one, in place of what the last one left.</summary>
+    Task RememberAsync(string id, SourceMemory memory, CancellationToken cancellationToken);
+
     /// <summary>
     /// Adds a source that was found for a topic. If the catalog already has its address, however it
     /// is written, that source is linked to the topic instead and nothing else about it changes.

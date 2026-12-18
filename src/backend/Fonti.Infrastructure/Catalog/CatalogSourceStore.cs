@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Fonti.Application.Sources;
 using Fonti.Domain.Sources;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,37 @@ public sealed class CatalogSourceStore(IDbContextFactory<CatalogContext> catalog
 
         await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
         return await catalog.Sources.AsNoTracking().Include(s => s.Topics).SingleOrDefaultAsync(s => s.Number == number, cancellationToken);
+    }
+
+    public async Task<SourceMemory> MemoryAsync(string id, CancellationToken cancellationToken)
+    {
+        if (Source.NumberIn(id) is not { } number)
+        {
+            return SourceMemory.None;
+        }
+
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        return await catalog.SourceMemories.AsNoTracking().SingleOrDefaultAsync(m => m.SourceNumber == number, cancellationToken) is { } row
+            ? new SourceMemory(
+                row.Cursor,
+                JsonSerializer.Deserialize<Dictionary<string, PageVersion>>(row.Versions)!,
+                JsonSerializer.Deserialize<Dictionary<string, string>>(row.Fingerprints)!)
+            : SourceMemory.None;
+    }
+
+    public async Task RememberAsync(string id, SourceMemory memory, CancellationToken cancellationToken)
+    {
+        var number = Source.NumberIn(id) ?? throw new SourceNotFoundException();
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        if (await catalog.SourceMemories.SingleOrDefaultAsync(m => m.SourceNumber == number, cancellationToken) is not { } row)
+        {
+            catalog.SourceMemories.Add(row = new SourceMemoryRow { SourceNumber = number });
+        }
+
+        row.Cursor = memory.Cursor;
+        row.Versions = JsonSerializer.Serialize(memory.Versions);
+        row.Fingerprints = JsonSerializer.Serialize(memory.Fingerprints);
+        await catalog.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<Source?> ChangeAsync(string id, Action<Source> change, CancellationToken cancellationToken)

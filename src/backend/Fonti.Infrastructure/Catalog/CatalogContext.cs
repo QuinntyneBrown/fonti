@@ -20,6 +20,9 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
 
     public DbSet<Run> Runs => Set<Run>();
 
+    /// <summary>What each source's last successful run left for its next, which only a job reads.</summary>
+    public DbSet<SourceMemoryRow> SourceMemories => Set<SourceMemoryRow>();
+
     public DbSet<Campaign> Campaigns => Set<Campaign>();
 
     public DbSet<RobotsFile> RobotsFiles => Set<RobotsFile>();
@@ -44,7 +47,6 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
                         (a, b) => a!.SequenceEqual(b!),
                         fields => fields.Aggregate(0, (hash, field) => HashCode.Combine(hash, field.Key, field.Value)),
                         fields => new SortedDictionary<string, string>(fields, StringComparer.Ordinal)));
-            source.Property(s => s.Cursor);
             source.Property(s => s.EveryMinutes);
             source.Ignore(s => s.Every);
             source.Ignore(s => s.NextRunAt);
@@ -52,24 +54,6 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             source.Property(s => s.Attention);
             source.Property(s => s.FailuresInARow);
             source.Property(s => s.RunsWithItemsInARow);
-            source.Property(s => s.Versions)
-                .HasDefaultValueSql("'{}'")
-                .HasConversion(
-                    versions => JsonSerializer.Serialize(versions, (JsonSerializerOptions?)null),
-                    json => JsonSerializer.Deserialize<Dictionary<string, PageVersion>>(json, (JsonSerializerOptions?)null)!,
-                    new ValueComparer<IReadOnlyDictionary<string, PageVersion>>(
-                        (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
-                        versions => versions.Aggregate(0, (hash, version) => HashCode.Combine(hash, version.Key, version.Value)),
-                        versions => new Dictionary<string, PageVersion>(versions)));
-            source.Property(s => s.Fingerprints)
-                .HasDefaultValueSql("'{}'")
-                .HasConversion(
-                    prints => JsonSerializer.Serialize(prints, (JsonSerializerOptions?)null),
-                    json => JsonSerializer.Deserialize<Dictionary<string, string>>(json, (JsonSerializerOptions?)null)!,
-                    new ValueComparer<IReadOnlyDictionary<string, string>>(
-                        (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
-                        prints => prints.Aggregate(0, (hash, print) => HashCode.Combine(hash, print.Key, print.Value)),
-                        prints => new Dictionary<string, string>(prints)));
             source.HasIndex(s => s.CanonicalUrl).IsUnique();
             source.Property(s => s.Name);
             source.Property(s => s.EntryUrl);
@@ -89,6 +73,16 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
                 .HasColumnName("ApiKeyEnv")
                 .HasConversion(key => key!.Name, name => new SecretRef(name));
             source.HasMany(s => s.Topics).WithMany().UsingEntity("SourceTopics");
+        });
+
+        modelBuilder.Entity<SourceMemoryRow>(memory =>
+        {
+            memory.ToTable("SourceMemories");
+            memory.HasKey(m => m.SourceNumber);
+            memory.HasOne<Source>().WithOne().HasForeignKey<SourceMemoryRow>(m => m.SourceNumber).OnDelete(DeleteBehavior.Cascade);
+            memory.Property(m => m.Cursor);
+            memory.Property(m => m.Versions);
+            memory.Property(m => m.Fingerprints);
         });
 
         modelBuilder.Entity<Topic>(topic =>
