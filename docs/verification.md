@@ -10,7 +10,7 @@ node scripts/verify.mjs frontend    # or: backend
 
 `verify` runs the backend build and tests beside the frontend lint and build, then the Playwright tests. It prints one line per step, and a step's output only if it fails. It stops and fails at 120 seconds. Installing npm packages and the browser, which a fresh clone needs, is not counted. If a change makes it too slow, make the change faster: do not raise the budget, and do not split the check.
 
-CI runs the same file, so a change that passes here passes there. Add a check to `scripts/verify.mjs`, never to `ci.yml` alone. CI does not check out `docs/videos`, because the films are large. Nothing that is built or tested may read from it. CI splits the browser tests across two machines with `--shard=1/2` and `--shard=2/2`, because they are its slowest step. Each machine has the same two-minute limit. If a half gets close to it, add a third shard to the matrix in `ci.yml`. Never raise the limit.
+CI runs the same file, so a change that passes here passes there. Add a check to `scripts/verify.mjs`, never to `ci.yml` alone. CI does not check out `docs/videos`, because the films are large. Nothing that is built or tested may read from it. CI splits the browser tests across three machines with `--shard=1/3`, `--shard=2/3` and `--shard=3/3`, because they are its slowest step. The third was added when the axe checks on every screen came in. Each machine has the same two-minute limit, and Playwright's own one-minute limit for the run. If a part gets close to either, add another shard to the matrix in `ci.yml`. Never raise a limit.
 
 ## While you work
 

@@ -11,28 +11,20 @@ import { SCREENS, openScreen as open } from '../fixtures/screens';
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 for (const screen of SCREENS) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`the ${screen.name} screen has no accessibility violations in the ${colorScheme} theme`, async ({ page, api }) => {
-      screen.fill(api);
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-
-      await open(page, screen);
-
-      expect(await page.evaluate(() => document.documentElement.dataset['theme'] ?? getComputedStyle(document.documentElement).colorScheme)).toContain(
-        colorScheme,
-      );
-      const { violations } = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
-      expect(violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`)).toEqual([]);
-    });
-  }
-
-  test(`the ${screen.name} screen does not scroll sideways at 320 px`, async ({ page, api }) => {
+  test(`the ${screen.name} screen has no accessibility violations in either theme and fits 320 px`, async ({ page, api }) => {
     screen.fill(api);
-    await page.setViewportSize({ width: 320, height: 640 });
-
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await open(page, screen);
 
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toContain(colorScheme);
+      const { violations } = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
+      expect(violations.map((v) => `${colorScheme} ${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`)).toEqual([]);
+    }
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 }
 
