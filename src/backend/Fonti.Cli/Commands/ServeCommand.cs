@@ -43,7 +43,8 @@ internal static class ServeCommand
         serve.SetAction(async (result, cancellationToken) =>
         {
             var options = new WebOptions(
-                Loopback(result.GetRequiredValue(host))!, result.GetValue(port), WebRoot(), Version(), context.Get<DataFolder>().Logs);
+                Loopback(result.GetRequiredValue(host))!, result.GetValue(port), WebRoot(), Version(), context.Get<DataFolder>().Logs,
+                context.Get<DataFolder>().Root);
             await using var app = FontiWeb.Build(options, services => context.Register(services, more =>
             {
                 more.AddFontiWorker();

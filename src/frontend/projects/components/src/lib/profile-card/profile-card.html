@@ -1,0 +1,19 @@
+<article class="camp">
+  <div class="camp__heading cluster cluster--between">
+    <h2>
+      @if (href()) {
+        <a [href]="href()">{{ heading() }}</a>
+      } @else {
+        {{ heading() }}
+      }
+    </h2>
+    @if (status()) {
+      <fn-source-status [tone]="tone()">{{ status() }}</fn-source-status>
+    }
+  </div>
+  @if (description()) {
+    <p>{{ description() }}</p>
+  }
+  <fn-description-list [columns]="3" [items]="facts()" />
+  <ng-content />
+</article>

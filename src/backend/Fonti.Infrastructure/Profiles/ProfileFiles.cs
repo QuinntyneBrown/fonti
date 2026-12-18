@@ -33,7 +33,7 @@ public sealed class ProfileFiles(DataFolder folder) : IProfileStore
     public async Task<Profile> LoadAsync(string id, CancellationToken cancellationToken)
     {
         var file = FileOf(id);
-        var (profile, problems) = await ReadAsync(file, cancellationToken);
+        var (profile, problems) = await ParseAsync(file, cancellationToken);
         return profile ?? throw new InvalidProfileException([new InvalidProfile(file, problems)]);
     }
 
@@ -45,13 +45,33 @@ public sealed class ProfileFiles(DataFolder folder) : IProfileStore
         await AtomicFile.WriteAsync(file, stream => stream.WriteAsync(text, cancellationToken).AsTask());
     }
 
+    public async Task<IReadOnlyList<ProfileFile>> ReadAllAsync(CancellationToken cancellationToken)
+    {
+        var all = new List<ProfileFile>();
+        foreach (var file in Files())
+        {
+            all.Add(await ReadFileAsync(file, cancellationToken));
+        }
+
+        return all;
+    }
+
+    public Task<ProfileFile> ReadAsync(string id, CancellationToken cancellationToken) => ReadFileAsync(FileOf(id), cancellationToken);
+
+    private async Task<ProfileFile> ReadFileAsync(string file, CancellationToken cancellationToken)
+    {
+        var (profile, problems) = await ParseAsync(file, cancellationToken);
+        var relative = Path.GetRelativePath(folder.Root, file).Replace(Path.DirectorySeparatorChar, '/');
+        return new ProfileFile(Path.GetFileNameWithoutExtension(file), relative, profile, problems);
+    }
+
     public async Task<IReadOnlyList<Profile>> ListAsync(CancellationToken cancellationToken)
     {
         var profiles = new List<Profile>();
         var invalid = new List<InvalidProfile>();
         foreach (var file in Files())
         {
-            var (profile, problems) = await ReadAsync(file, cancellationToken);
+            var (profile, problems) = await ParseAsync(file, cancellationToken);
             if (profile is null)
             {
                 invalid.Add(new InvalidProfile(file, problems));
@@ -65,7 +85,7 @@ public sealed class ProfileFiles(DataFolder folder) : IProfileStore
         return invalid.Count == 0 ? profiles : throw new InvalidProfileException(invalid);
     }
 
-    private static async Task<(Profile? Profile, IReadOnlyList<string> Problems)> ReadAsync(string file, CancellationToken cancellationToken) =>
+    private static async Task<(Profile? Profile, IReadOnlyList<string> Problems)> ParseAsync(string file, CancellationToken cancellationToken) =>
         ProfileReader.Read(await File.ReadAllTextAsync(file, cancellationToken), Path.GetFileNameWithoutExtension(file));
 
     // Compared with the files that exist, so that an ID can never lead out of the folder.

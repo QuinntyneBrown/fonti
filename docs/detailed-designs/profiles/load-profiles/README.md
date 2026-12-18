@@ -12,7 +12,7 @@ The first profile covers events for people who are pregnant and new parents in t
 
 ## Description
 
-- **`ProfileFiles`** — in `Fonti.Infrastructure`, behind the port `IProfileStore`. It reads `profiles/*.json` each time it is asked, so a change to a file applies at the next load. If the folder has no profile, it installs the ones that Fonti ships, which are embedded in the assembly; it never replaces a file. `SetAutoApproveAsync` replaces only the value of `autoApprove`, so the owner's layout stays (L2-048).
+- **`ProfileFiles`** — in `Fonti.Infrastructure`, behind the port `IProfileStore`. It reads `profiles/*.json` each time it is asked, so a change to a file applies at the next load. If the folder has no profile, it installs the ones that Fonti ships, which are embedded in the assembly; it never replaces a file. `SetAutoApproveAsync` replaces only the value of `autoApprove`, so the owner's layout stays (L2-048). `ReadAllAsync` and `ReadAsync` return each file as a `ProfileFile`: the profile, or the problems that stop it, so that one broken file hides no other on the Profiles screen.
 - **`ProfileReader`** — checks a file against `docs/schema/profile.schema.json`, which is also embedded, and then for what a schema cannot say: the ID matches the file's name, the time zone exists, category IDs and names are unique, and each seed query names a category. It returns the profile, or every problem with its JSON path.
 - **`InvalidProfileException`** — carries the problems of every invalid file. Commands print them and exit with 1 before anything runs.
 - **`Profile`** — domain type with the profile's ID, name, description, area, life stages, audience, ordered categories, seed queries, excluded phrases, time zone, automatic approval flag and campaign defaults. `PlanSearches` lists every search it calls for: each municipality in order, and in it each category in order. Campaigns build their plan from it (L2-045).
@@ -20,7 +20,8 @@ The first profile covers events for people who are pregnant and new parents in t
 - **`Categorizer`** — in `Fonti.Domain`. It assigns the first matching category in the profile's order, or none (L2-039).
 - **`ScopeFilter`** — in `Fonti.Domain`. It leaves out items outside the area, the life stages or the audience, with the reasons "Out of scope" and "Outside the area".
 - **`AreaResolver`** — in `Fonti.Domain`. It matches a venue to one of the profile's municipalities, or "Online" for online events from organisers in the area (L2-042).
-- **`ProfilesEndpoints`** — routes in `Fonti.Api` for the Profiles screens and the automatic approval switch.
+- **`ProfileViews`** — in `Fonti.Application`. It lists every profile file with its number of sources, how many are approved and its newest campaign, reads one profile's page, and turns automatic approval on or off. `ListProfilesHandler` gives `fonti profiles` the same newest campaign.
+- **`ProfileEndpoints`** — routes in `Fonti.Api`: `GET /api/profiles` with the profiles folder, `GET /api/profiles/{id}` with the profile or its problems, and `POST /api/profiles/{id}/auto-approve`, which answers 409 with the problems when the file has some. The profile page reads a broken file again every 3 seconds, so a fixed file shows without a reload.
 
 ## Requirements
 

@@ -1,0 +1,87 @@
+@let d = details();
+<fn-back-link-admin href="/profiles">Profiles</fn-back-link-admin>
+@if (failed()) {
+  <fn-page-header [heading]="id()" subtitle="&nbsp;" />
+  <fn-empty-state heading="Couldn’t read this profile." icon="alert" error>
+    <p class="text-muted">The file couldn’t be opened. Check that it is still in the profiles folder.</p>
+    <button fnButton (click)="tryAgain()"><fn-icon name="refresh" />Try again</button>
+  </fn-empty-state>
+} @else if (d === undefined) {
+  <fn-empty-state heading="No profile with that ID" icon="profiles">
+    <p class="text-muted">Its file may have been removed or renamed. The Profiles screen lists every profile in the folder.</p>
+    <a fnButton variant="primary" href="/profiles">Go to profiles</a>
+  </fn-empty-state>
+} @else if (!d) {
+  <fn-page-header [heading]="id()" subtitle="&nbsp;" />
+  <p class="sr-only" role="status">Loading the profile…</p>
+  <fn-skeleton shape="row" />
+  <fn-skeleton shape="row" />
+} @else if (!d.profile) {
+  <fn-page-header [heading]="d.id" [subtitle]="subtitle()" />
+  <fn-alert tone="danger" [heading]="'This profile has ' + plural(d.problems.length, 'problem', 'problems') + ', so nothing can run for it'">
+    <ul>
+      @for (p of problems(); track $index) {
+        <li>
+          @if (p.path) {
+            <code>{{ p.path }}</code>
+          }
+          {{ p.rest }}
+        </li>
+      }
+    </ul>
+    <p>Fix the file and save it. Fonti reads it again within a few seconds.</p>
+  </fn-alert>
+} @else {
+  @let p = d.profile;
+  <fn-page-header [heading]="p.name" [subtitle]="subtitle()" />
+  <div class="page-grid-2">
+    <div>
+      <section class="sec" aria-labelledby="profile-scope">
+        <h2 id="profile-scope">Scope</h2>
+        <div class="box"><fn-description-list [columns]="2" [items]="scope()" /></div>
+      </section>
+      <section class="sec" aria-labelledby="profile-categories">
+        <h2 id="profile-categories">Categories, in order</h2>
+        <p>An event takes the first category it fits.</p>
+        <fn-category-list [items]="p.categories" />
+      </section>
+      <section class="sec" aria-labelledby="profile-area">
+        <h2 id="profile-area">Area</h2>
+        <p>{{ plural(p.area.municipalities.length, 'municipality', 'municipalities') }}, searched in this order.</p>
+        <fn-chips [items]="p.area.municipalities" />
+      </section>
+    </div>
+    <div>
+      <section class="sec" aria-labelledby="profile-approval">
+        <h2 id="profile-approval">Automatic approval</h2>
+        <div class="box stack">
+          <fn-switch
+            [checked]="autoApprove()"
+            (checkedChange)="setAutoApprove($event)"
+            [disabled]="saving()"
+            describedBy="profile-approval-help"
+          >
+            <span>Approve sources that pass every rule</span>
+          </fn-switch>
+          <p class="field__help" id="profile-approval-help">
+            Open access, robots.txt allows it, terms allow it or say nothing, and its sample has a future event in the
+            area and in scope. Anything in doubt waits for you.
+          </p>
+          @if (saving()) {
+            <span class="inline-status" role="status"><fn-spinner decorative />Saving…</span>
+          } @else if (saved()) {
+            <span class="saved-note" role="status">{{ saved() }}</span>
+          }
+        </div>
+      </section>
+      <section class="sec" aria-labelledby="profile-defaults">
+        <h2 id="profile-defaults">Campaign defaults</h2>
+        <div class="box"><fn-description-list [columns]="2" [items]="defaults()" /></div>
+      </section>
+      <section class="sec" aria-labelledby="profile-queries">
+        <h2 id="profile-queries">Seed queries</h2>
+        <fn-chips [items]="queries()" />
+      </section>
+    </div>
+  </div>
+}
