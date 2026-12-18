@@ -19,7 +19,8 @@ public sealed record ImportReport(ImportTarget Target, IReadOnlyList<ImportedFil
 
 /// <summary>
 /// fonti import: checks every file against Oggio's format first, then writes each file's events in
-/// one transaction, matched by externalId (L2-021, L2-022).
+/// one transaction, matched by externalId (L2-021, L2-022). Both passes read a file one event at a
+/// time, so its size does not set the memory an import needs (L2-032).
 /// </summary>
 public sealed class ImportEventsHandler(ISettingsStore settings, IEventFileReader reader, IImportTargets targets, ISecretResolver secrets)
 {
@@ -30,10 +31,10 @@ public sealed class ImportEventsHandler(ISettingsStore settings, IEventFileReade
         var target = (await settings.LoadAsync(cancellationToken)).Targets.FirstOrDefault(t => t.Name == command.Target)
             ?? throw new InvalidInputException(
                 $"No import target is named {command.Target}. Add one with: fonti target add {command.Target} --kind sqlite --path <file>");
-        List<EventFile> files = [];
+        List<(string Path, IReadOnlyList<string> Problems)> files = [];
         foreach (var path in FilesAt(command.Path))
         {
-            files.Add(await reader.ReadAsync(path, cancellationToken));
+            files.Add((path, await reader.CheckAsync(path, cancellationToken)));
         }
 
         if (files.Any(f => f.Problems.Count > 0))
@@ -43,7 +44,7 @@ public sealed class ImportEventsHandler(ISettingsStore settings, IEventFileReade
 
         var connection = target.ConnectionEnv is { } name ? secrets.Resolve(new SecretRef(name)) : null;
         List<ImportedFile> imported = [];
-        foreach (var file in files)
+        foreach (var (file, _) in files)
         {
             imported.Add(await ImportAsync(target, connection, file, imported.Count, cancellationToken));
         }
@@ -71,7 +72,7 @@ public sealed class ImportEventsHandler(ISettingsStore settings, IEventFileReade
         return found.Count > 0 ? found : throw new InvalidInputException($"There are no .json files in {path}.");
     }
 
-    private static string Problems(List<EventFile> files)
+    private static string Problems(List<(string Path, IReadOnlyList<string> Problems)> files)
     {
         List<string> lines = ["Nothing was imported, because these files do not fit Oggio's format:"];
         var shown = 0;
@@ -94,13 +95,13 @@ public sealed class ImportEventsHandler(ISettingsStore settings, IEventFileReade
         return string.Join(Environment.NewLine, lines);
     }
 
-    private async Task<ImportedFile> ImportAsync(ImportTarget target, string? connection, EventFile file, int before, CancellationToken cancellationToken)
+    private async Task<ImportedFile> ImportAsync(ImportTarget target, string? connection, string file, int before, CancellationToken cancellationToken)
     {
         int inserted = 0, updated = 0, unchanged = 0;
         try
         {
             await using var table = await targets.OpenAsync(target, connection, cancellationToken);
-            foreach (var found in file.Events)
+            await foreach (var found in reader.ReadAsync(file, cancellationToken))
             {
                 switch (await table.FindAsync(found.ExternalId, cancellationToken))
                 {
@@ -123,9 +124,9 @@ public sealed class ImportEventsHandler(ISettingsStore settings, IEventFileReade
         catch (Exception failure) when (failure is not (OperationCanceledException or FontiException))
         {
             var earlier = before == 0 ? string.Empty : $" The {(before == 1 ? "file" : $"{before} files")} before it stay imported.";
-            throw new FontiException($"Importing {file.Path} failed: {failure.Message} Nothing from this file was imported.{earlier}", failure);
+            throw new FontiException($"Importing {file} failed: {failure.Message} Nothing from this file was imported.{earlier}", failure);
         }
 
-        return new ImportedFile(file.Path, inserted, updated, unchanged);
+        return new ImportedFile(file, inserted, updated, unchanged);
     }
 }

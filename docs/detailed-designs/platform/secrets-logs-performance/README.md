@@ -28,12 +28,12 @@ Three cross-cutting concerns apply to every feature. Secrets never land in Fonti
   | `fonti sources`, all 10,000 | 1 s | 0.74 s |
   | `fonti sources --state approved` | 1 s | 0.65 s |
   | `fonti topics`, `fonti runs` and `fonti campaign status`, start to end | 1 s | 0.43–0.46 s |
-  | `fonti import` of 100,000 events (50 MB) into SQLite | 60 s | 6.5 s |
+  | `fonti import` of 100,000 events (50 MB) into SQLite, at a peak of 134 MB | 60 s | 5.3 s |
   | Sources and Jobs screens, from a cold load to their first rows | 1 s | 0.36–0.48 s |
   | A search on the Sources screen, from typing to the result shown | 300 ms | 204–222 ms |
   | `GET /api/sources` and `GET /api/jobs` | — | 140–280 ms |
 
-  Two costs grow with the catalog and are left to follow-up issues. First, `fonti import` reads a whole file into memory to check it against the schema: 2.6 GB at its peak for 100,000 events. Second, the lists load every source with its fingerprints: one source of 100,000 items adds 40–80 ms to each list.
+  `fonti import` reads a file one event at a time, in two passes: one checks it and one writes it. `LargeImportTests` imports 100,000 events and checks that memory stays under 500 MB; reading the whole file at once had peaked at 2.6 GB. One cost still grows with the catalog: the lists load every source with its fingerprints, and one source of 100,000 items adds 40–80 ms to each list (#94).
 
 ## Requirements
 

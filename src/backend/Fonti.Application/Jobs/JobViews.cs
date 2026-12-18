@@ -102,12 +102,35 @@ public sealed class JobViews(ISourceStore sources, IRunStore runs, JobQueue queu
         var source = run.SourceId is { } sourceId ? await sources.FindAsync(sourceId, cancellationToken) : null;
         var names = source is null ? new Dictionary<string, string>() : new Dictionary<string, string> { [source.Id] = source.Name };
         var file = FileOf(run);
-        var events = file is null ? [] : (await files.ReadAsync(file, cancellationToken)).Events;
+        var (count, first) = file is null ? (0, []) : await FirstEventsAsync(file, cancellationToken);
         return new RunDetails(
-            Line(run, names), source?.EntryUrl, run.Requests, run.OutputPath, file is not null, run.Truncated, run.LeftOut, run.Notes, events.Count,
-            [.. events.Take(FirstEvents).Select(e => new EventLine(e.Title, e.Start, e.End, e.Venue, e.Area, e.Category, e.Price))],
+            Line(run, names), source?.EntryUrl, run.Requests, run.OutputPath, file is not null, run.Truncated, run.LeftOut, run.Notes, count,
+            first,
             await log.ReadAsync(run, cancellationToken),
             run.Result is RunResult.Running or RunResult.Queued && run.SourceId is { } running && queue.Has(running));
+    }
+
+    /// <summary>How many events the file holds and the first of them, read one at a time; none if it no longer fits Oggio's format.</summary>
+    private async Task<(int Count, List<EventLine> First)> FirstEventsAsync(string file, CancellationToken cancellationToken)
+    {
+        var count = 0;
+        List<EventLine> first = [];
+        try
+        {
+            await foreach (var e in files.ReadAsync(file, cancellationToken))
+            {
+                if (count++ < FirstEvents)
+                {
+                    first.Add(new EventLine(e.Title, e.Start, e.End, e.Venue, e.Area, e.Category, e.Price));
+                }
+            }
+        }
+        catch (InvalidDataException)
+        {
+            return (0, []);
+        }
+
+        return (count, first);
     }
 
     /// <summary>The run's file, if it wrote one that is still there.</summary>

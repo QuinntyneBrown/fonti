@@ -37,12 +37,13 @@ public interface IEventTable : IAsyncDisposable
     Task CommitAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>A Fonti file's events, or what is wrong with it.</summary>
-/// <param name="Problems">Each problem with its JSON path, such as "$.events[0].url: …".</param>
-public sealed record EventFile(string Path, IReadOnlyList<OggioEvent> Events, IReadOnlyList<string> Problems);
-
-/// <summary>Reads a Fonti file and checks it against Oggio's format (L2-021).</summary>
+/// <summary>Reads a Fonti file and checks it against Oggio's format, one event at a time (L2-021, L2-032).</summary>
 public interface IEventFileReader
 {
-    Task<EventFile> ReadAsync(string path, CancellationToken cancellationToken);
+    /// <summary>Each problem with its JSON path, such as "$.events[0].url must be an https:// address."; none if the file fits.</summary>
+    Task<IReadOnlyList<string>> CheckAsync(string path, CancellationToken cancellationToken);
+
+    /// <summary>The file's events, one at a time.</summary>
+    /// <exception cref="InvalidDataException">The file does not fit Oggio's format.</exception>
+    IAsyncEnumerable<OggioEvent> ReadAsync(string path, CancellationToken cancellationToken);
 }
