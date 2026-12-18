@@ -72,6 +72,9 @@ public sealed partial class EventFiles(DataFolder folder, SecretMasker masker, T
 
     private sealed class EventFile(string directory, string name, SecretMasker masker) : IEventFile
     {
+        /// <summary>What is held before it is written. It does not grow with the source (L2-032).</summary>
+        private const int Buffer = 64 * 1024;
+
         private readonly string temporary = Path.Combine(directory, $"{name}.json.{Guid.NewGuid():N}{TemporaryExtension}");
         private FileStream? stream;
         private Utf8JsonWriter? writer;
@@ -82,14 +85,19 @@ public sealed partial class EventFiles(DataFolder folder, SecretMasker masker, T
             if (writer is null)
             {
                 Directory.CreateDirectory(directory);
-                stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 64 * 1024, useAsync: true);
+                stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, Buffer, useAsync: true);
                 writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
                 writer.WriteStartObject();
                 writer.WriteStartArray("events");
             }
 
             writer.WriteRawValue(masker.Mask(JsonSerializer.Serialize(item, Format)));
-            await writer.FlushAsync(cancellationToken);
+
+            // Events leave for the file a buffer at a time: a write for each event is most of the time a large job takes.
+            if (writer.BytesPending >= Buffer)
+            {
+                await writer.FlushAsync(cancellationToken);
+            }
         }
 
         public async Task<string> CommitAsync(CancellationToken cancellationToken)
