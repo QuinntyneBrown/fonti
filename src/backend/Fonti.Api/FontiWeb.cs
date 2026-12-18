@@ -45,6 +45,7 @@ public static class FontiWeb
         SourceEndpoints.Map(app);
         SourceActionEndpoints.Map(app);
         SourceManagementEndpoints.Map(app);
+        TagEndpoints.Map(app);
         JobEndpoints.Map(app);
         CampaignEndpoints.Map(app);
         ProfileEndpoints.Map(app);

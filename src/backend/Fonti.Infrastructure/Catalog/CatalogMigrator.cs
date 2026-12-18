@@ -1,12 +1,14 @@
 using System.Data.Common;
+using Microsoft.EntityFrameworkCore;
 
 namespace Fonti.Infrastructure.Catalog;
 
 /// <summary>
 /// Brings the catalog to the current schema before anything else runs. SQLite commits each
 /// migration on its own, so the catalog is copied first and put back if any of them fails (L2-005).
+/// Then it runs the upgrades, which change what the catalog holds, such as tags (L2-077).
 /// </summary>
-public sealed class CatalogMigrator(ICatalogDatabase database)
+public sealed class CatalogMigrator(ICatalogDatabase database, IEnumerable<ICatalogUpgrade>? upgrades = null)
 {
     public async Task MigrateAsync(CancellationToken cancellationToken)
     {
@@ -33,19 +35,32 @@ public sealed class CatalogMigrator(ICatalogDatabase database)
             throw new CatalogException($"The catalog {database.Location} was made by a newer version of Fonti. Update Fonti to open it.");
         }
 
-        if (applied.Count == known.Count)
+        var behind = applied.Count != known.Count;
+        if (behind)
         {
-            return;
+            await database.BackUpAsync(cancellationToken);
         }
 
-        await database.BackUpAsync(cancellationToken);
         try
         {
-            await database.MigrateAsync(cancellationToken);
+            if (behind)
+            {
+                await database.MigrateAsync(cancellationToken);
+            }
+
+            foreach (var upgrade in upgrades ?? [])
+            {
+                await upgrade.RunAsync(cancellationToken);
+            }
         }
-        catch (Exception failure) when (failure is DbException or InvalidOperationException or OperationCanceledException)
+        catch (Exception failure) when (failure is DbException or DbUpdateException or InvalidOperationException or OperationCanceledException)
         {
-            database.Restore();
+            // An upgrade saves once or not at all, so only a catalog that was migrated has anything to put back.
+            if (behind)
+            {
+                database.Restore();
+            }
+
             if (failure is OperationCanceledException)
             {
                 throw;

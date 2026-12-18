@@ -1,0 +1,39 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — Share tags across the catalog
+
+Person(owner, "Owner", "Runs Fonti on their own computer")
+
+Container_Boundary(cli, "fonti command") {
+  Component(cmd, "SourceCommand", "System.CommandLine", "fonti source <id> --tag and --untag")
+  Component(migrator, "CatalogMigrator", "Infrastructure", "Migrations, then upgrades, inside one backup")
+  Component(upgrade, "SourceTagUpgrade", "ICatalogUpgrade", "Turns legacy tags into tags and assignments, once")
+}
+
+Container_Boundary(be, "Fonti.Api process") {
+  Component(bulkep, "SourceManagementEndpoints", "Minimal API", "Drawer, bulk actions, drag and drop, Undo")
+  Component(tagep, "TagEndpoints", "Minimal API", "GET /api/tags and /api/tagged/{kind}/{id}")
+  Component(bulk, "SourceBulk", "Application", "One action on many sources")
+  Component(rt, "RecordTags", "Application", "Checks the record and the name")
+  Component(sstore, "CatalogSourceStore", "ISourceStore", "Fills and writes each source's tags")
+  Component(tstore, "CatalogTagStore", "ITagStore", "Lists tags; assigns and unassigns")
+  Component(rows, "TagRows", "Infrastructure", "The one reader and writer of assignments")
+}
+
+ContainerDb(db, "Catalog", "SQLite fonti.db", "Tags, TagAssignments, Sources, Runs, Campaigns")
+
+Rel(owner, cmd, "Tags a source")
+Rel(owner, bulkep, "Tags sources", "HTTP on loopback")
+Rel(owner, tagep, "Tags a run or a campaign", "HTTP on loopback")
+Rel(cmd, sstore, "ChangeAsync")
+Rel(bulkep, bulk, "DoAsync, UndoAsync")
+Rel(bulk, sstore, "ChangeManyAsync")
+Rel(tagep, rt, "List, Of, Add, Remove")
+Rel(rt, tstore, "Uses")
+Rel(sstore, rows, "Uses")
+Rel(tstore, rows, "Uses")
+Rel(migrator, upgrade, "RunAsync")
+Rel(upgrade, rows, "Uses")
+Rel(rows, db, "Reads and writes", "EF Core")
+@enduml

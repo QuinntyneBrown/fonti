@@ -1,0 +1,35 @@
+@startuml
+title UML sequence behaviour — Tag a job run
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as actor
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "Browser" as page
+end box
+box "Backend — Fonti.Api application" #D1FADF
+  participant "TagEndpoints" as ep
+  participant "RecordTags" as tags
+  participant "IRunStore" as runs
+  participant "CatalogTagStore" as store
+  participant "TagRows" as rows
+end box
+database "Catalog\nfonti.db" as db
+actor -> page : Tag run_0002 "prenatal"
+page -> ep : POST /api/tagged/job/run_0002 { name: "prenatal" } with the session and request token (L2-052)
+ep -> tags : AddAsync("job", "run_0002", "prenatal")
+tags -> tags : Tag.NameOf checks the name; a bad name answers 400 (L2-063)
+tags -> runs : FindAsync("run_0002")
+runs --> tags : The run, or 404 "No job with that ID."
+tags -> store : AssignAsync(Job, "run_0002", "prenatal")
+store -> db : The tag whose lookup name is "prenatal", and the run's assignments
+store -> store : Already assigned: nothing changes. 20 held: "A record can have at most 20 tags."
+store -> rows : Add the assignment (Job, run_0002, tag) at the end
+rows -> db : One save. The source, its other runs and its campaign have no new row (L2-077)
+tags -> store : OfAsync(Job, "run_0002")
+store --> tags : The run's tags in order
+tags --> ep : RecordTagView list
+ep --> page : 200 [{ id: "tag_0001", name: "prenatal", colour: "slate" }]
+@enduml

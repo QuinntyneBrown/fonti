@@ -1,0 +1,96 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — Share tags across the catalog
+
+package "Fonti.Domain.Tags" {
+  class Tag {
+    +int Number
+    +string Id
+    +string Name
+    +string LookupName
+    +TagColour Colour
+    +string? Description
+    +string CreatedBy
+    +DateTimeOffset? CreatedAt
+    +{static} NameOf(name): string?
+    +{static} LookupOf(name): string
+    +{static} NumberIn(id): int?
+  }
+  enum TagColour {
+    Spring
+    Sky
+    Amber
+    Plum
+    Clay
+    Slate
+  }
+  enum RecordKind {
+    Source
+    Job
+    Campaign
+  }
+  class TagAssignment {
+    +RecordKind Kind
+    +string RecordId
+    +int TagNumber
+    +int Position
+  }
+}
+
+package "Fonti.Application.Tags" {
+  interface ITagStore {
+    +ListAsync(): IReadOnlyList<TagUse>
+    +OfAsync(kind, recordId): IReadOnlyList<Tag>
+    +AssignAsync(kind, recordId, name): string?
+    +UnassignAsync(kind, recordId, tagNumber)
+  }
+  class TagUse <<record>> {
+    +Tag Tag
+    +int Sources
+    +int Jobs
+    +int Campaigns
+  }
+  class RecordTags {
+    +ListAsync(): IReadOnlyList<TagView>
+    +OfAsync(kind, id): IReadOnlyList<RecordTagView>
+    +AddAsync(kind, id, name): IReadOnlyList<RecordTagView>
+    +RemoveAsync(kind, id, tagId): IReadOnlyList<RecordTagView>
+  }
+}
+
+package "Fonti.Infrastructure.Catalog" {
+  class CatalogTagStore
+  class CatalogSourceStore
+  class TagRows <<static>> {
+    +NamesAsync(catalog, kind, ids): ILookup<string, string>
+    +SetAsync(catalog, kind, names by record, now)
+  }
+  interface ICatalogUpgrade {
+    +RunAsync()
+  }
+  class SourceTagUpgrade
+  class CatalogMigrator
+}
+
+Tag --> TagColour
+TagAssignment --> RecordKind
+TagAssignment "*" --> "1" Tag
+ITagStore ..> TagUse
+TagUse --> Tag
+RecordTags --> ITagStore
+CatalogTagStore ..|> ITagStore
+CatalogTagStore ..> TagRows
+CatalogSourceStore ..> TagRows
+SourceTagUpgrade ..|> ICatalogUpgrade
+SourceTagUpgrade ..> TagRows
+CatalogMigrator --> ICatalogUpgrade : runs after the migrations
+@enduml

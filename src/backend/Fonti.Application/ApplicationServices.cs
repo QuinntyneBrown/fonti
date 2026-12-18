@@ -30,6 +30,7 @@ public static class ApplicationServices
         services.TryAddSingleton<Sources.SourceSnapshot>();
         services.TryAddScoped<SourceBulk>();
         services.TryAddScoped<SourceOrganiser>();
+        services.TryAddScoped<Tags.RecordTags>();
         services.TryAddScoped<Dashboard.ChangeMarks>();
         services.TryAddSingleton<IJobRunner, ScopedJobRunner>();
         services.TryAddSingleton<JobQueue>();

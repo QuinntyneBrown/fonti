@@ -308,6 +308,13 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.Property<long?>("LastSucceededAt")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("LegacyTags")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Tags")
+                        .HasDefaultValueSql("'[]'");
+
                     b.Property<int?>("MaxSize")
                         .HasColumnType("INTEGER");
 
@@ -400,13 +407,6 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .HasColumnName("Mapping")
                         .HasDefaultValueSql("'{}'");
 
-                    b.Property<string>("tags")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT")
-                        .HasColumnName("Tags")
-                        .HasDefaultValueSql("'[]'");
-
                     b.Property<string>("troubleshootingLog")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -434,6 +434,63 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                     b.HasKey("Slug");
 
                     b.ToTable("Topics");
+                });
+
+            modelBuilder.Entity("Fonti.Domain.Tags.Tag", b =>
+                {
+                    b.Property<int>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Colour")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LookupName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Number");
+
+                    b.HasIndex("LookupName")
+                        .IsUnique();
+
+                    b.ToTable("Tags");
+                });
+
+            modelBuilder.Entity("Fonti.Domain.Tags.TagAssignment", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecordId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TagNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Kind", "RecordId", "TagNumber");
+
+                    b.HasIndex("TagNumber");
+
+                    b.ToTable("TagAssignments", (string)null);
                 });
 
             modelBuilder.Entity("Fonti.Infrastructure.Catalog.SourceMemoryRow", b =>
@@ -522,6 +579,17 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         });
 
                     b.Navigation("Sample");
+                });
+
+            modelBuilder.Entity("Fonti.Domain.Tags.TagAssignment", b =>
+                {
+                    b.HasOne("Fonti.Domain.Tags.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagNumber")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("Fonti.Infrastructure.Catalog.SourceMemoryRow", b =>

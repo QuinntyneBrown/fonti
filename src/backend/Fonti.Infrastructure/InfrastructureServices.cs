@@ -8,6 +8,7 @@ using Fonti.Application.Runs;
 using Fonti.Application.Secrets;
 using Fonti.Application.Settings;
 using Fonti.Application.Sources;
+using Fonti.Application.Tags;
 using Fonti.Infrastructure.Adapters;
 using Fonti.Infrastructure.Catalog;
 using Fonti.Infrastructure.DataFolders;
@@ -47,6 +48,7 @@ public static class InfrastructureServices
         services.AddSingleton<ISourceStore, CatalogSourceStore>();
         services.AddSingleton<ICollectionStore, CatalogCollectionStore>();
         services.AddSingleton<IViewStore, CatalogViewStore>();
+        services.AddSingleton<ITagStore, CatalogTagStore>();
         services.AddSingleton<ICampaignStore, CatalogCampaignStore>();
         services.AddSingleton<IFixtureStore, FixtureFiles>();
         services.AddSingleton<IEventFiles, EventFiles>();
@@ -60,6 +62,7 @@ public static class InfrastructureServices
             new SqliteConnectionStringBuilder { DataSource = provider.GetRequiredService<DataFolder>().Catalog }.ToString()));
         services.AddScoped<ICatalogDatabase, SqliteCatalogDatabase>();
         services.AddSingleton<Fonti.Application.Sources.ICatalogStamp, SqliteCatalogStamp>();
+        services.AddScoped<ICatalogUpgrade, SourceTagUpgrade>();
         services.AddScoped<CatalogMigrator>();
 
         services.AddSingleton(TimeProvider.System);

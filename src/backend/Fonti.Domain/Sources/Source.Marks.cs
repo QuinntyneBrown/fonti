@@ -1,12 +1,12 @@
-using System.Text.RegularExpressions;
+using SharedTag = Fonti.Domain.Tags.Tag;
 
 namespace Fonti.Domain.Sources;
 
 /// <summary>The owner's own marks on a source. Discovery, jobs and campaigns never change them (L2-063).</summary>
 public sealed partial class Source
 {
-    public const string TagRule = "Use 1 to 40 letters, digits, spaces or hyphens.";
-    public const int MostTags = 20;
+    public const string TagRule = SharedTag.NameRule;
+    public const int MostTags = SharedTag.MostOnARecord;
     public const int LongestNote = 2000;
     public const int LongestReason = 200;
     public const string FixedEntry = "Marked fixed";
@@ -25,7 +25,10 @@ public sealed partial class Source
     /// <summary>From 1 to 5 stars, or null.</summary>
     public int? Rating { get; private set; }
 
-    /// <summary>Lower case, in the order they were added.</summary>
+    /// <summary>
+    /// The names of its tags, in the order they were added. The catalog keeps them as assignments
+    /// of shared tags, which the source store reads and writes (L2-077).
+    /// </summary>
     public IReadOnlyList<string> Tags => tags;
 
     public string? Note { get; private set; }
@@ -51,11 +54,7 @@ public sealed partial class Source
     public OwnerMarks Marks => new(Favourite, Rating, [.. tags], Visibility, Troubleshooting, SnoozedUntil);
 
     /// <summary>The tag as it is kept, or null if it breaks the rule.</summary>
-    public static string? TagNamed(string tag)
-    {
-        var kept = Spaces().Replace(tag.Trim(), " ").ToLowerInvariant();
-        return TagPattern().IsMatch(kept) ? kept : null;
-    }
+    public static string? TagNamed(string tag) => SharedTag.NameOf(tag);
 
     public void MarkFavourite(bool favourite) => Favourite = favourite;
 
@@ -79,7 +78,7 @@ public sealed partial class Source
             return TagRule;
         }
 
-        if (tags.Contains(kept))
+        if (tags.Exists(t => SharedTag.LookupOf(t) == kept))
         {
             return null;
         }
@@ -98,7 +97,7 @@ public sealed partial class Source
     {
         if (TagNamed(tag) is { } kept)
         {
-            tags = [.. tags.Where(t => t != kept)];
+            tags = [.. tags.Where(t => SharedTag.LookupOf(t) != kept)];
         }
 
         return null;
@@ -220,10 +219,4 @@ public sealed partial class Source
             SnoozedUntil = marks.SnoozedUntil;
         }
     }
-
-    [GeneratedRegex(@"\s+")]
-    private static partial Regex Spaces();
-
-    [GeneratedRegex(@"^[\p{L}\p{N}][\p{L}\p{N} \-]{0,39}$")]
-    private static partial Regex TagPattern();
 }
