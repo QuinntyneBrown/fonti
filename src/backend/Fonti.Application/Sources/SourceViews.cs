@@ -60,7 +60,6 @@ public sealed class SourceViews(ISourceStore sources, IRunStore runs, JobQueue q
     public async Task<SourcePage> ListAsync(SourceQuery query, CancellationToken cancellationToken)
     {
         var all = await sources.ListAsync(new SourceFilter(), cancellationToken);
-        var recent = await RecentAsync(null, cancellationToken);
         var counts = Enum.GetValues<SourceTab>().ToDictionary(tab => tab, tab => all.Count(s => In(s.Source, tab)));
         var search = query.Search?.Trim();
         var matching = all
@@ -71,20 +70,25 @@ public sealed class SourceViews(ISourceStore sources, IRunStore runs, JobQueue q
             .ToList();
         var pages = Math.Max(1, (matching.Count + PageSize - 1) / PageSize);
         var page = Math.Clamp(query.Page, 1, pages);
+        var shown = matching.Skip((page - 1) * PageSize).Take(PageSize).ToList();
+        var attention = all.Where(s => s.Source.NeedsAttention).OrderByDescending(s => s.Source.AttentionSince).ToList();
+
+        // Only the runs of the sources shown, so that a page costs the same however many runs the catalog holds (L2-060).
+        var recent = await RecentAsync([.. shown.Concat(attention).Select(s => s.Source.Id).Distinct()], cancellationToken);
         return new SourcePage(
             counts,
             matching.Count,
             page,
             pages,
-            [.. matching.Skip((page - 1) * PageSize).Take(PageSize).Select(s => Line(s.Source, s.LastRun, recent))],
-            [.. all.Where(s => s.Source.NeedsAttention).OrderByDescending(s => s.Source.AttentionSince).Select(s => Line(s.Source, s.LastRun, recent))]);
+            [.. shown.Select(s => Line(s.Source, s.LastRun, recent))],
+            [.. attention.Select(s => Line(s.Source, s.LastRun, recent))]);
     }
 
     public async Task<SourceDetails> FindAsync(string id, CancellationToken cancellationToken)
     {
         var source = await sources.FindAsync(id, cancellationToken) ?? throw new SourceNotFoundException();
         var history = await runs.ListAsync(new RunFilter { SourceId = source.Id, Limit = int.MaxValue }, cancellationToken);
-        var recent = await RecentAsync(source.Id, cancellationToken);
+        var recent = await RecentAsync([source.Id], cancellationToken);
         var lastGood = history.FirstOrDefault(r => r.Result == RunResult.Succeeded);
         return new SourceDetails(
             Line(source, history.FirstOrDefault()?.Result, recent),
@@ -99,10 +103,11 @@ public sealed class SourceViews(ISourceStore sources, IRunStore runs, JobQueue q
             lastGood is null ? null : Run(lastGood));
     }
 
-    private async Task<ILookup<string, Run>> RecentAsync(string? sourceId, CancellationToken cancellationToken)
+    /// <summary>The last 30 days of job runs of these sources, by source.</summary>
+    private async Task<ILookup<string, Run>> RecentAsync(IReadOnlyList<string> sourceIds, CancellationToken cancellationToken)
     {
         var found = await runs.ListAsync(
-            new RunFilter { SourceId = sourceId, Kind = RunKind.Job, StartedSince = clock.GetUtcNow() - HealthWindow, Limit = int.MaxValue },
+            new RunFilter { SourceIds = sourceIds, Kind = RunKind.Job, StartedSince = clock.GetUtcNow() - HealthWindow, Limit = int.MaxValue },
             cancellationToken);
         return found.Where(r => r.SourceId is not null).ToLookup(r => r.SourceId!);
     }

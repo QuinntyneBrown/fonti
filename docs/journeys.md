@@ -23,8 +23,8 @@
 | [Import events into a database](videos/03-import-events-into-a-database/03-import-events-into-a-database.mp4) | Import an output file into SQLite, PostgreSQL or SQL Server | 3 | 100% |
 | Fix a failing source | See sources needing attention, retry or rebuild their adapter | 2 | 95% |
 | Run a campaign | Discover, approve, adapt and collect unattended for days | 6 | 95% |
-| Follow a campaign | Watch progress, budgets and coverage by category and municipality | 3 | 90% |
+| Follow a campaign | Watch progress, budgets and coverage by category and municipality | 3 | 95% |
 | See the dashboard | Sources, running jobs, campaign progress and what needs attention | 2 | 95% |
-| Follow jobs and runs | List runs, open one, cancel it and download its JSON | 3 | 90% |
+| Follow jobs and runs | List runs, open one, cancel it and download its JSON | 3 | 95% |
 | Use the command line | Do everything from fonti with scriptable output and exit codes | 3 | 95% |
 | Review logs and run history | Read run records and daily logs, secrets always masked | 2 | 85% |

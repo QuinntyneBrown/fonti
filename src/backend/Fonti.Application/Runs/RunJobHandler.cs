@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Fonti.Application.Adapters;
 using Fonti.Application.Events;
 using Fonti.Application.Fetching;
@@ -49,61 +50,85 @@ public sealed class RunJobHandler(
         var health = new JobRun(clock.GetUtcNow(), Succeeded: false);
         var run = await recorder.RecordAsync(new RunSubject(RunKind.Job, source.Id, null), async (_, stop) =>
         {
-            List<SourceItem> items = [];
             var truncated = false;
+            var read = 0;
             var cursor = new AdapterProgress(job.Full ? null : source.Cursor);
             var client = new ConditionalClient(new SourceClient(http, source.MaxBytes), job.Full ? new Dictionary<string, PageVersion>() : source.Versions);
-            await foreach (var item in Watched(adapters.ReadAsync(source, cursor, client, stop), () => health = health with { Challenged = true }).WithCancellation(stop))
+            async IAsyncEnumerable<SourceItem> Limited([EnumeratorCancellation] CancellationToken stopping)
             {
-                if (items.Count == job.Limit)
+                await foreach (var item in Watched(adapters.ReadAsync(source, cursor, client, stopping), () => health = health with { Challenged = true }).WithCancellation(stopping))
                 {
-                    truncated = true;
-                    break;
-                }
-
-                items.Add(item);
-            }
-
-            health = health with { Items = items.Count, Unreadable = cursor.Unreadable, Complete = !truncated && !client.NotModified };
-            var selected = await selection.SelectAsync(source, profile, items, zone, clock.GetUtcNow(), stop);
-            Dictionary<string, string> fingerprints = [];
-            List<OggioEvent> fresh = [];
-            foreach (var found in selected.Events)
-            {
-                var fingerprint = found.Fingerprint();
-                fingerprints.TryAdd(found.ExternalId, fingerprint);
-                if (job.Full || source.Fingerprints.GetValueOrDefault(found.ExternalId) != fingerprint)
-                {
-                    fresh.Add(found);
-                }
-            }
-
-            var leftOut = new Dictionary<string, int>(selected.LeftOut);
-            if (selected.Events.Count - fresh.Count is > 0 and var unchanged)
-            {
-                leftOut[LeftOutBecause.Unchanged] = unchanged;
-            }
-
-            nothingNew = fresh.Count == 0 && (client.NotModified || selected.Events.Count > 0);
-            sample = [.. fresh.Take(SampleSize)];
-            string? path = null;
-            if (!job.DryRun)
-            {
-                if (fresh.Count > 0)
-                {
-                    await using var file = files.Create(source.Topics.FirstOrDefault()?.Slug ?? NoTopic, source.Id, clock.GetUtcNow());
-                    foreach (var written in fresh)
+                    if (read == job.Limit)
                     {
-                        await file.WriteAsync(written, stop);
+                        truncated = true;
+                        yield break;
                     }
 
-                    path = await file.CommitAsync(stop);
+                    read++;
+                    yield return item;
                 }
-
-                await sources.ChangeAsync(source.Id, s => Remember(s, cursor, client, fingerprints, truncated), stop);
             }
 
-            return new RunOutcome(fresh.Count, path, truncated, leftOut, selected.Notes);
+            // Each event goes to the file as it is chosen, so that memory does not grow with the source (L2-032).
+            var tally = new SelectionTally();
+            Dictionary<string, string> fingerprints = [];
+            List<OggioEvent> first = [];
+            var (selected, fresh) = (0, 0);
+            IEventFile? file = null;
+            try
+            {
+                await foreach (var found in selection.SelectAsync(source, profile, Limited(stop), zone, clock.GetUtcNow(), tally, stop))
+                {
+                    selected++;
+                    var fingerprint = found.Fingerprint();
+                    fingerprints.TryAdd(found.ExternalId, fingerprint);
+                    if (!job.Full && source.Fingerprints.GetValueOrDefault(found.ExternalId) == fingerprint)
+                    {
+                        continue;
+                    }
+
+                    fresh++;
+                    if (first.Count < SampleSize)
+                    {
+                        first.Add(found);
+                    }
+
+                    if (!job.DryRun)
+                    {
+                        file ??= files.Create(source.Topics.FirstOrDefault()?.Slug ?? NoTopic, source.Id, clock.GetUtcNow());
+                        await file.WriteAsync(found, stop);
+                    }
+                }
+
+                health = health with { Items = read, Unreadable = cursor.Unreadable, Complete = !truncated && !client.NotModified };
+                var leftOut = new Dictionary<string, int>(tally.LeftOut);
+                if (selected - fresh is > 0 and var unchanged)
+                {
+                    leftOut[LeftOutBecause.Unchanged] = unchanged;
+                }
+
+                nothingNew = fresh == 0 && (client.NotModified || selected > 0);
+                sample = first;
+                string? path = null;
+                if (!job.DryRun)
+                {
+                    if (file is not null)
+                    {
+                        path = await file.CommitAsync(stop);
+                    }
+
+                    await sources.ChangeAsync(source.Id, s => Remember(s, cursor, client, fingerprints, truncated), stop);
+                }
+
+                return new RunOutcome(fresh, path, truncated, leftOut, tally.Notes);
+            }
+            finally
+            {
+                if (file is not null)
+                {
+                    await file.DisposeAsync();
+                }
+            }
         }, cancellationToken);
         var attention = source.Attention;
         if (!job.DryRun)
