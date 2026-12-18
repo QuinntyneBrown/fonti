@@ -288,7 +288,7 @@ test('one change is sent at a time, and the editor says that it is saving', asyn
   expect(api.sent('DELETE', `${path(CAMPAIGN)}/${tagId('Free')}`)).toHaveLength(0);
 });
 
-test('the editor stays within the screen on a phone and a desktop, and passes the accessibility check in both themes', async ({ page, api }) => {
+test('the editor stays within the screen on a phone and a desktop', async ({ page, api }) => {
   new FakeTagCatalog(api);
   const [screen, editor] = [new TagsPage(page), new TagEditor(page)];
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
@@ -309,11 +309,23 @@ test('the editor stays within the screen on a phone and a desktop, and passes th
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 
+});
+
+test('the open editor passes the accessibility check in both themes', async ({ page, api }) => {
+  new FakeTagCatalog(api);
+  const [screen, editor] = [new TagsPage(page), new TagEditor(page)];
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await screen.open(BOTH);
+  await editor.trigger(screen.record('cmp_0003')).click();
+
+  // L2-080 (11): with a tag and Create tag on offer.
   await editor.box.fill('New');
+  await expect(editor.options).toHaveCount(2);
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toContain(colorScheme);
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    // The rest of the screen, with Edit tags in each row, is checked with every other screen.
+    const { violations } = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(violations.map((v) => `${colorScheme} ${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`)).toEqual([]);
   }
 });
