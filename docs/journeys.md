@@ -1,6 +1,6 @@
 # Fonti User Journeys
 
-**Overall: 96%** by effort · 6 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
+**Overall: 96%** by effort · 7 of 24 journeys complete. A complete journey links to its [video](videos/README.md).
 
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
@@ -26,5 +26,5 @@
 | Follow a campaign | Watch progress, budgets and coverage by category and municipality | 3 | 95% |
 | See the dashboard | Sources, running jobs, campaign progress and what needs attention | 2 | 95% |
 | Follow jobs and runs | List runs, open one, cancel it and download its JSON | 3 | 95% |
-| Use the command line | Do everything from fonti with scriptable output and exit codes | 3 | 95% |
+| [Use the command line](videos/07-use-the-command-line/07-use-the-command-line.mp4) | Do everything from fonti with scriptable output and exit codes | 3 | 100% |
 | Review logs and run history | Read run records and daily logs, secrets always masked | 2 | 95% |

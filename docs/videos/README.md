@@ -10,6 +10,7 @@ One short, narrated film for each journey in [journeys.md](../journeys.md), made
 | Configure Fonti | [04-configure-fonti.mp4](04-configure-fonti/04-configure-fonti.mp4) | 2:12 |
 | Open the local web interface | [05-open-the-local-web-interface.mp4](05-open-the-local-web-interface/05-open-the-local-web-interface.mp4) | 1:51 |
 | Load a topic profile | [06-load-a-topic-profile.mp4](06-load-a-topic-profile/06-load-a-topic-profile.mp4) | 2:04 |
+| Use the command line | [07-use-the-command-line.mp4](07-use-the-command-line/07-use-the-command-line.mp4) | 2:01 |
 
 ## The standard
 

@@ -1,0 +1,158 @@
+{
+  "title": "Use the command line",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0.0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 07",
+      "headline": "Use the command line",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "Fonti works from the command line, for people and for scripts alike."
+        }
+      ]
+    },
+    {
+      "id": "help",
+      "type": "clip",
+      "clip": "help",
+      "theme": "night",
+      "bars": 7,
+      "kicker": "On your computer",
+      "headline": "fonti *--help*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Everything Fonti does, it does from one command. Help lists every command, with one line each."
+        },
+        {
+          "beat": 15.5,
+          "text": "And every command explains its own arguments and options."
+        }
+      ]
+    },
+    {
+      "id": "json",
+      "type": "clip",
+      "clip": "json",
+      "theme": "night",
+      "bars": 8,
+      "kicker": "Scriptable",
+      "headline": "One JSON *document*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "By default, the output is made for people, as a plain table."
+        },
+        {
+          "beat": 9,
+          "text": "Add dash dash JSON, and the same answer is one JSON document."
+        },
+        {
+          "beat": 17,
+          "text": "So a script can use it directly. Here PowerShell reads it and picks two fields."
+        }
+      ]
+    },
+    {
+      "id": "exits",
+      "type": "clip",
+      "clip": "exits",
+      "theme": "night",
+      "bars": 14,
+      "kicker": "Exit codes",
+      "headline": "How it went, *in one number*",
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Exit codes say how it went. Zero means it worked."
+        },
+        {
+          "beat": 11,
+          "text": "One means it failed. Here, there's no contact yet."
+        },
+        {
+          "beat": 20,
+          "text": "Two means the input was wrong, like an ID that doesn't exist."
+        },
+        {
+          "beat": 29,
+          "text": "Or a mistyped command. It suggests the one you meant."
+        },
+        {
+          "beat": 39,
+          "text": "Messages go to standard error, so a script that saves the JSON never gets them mixed in."
+        },
+        {
+          "beat": 48,
+          "text": "Here, they went to a file of their own."
+        }
+      ]
+    },
+    {
+      "id": "codes",
+      "type": "blocks",
+      "theme": "paper",
+      "bars": 5,
+      "kicker": "Every command",
+      "headline": "Four *exit codes*",
+      "groups": [
+        {
+          "title": "$LASTEXITCODE",
+          "columns": 2,
+          "width": 520,
+          "left": -540,
+          "size": 29,
+          "names": [
+            "0 · it worked",
+            "1 · it failed",
+            "2 · invalid input",
+            "3 · some of a batch failed"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "beat": 1.5,
+          "text": "Four exit codes, the same for every command. Three means some sources in a batch failed, so a script can tell a partial run from a failure."
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "type": "clip",
+      "clip": "tests",
+      "theme": "spring",
+      "bars": 5,
+      "kicker": "The proof",
+      "headline": "Thirty two tests *hold it in place*",
+      "lines": [
+        {
+          "beat": 7,
+          "text": "Thirty two acceptance tests cover help, output and exit codes. All thirty two pass."
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "bars": 4,
+      "kicker": "Journey 07 · Complete",
+      "headline": "Made *for scripts*",
+      "lines": [
+        {
+          "beat": 2,
+          "text": "Readable for you, predictable for your scripts."
+        }
+      ]
+    }
+  ]
+}
