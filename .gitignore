@@ -12,3 +12,6 @@ fonti.db
 .vs/
 .idea/
 .DS_Store
+
+# Python
+__pycache__/

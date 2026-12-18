@@ -1,0 +1,23 @@
+{
+  "skill_name": "finding-event-sources",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Find event sources for the gta-pregnancy-early-years profile, Toronto only. Keep it to about 40 requests.",
+      "expected_output": "A checked candidates file with library, public health and community calendars or feeds in Toronto, samples copied from live requests, and records published to docs/event-sources/gta-pregnancy-early-years/.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "can you scout some feeds or apis that list free family events in Mississauga? json or rss preferred, no scraping eventbrite",
+      "expected_output": "Feeds and APIs preferred over pages, Eventbrite left out or turned down as a platform, every record passing check.py.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Gather open data or iCal calendars for prenatal classes in Peel Region and hand back the JSON records.",
+      "expected_output": "iCalendar or open data sources typed download, csv or json-api; sources that need a sign-in recorded as rejected with 'Needs a sign-in'.",
+      "files": []
+    }
+  ]
+}

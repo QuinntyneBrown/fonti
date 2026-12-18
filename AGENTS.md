@@ -22,6 +22,7 @@ fonti/
 ├── Directory.Build.props      shared .NET settings: net10.0, nullable, warnings as errors
 ├── global.json                pins the .NET 10 SDK
 ├── .github/                   issue and PR templates, workflows/ci.yml
+├── .claude/skills/            agent skills for Claude Code; .agents/skills/ holds the same skills for other agents
 ├── scripts/                   verify.mjs checks a change; ship.mjs takes it to a pull request and main
 ├── docs/
 │   ├── definition-of-done.md
@@ -32,6 +33,8 @@ fonti/
 │   ├── mocks/                 HTML mocks; _build/build.py generates them
 │   ├── design-system/         tokens, components.css, admin.css, fonti.css; src/build.py writes the pages
 │   ├── videos/                NN-{journey}/ films of complete journeys; _build/ records, narrates and renders them
+│   ├── skills/                the repository's own skills, as in .claude/skills: finding-event-sources
+│   ├── event-sources/         {topic}/{type}/{source}.json found by finding-event-sources; publish.py writes the READMEs
 │   └── detailed-designs/      {feature}/README.md + diagrams/
 ├── profiles/                  shipped profiles: gta-pregnancy-early-years.json
 ├── src/

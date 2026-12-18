@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/QuinntyneBrown/fonti/.claude/skills/finding-event-sources/references/source-record.schema.json",
+  "title": "Fonti source candidates",
+  "description": "One discovery run: the sources an agent found for a topic, in the shape Fonti keeps a source in its catalog (L2-001 to L2-003).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["topic", "found_at", "found_by", "candidates", "rejected", "summary"],
+  "properties": {
+    "topic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "The topic's ID, made from its name as Fonti makes it, or the profile's ID." },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "profile": { "type": ["string", "null"], "description": "The profile whose seed queries guided the search, if one did." }
+      }
+    },
+    "found_at": { "type": "string", "format": "date-time", "description": "When the run started, in UTC." },
+    "found_by": { "type": "string", "description": "The agent and model that ran the search, such as \"Claude Code, claude-opus-5-5\"." },
+    "candidates": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+    "rejected": {
+      "type": "array",
+      "description": "Addresses the agent opened and turned down, with the reason. Fonti counts them in its summary.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "reason"],
+        "properties": {
+          "url": { "type": "string" },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["added", "rejected", "requests", "stopped_at_limit"],
+      "properties": {
+        "added": { "type": "integer", "minimum": 0 },
+        "rejected": { "type": "integer", "minimum": 0 },
+        "requests": { "type": "integer", "minimum": 0, "description": "HTTP requests made, robots.txt included." },
+        "stopped_at_limit": { "type": "boolean" }
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "entry_url", "canonical_url", "type", "description", "access", "terms_url", "robots_verdict", "reason", "rate_limit", "origin_url", "sample", "sampled_at", "state", "rejected_reason", "note"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "The source's own name." },
+        "entry_url": { "type": "string", "pattern": "^https?://", "description": "The address Fonti requests: the feed, API query, file or page." },
+        "canonical_url": { "type": "string", "description": "The entry URL as Fonti compares addresses: no www., no default port, no trailing slash, sorted query without tracking parameters." },
+        "type": { "enum": ["rss", "atom", "json-api", "graphql", "sitemap", "csv", "download", "html"] },
+        "description": { "type": "string", "minLength": 1, "description": "One sentence on what it publishes." },
+        "access": { "enum": ["open", "api-key", "sign-in"] },
+        "terms_url": { "type": ["string", "null"], "description": "Its terms of use, if the agent found them." },
+        "robots_verdict": { "type": "string", "pattern": "^(Allows|Disallows) /", "description": "What robots.txt says about the entry URL's path, as probe.py reports it." },
+        "reason": { "type": "string", "minLength": 1, "description": "One sentence on why it suits the topic." },
+        "rate_limit": { "type": ["string", "null"], "description": "The limit its documentation states, in its words." },
+        "origin_url": { "type": ["string", "null"], "description": "The website that led to an API or feed, when the entry URL is the API or feed." },
+        "sample": {
+          "type": "array",
+          "maxItems": 5,
+          "description": "Up to 5 events from one live request, copied as the source gives them.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "start", "venue", "url", "fits"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1 },
+              "start": { "type": ["string", "null"], "description": "ISO 8601 with an offset, or null if the source does not give it." },
+              "venue": { "type": ["string", "null"] },
+              "url": { "type": ["string", "null"] },
+              "fits": { "type": ["boolean", "null"], "description": "True only if the event is clearly on the topic, for the audience and in the area." }
+            }
+          }
+        },
+        "sampled_at": { "type": ["string", "null"], "format": "date-time", "description": "When the sample was requested, in UTC. Null only for an api-key source with no key." },
+        "state": { "enum": ["proposed", "rejected"], "description": "Proposed for the owner to review. Rejected only for a source that needs a sign-in." },
+        "rejected_reason": { "type": ["string", "null"] },
+        "note": { "type": ["string", "null"], "description": "\"Needs an API key to sample\" when it applies." }
+      }
+    }
+  }
+}
