@@ -10,8 +10,9 @@ import { lookup } from 'node:dns/promises';
 import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  DEFAULT_NAME, DEFAULT_SERVICE, HTTP_PORT, InstallError, agentFile, asAdministrator, forwardFiles, forwardRules, hostsConflict, hostsName,
-  performAll, places, plan, readRecord, startInstalled, stopInstalled, taskXml, validName, windowsUser, writeRecord,
+  DEFAULT_NAME, DEFAULT_SERVICE, HTTPS_PORT, HTTP_PORT, InstallError, agentFile, answersSecurely, asAdministrator, distrust, fingerprint, forwardFiles,
+  forwardRules, hostsConflict, hostsName, performAll, places, plan, readRecord, startInstalled, stopInstalled, taskXml, trust, trusted, validName,
+  windowsUser, writeRecord,
 } from './installing.mjs';
 import { DEFAULT_PORT, alive, buildInterface, dist, isFonti, listening, readState, root, run, sleep, windows } from './serving.mjs';
 
@@ -19,12 +20,16 @@ const USAGE = `Usage: node scripts/install.mjs [--name <name>] [--port <n>]
        node scripts/install.mjs --status | --open
 
   --name <name>  The name that opens Fonti on this computer. Without it: ${DEFAULT_NAME}
-  --port <n>     The port in the address. Without it: 80, so that the address has no port.
+  --port <n>     The port in the address. Without it the address has no port and is https,
+                 with a certificate Fonti makes and this computer is told to trust.
+                 With a port it is http, as in http://${DEFAULT_NAME}:8080
   --status       Say whether Fonti is installed, running and reached by its name.
   --open         Open Fonti in the browser with a new sign-in link.
 
 Installs or upgrades Fonti, points the name at this computer in the hosts file, and starts Fonti
 now and each time you sign in. Changing the hosts file needs an administrator: you are asked once.
+So that the browser opens https://${DEFAULT_NAME} without a warning, your account is told to trust
+Fonti's certificate for that one name: Windows or macOS asks you once.
 The data folder is never changed. Remove Fonti with: node scripts/uninstall.mjs`;
 
 const BUILD_ATTEMPTS = 3;
@@ -86,13 +91,19 @@ async function status() {
   }
 
   const address = record.address.replace('http://', '');
+  const certificate = where.certificate(record.name);
   const checks = [
     ['Installed', existsSync(where.command), where.app],
     ['Starts when you sign in', windows ? taskExists() : existsSync(agentFile(where, record.service)), windows ? `the task "${record.service}"` : agentFile(where, record.service)],
     ['Running', await isFonti(record.listenPort), `port ${record.listenPort}`],
     ['In the hosts file', hostsName(text(where.hosts)) === record.name, where.hosts],
     [`${record.name} leads to this computer`, await pointsHere(record.name), 'as this computer looks the name up'],
-    [`Answers at ${record.address}`, await isFonti(record.listenPort, address), 'through the name'],
+    ...(record.secure
+      ? [
+        ['This account trusts its certificate', trusted(where, record.name), certificate],
+        [`Answers at ${record.address}`, await answersSecurely(record.name, certificate), 'through the name, with that certificate'],
+      ]
+      : [[`Answers at ${record.address}`, await isFonti(record.listenPort, address), 'through the name']]),
   ];
   for (const [what, ok, detail] of checks) {
     console.log(`${ok ? 'yes ' : 'NO  '} ${what} (${detail})`);
@@ -123,14 +134,14 @@ async function open() {
   return 0;
 }
 
-/** A port Fonti can listen on when the port in the address is forwarded to it. */
-async function freePort(previous) {
-  if (previous?.forward) {
-    return previous.listenPort;
+/** A port Fonti can listen on when the port in the address is forwarded to it: the one it had, or one that is free and not `taken`. */
+async function freePort(had, taken = null) {
+  if (had) {
+    return had;
   }
 
   for (let candidate = DEFAULT_PORT; candidate < DEFAULT_PORT + PORTS_TO_TRY; candidate++) {
-    if (!(await listening(candidate))) {
+    if (candidate !== taken && !(await listening(candidate))) {
       return candidate;
     }
   }
@@ -202,8 +213,12 @@ async function install(chosen) {
   const name = chosen.name ?? previous?.name ?? DEFAULT_NAME;
   const port = chosen.port ?? previous?.port ?? HTTP_PORT;
   const forwarded = !windows && port < 1024;
+  const listenPort = forwarded ? await freePort(previous?.forward ? previous.listenPort : null) : null;
+  const secureListenPort = forwarded && port === HTTP_PORT
+    ? await freePort(previous?.forward && previous.secure ? previous.securePort : null, listenPort)
+    : null;
   const planned = plan({
-    name, port, service, where, listenPort: forwarded ? await freePort(previous) : null,
+    name, port, service, where, listenPort, secureListenPort,
     user: windows ? windowsUser() : null, shell: process.env.SHELL,
   });
 
@@ -216,6 +231,14 @@ async function install(chosen) {
   const elsewhere = `Choose another with --port, such as --port 8080. Fonti is then at http://${name}:8080`;
   if (!(ours && previous.listenPort === planned.listenPort) && (await listening(planned.listenPort))) {
     fail(`Port ${planned.listenPort} is in use by another program. ${elsewhere}`);
+  }
+
+  if (planned.secure && !(ours && previous.secure && previous.securePort === planned.securePort) && (await listening(planned.securePort))) {
+    fail(`Port ${planned.securePort}, which https uses, is in use by another program. ${elsewhere}`);
+  }
+
+  if (planned.secure && planned.forward && !(previous?.forward && previous.secure) && (await listening(HTTPS_PORT))) {
+    fail(`Port ${HTTPS_PORT}, which https uses, is in use by another program. ${elsewhere}`);
   }
 
   if (planned.forward && !(previous?.forward && previous.port === port) && (await listening(port))) {
@@ -233,7 +256,7 @@ async function install(chosen) {
   // What may need an administrator comes first: if it is refused, nothing has changed.
   const task = windows ? hash(taskXml(planned)) : null;
   const files = forwardFiles(service);
-  const forwardIsThere = !windows && existsSync(files.daemon) && text(files.rules) === forwardRules(port, planned.listenPort);
+  const forwardIsThere = !windows && existsSync(files.daemon) && text(files.rules) === forwardRules(port, planned.listenPort, planned.securePort);
   const hadTask = windows && taskExists();
   const hadForward = !windows && existsSync(files.daemon);
   const wanted = [
@@ -242,7 +265,7 @@ async function install(chosen) {
       step: 'task-create', service, user: planned.user, name, port, listenPort: planned.listenPort,
       home: planned.home, command: planned.command, linkFile: planned.linkFile, log: planned.log,
     },
-    planned.forward && !forwardIsThere && { step: 'forward-install', service, from: port, to: planned.listenPort },
+    planned.forward && !forwardIsThere && { step: 'forward-install', service, from: port, to: planned.listenPort, secureTo: planned.securePort },
     !windows && !planned.forward && hadForward && { step: 'forward-remove', service },
   ].filter(Boolean);
   const before = hostsName(hosts);
@@ -269,10 +292,12 @@ async function install(chosen) {
     // The record is as good without it.
   }
 
-  writeRecord(where, {
-    name, port, listenPort: planned.listenPort, forward: planned.forward, address: planned.address, service, home: planned.home,
+  const record = {
+    name, port, listenPort: planned.listenPort, forward: planned.forward, secure: planned.secure, securePort: planned.securePort,
+    address: planned.address, service, home: planned.home, certificate: previous?.certificate ?? null,
     task, commit, installed: new Date().toISOString(),
-  });
+  };
+  writeRecord(where, record);
   rmSync(where.linkFile, { force: true });
   startInstalled(planned, where);
   const link = await ready(planned);
@@ -281,6 +306,23 @@ async function install(chosen) {
     fail(`${printed}\n\nFonti is installed but did not start within ${START_SECONDS} seconds. What it printed is in ${planned.log}`);
   }
 
+  // Fonti made its certificate when it started. The account is asked to trust it once: after that it is found trusted.
+  const certificate = where.certificate(name);
+  if (planned.secure && !trusted(where, name)) {
+    console.log(`\n${windows ? 'Windows' : 'macOS'} will ask whether to trust Fonti's certificate for ${name}, so that the browser opens ${planned.address} without a warning.
+It is ${certificate}. It vouches for that name only, and only your account trusts it.`);
+    if (!trust(where, name)) {
+      fail(`\nFonti is running at ${planned.address}, but this account does not trust its certificate, so a browser will warn about it.\nRun this again and allow it. Or use a port, which keeps the address http: node scripts/install.mjs --port 8080`);
+    }
+  }
+
+  const print = planned.secure ? fingerprint(certificate) : null;
+  if (record.certificate && record.certificate !== print) {
+    // The one before it, which Fonti replaced or no longer uses.
+    distrust(where, previous.name, record.certificate);
+  }
+
+  writeRecord(where, { ...record, certificate: print });
   console.log(`\nFonti is ${previous ? 'upgraded' : 'installed'} and running at ${planned.address}
 It starts each time you sign in to this computer, and its data stays in ${planned.home}
 Open this link to sign in: ${link}
@@ -290,7 +332,7 @@ Check it with: node scripts/install.mjs --status. Remove it with: node scripts/u
     console.log(`Fonti starts through ${planned.shell} -l, so the language model's key must be exported in a file a login shell reads, such as ~/.zprofile.`);
   }
 
-  if (!(await isFonti(planned.listenPort, planned.address.replace('http://', '')))) {
+  if (!(planned.secure ? await answersSecurely(name, certificate) : await isFonti(planned.listenPort, planned.address.replace('http://', '')))) {
     fail(`\nBut ${planned.address} does not reach it yet. See what is missing with: node scripts/install.mjs --status\nA browser, a VPN or a proxy that looks names up elsewhere does not read the hosts file.`);
   }
 }

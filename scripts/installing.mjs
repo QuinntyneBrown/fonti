@@ -5,7 +5,9 @@
 // The functions that only work something out take the platform and the folders as arguments, so
 // that scripts/test can check what would be written on Windows and on macOS from any computer.
 import { spawn, spawnSync } from 'node:child_process';
+import { X509Certificate } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { request } from 'node:https';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +15,7 @@ import { DEFAULT_PORT, home as dataFolder, interrupt, isFonti, kill, listening, 
 
 export const DEFAULT_NAME = 'www.fonti.com';
 export const HTTP_PORT = 80;
+export const HTTPS_PORT = 443;
 export const DEFAULT_SERVICE = 'Fonti';
 
 const BEGIN = '# >>> fonti';
@@ -59,6 +62,9 @@ export function places(platform = process.platform, env = process.env, userHome 
     hosts: hostsFile(platform, env),
     home: data,
     linkFile: p.join(data, 'sign-in-link'),
+    // Fonti makes it there when it starts with --https (L2-086).
+    certificate: (name) => p.join(data, 'certificates', `${name.toLowerCase()}.crt`),
+    keychain: p.join(userHome, 'Library', 'Keychains', 'login.keychain-db'),
     log: p.join(data, 'logs', 'service-console.log'),
     agents: p.join(userHome, 'Library', 'LaunchAgents'),
   };
@@ -133,11 +139,15 @@ export function hostsConflict(text, name) {
 // ───────────────────────── the plan ─────────────────────────
 
 /**
- * What an install will run. The owner types `http://name`, with the port after it unless it is 80.
+ * What an install will run. The owner types the name, with the port after it unless it is 80.
  * On Windows Fonti listens on that port. On macOS only an administrator's program may listen below
  * 1024, so Fonti listens on its own port and the port in the address is forwarded to it.
+ *
+ * With port 80 the address is `https://name` (L2-086): a browser asks for https first and warns
+ * about a name that has none. Fonti answers on 443 as well, with a certificate of its own, and
+ * sends `http://name` there. With another port the address stays `http://name:port`.
  */
-export function plan({ platform = process.platform, name = DEFAULT_NAME, port = HTTP_PORT, listenPort = null, service = DEFAULT_SERVICE, user, shell, where }) {
+export function plan({ platform = process.platform, name = DEFAULT_NAME, port = HTTP_PORT, listenPort = null, secureListenPort = null, service = DEFAULT_SERVICE, user, shell, where }) {
   if (!validName(name)) {
     throw new InstallError(`"${name}" is not a host name such as ${DEFAULT_NAME}.`);
   }
@@ -152,6 +162,12 @@ export function plan({ platform = process.platform, name = DEFAULT_NAME, port = 
 
   const forward = platform !== 'win32' && port < 1024;
   const listens = forward ? listenPort ?? DEFAULT_PORT : port;
+  const secure = port === HTTP_PORT;
+  const secureListens = !secure ? null : forward ? secureListenPort ?? listens + 1 : HTTPS_PORT;
+  if (secure && (!validPort(secureListens) || secureListens === listens)) {
+    throw new InstallError('The HTTPS port must be from 1 to 65535, and not the port Fonti listens on.');
+  }
+
   return {
     platform,
     name,
@@ -161,12 +177,18 @@ export function plan({ platform = process.platform, name = DEFAULT_NAME, port = 
     service,
     user,
     shell: launchShell(shell),
-    address: `http://${name}${port === HTTP_PORT ? '' : `:${port}`}`,
+    secure,
+    securePort: secureListens,
+    address: secure ? `https://${name}` : `http://${name}:${port}`,
     home: where.home,
     command: where.command,
     linkFile: where.linkFile,
     log: where.log,
-    serveArgs: ['serve', '--port', String(listens), '--name', listens === port ? name : `${name}:${port}`, '--no-open', '--link-file', where.linkFile],
+    serveArgs: [
+      'serve', '--port', String(listens), '--name', listens === port ? name : `${name}:${port}`,
+      ...(secure ? ['--https', secureListens === HTTPS_PORT ? String(HTTPS_PORT) : `${secureListens}:${HTTPS_PORT}`] : []),
+      '--no-open', '--link-file', where.linkFile,
+    ],
   };
 }
 
@@ -278,10 +300,11 @@ ${strings([planned.shell, '-lc', 'exec "$0" "$@"', planned.command, ...planned.s
   <string>${xml(planned.log)}</string>`);
 }
 
-/** The rules that send the port in the address to the port Fonti listens on, on this computer's own addresses only. */
-export function forwardRules(from, to) {
-  return `rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port ${from} -> 127.0.0.1 port ${to}\n`
-    + `rdr pass on lo0 inet6 proto tcp from any to ::1 port ${from} -> ::1 port ${to}\n`;
+/** The rules that send the port in the address to the port Fonti listens on, and 443 to its HTTPS port if it has one, on this computer's own addresses only. */
+export function forwardRules(from, to, secureTo = null) {
+  const rules = (a, b) => `rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port ${a} -> 127.0.0.1 port ${b}\n`
+    + `rdr pass on lo0 inet6 proto tcp from any to ::1 port ${a} -> ::1 port ${b}\n`;
+  return rules(from, to) + (secureTo ? rules(HTTPS_PORT, secureTo) : '');
 }
 
 export const forwardFiles = (service) => ({
@@ -306,7 +329,8 @@ ${strings(['/bin/sh', '-c', `/sbin/pfctl -a ${anchor} -f ${forwardFiles(service)
 export function readRecord(where = places()) {
   try {
     const record = JSON.parse(readFileSync(where.record, 'utf8'));
-    return validName(record.name) && validPort(record.port) && validPort(record.listenPort) && validService(record.service) ? record : null;
+    return validName(record.name) && validPort(record.port) && validPort(record.listenPort) && validService(record.service)
+      && (!record.secure || validPort(record.securePort)) ? record : null;
   } catch {
     return null;
   }
@@ -336,7 +360,7 @@ export function checkStep(step) {
     'task-create': () => validService(step.service) && typeof step.user === 'string' && /^[^"<>|&\r\n]{1,256}$/.test(step.user)
       && validName(step.name) && validPort(step.port) && validPort(step.listenPort) && [step.home, step.command, step.linkFile, step.log].every(safePath),
     'task-delete': () => validService(step.service),
-    'forward-install': () => validService(step.service) && validPort(step.from) && validPort(step.to),
+    'forward-install': () => validService(step.service) && validPort(step.from) && validPort(step.to) && (step.secureTo == null || validPort(step.secureTo)),
     'forward-remove': () => validService(step.service),
   }[step?.step];
   if (!ok || !ok()) {
@@ -420,7 +444,7 @@ const steps = {
     rootOnly('forward a port below 1024');
     const files = forwardFiles(step.service);
     const { forward } = labels(step.service);
-    writeFileSync(files.rules, forwardRules(step.from, step.to), { mode: 0o644 });
+    writeFileSync(files.rules, forwardRules(step.from, step.to, step.secureTo ?? null), { mode: 0o644 });
     writeFileSync(files.daemon, forwardPlist(step.service), { mode: 0o644 });
     quiet('launchctl', ['bootout', `system/${forward}`]);
     const loaded = quiet('launchctl', ['bootstrap', 'system', files.daemon]);
@@ -541,6 +565,86 @@ export function asAdministrator(file) {
 
     return 1;
   }
+}
+
+// ───────────────────────── the certificate this computer trusts ─────────────────────────
+
+/** The certificate's SHA-1 fingerprint, as Windows and macOS name a certificate, or null if the file holds none. */
+export function fingerprint(file) {
+  try {
+    return new X509Certificate(readFileSync(file)).fingerprint.replace(/:/g, '');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The commands that ask whether this person's account trusts Fonti's certificate, that make it so,
+ * and that take it back. Only this account, and only this certificate, which vouches for the one name:
+ * no administrator is needed. Windows and macOS each ask the owner themselves before they add it.
+ */
+export function trustCommands({ platform = process.platform, file, print, name, keychain }) {
+  if (!/^[0-9A-F]{40}$/.test(print ?? '') || !validName(name)) {
+    throw new InstallError('That is not a certificate Fonti made.');
+  }
+
+  return platform === 'win32'
+    ? {
+      check: [['certutil', ['-user', '-verifystore', 'Root', print]]],
+      add: [['certutil', ['-user', '-addstore', 'Root', file]]],
+      remove: [['certutil', ['-user', '-delstore', 'Root', print]]],
+    }
+    : {
+      check: [['security', ['verify-cert', '-c', file, '-p', 'ssl', '-s', name]]],
+      add: [['security', ['add-trusted-cert', '-r', 'trustRoot', '-p', 'ssl', '-k', keychain, file]]],
+      remove: [['security', ['remove-trusted-cert', file]], ['security', ['delete-certificate', '-Z', print, keychain]]],
+    };
+}
+
+const every = (commands) => commands.every(([program, args]) => quiet(program, args).status === 0);
+
+/** True if this account trusts the certificate in the file. */
+export function trusted(where, name) {
+  const file = where.certificate(name);
+  const print = fingerprint(file);
+  return print !== null && every(trustCommands({ file, print, name, keychain: where.keychain }).check);
+}
+
+/** Has this account trust the certificate in the file. The system asks the owner; returns false if they refuse. */
+export function trust(where, name) {
+  const file = where.certificate(name);
+  const print = fingerprint(file);
+  return print !== null && every(trustCommands({ file, print, name, keychain: where.keychain }).add) && trusted(where, name);
+}
+
+/** Takes back the trust in a certificate Fonti made, by the fingerprint the install recorded. It may already be gone. */
+export function distrust(where, name, print) {
+  const file = where.certificate(name);
+  // macOS takes its trust back from the file, which Fonti may have replaced since; the certificate itself goes by its fingerprint.
+  trustCommands({ file, print, name, keychain: where.keychain }).remove
+    .filter(([, args]) => args[0] !== 'remove-trusted-cert' || fingerprint(file) === print)
+    .forEach(([program, args]) => quiet(program, args));
+}
+
+/** True if Fonti answers at https://name with the certificate in the file, as a browser that trusts it would find. */
+export function answersSecurely(name, file, port = HTTPS_PORT) {
+  return new Promise((resolve) => {
+    let ca;
+    try {
+      ca = readFileSync(file);
+    } catch {
+      resolve(false);
+      return;
+    }
+
+    const asked = request({ host: name, port, path: '/api/session', ca, timeout: 2000, agent: false }, (response) => {
+      response.resume();
+      resolve([200, 401].includes(response.statusCode) && (response.headers['content-type'] ?? '').includes('json'));
+    });
+    asked.on('timeout', () => asked.destroy(new Error('timeout')));
+    asked.on('error', () => resolve(false));
+    asked.end();
+  });
 }
 
 /** The account as Windows names it in a task, such as DESKTOP\quinn. */

@@ -33,7 +33,28 @@ internal static class ServeCommand
         {
             Description = "Keep a sign-in link in this file: a new one each time one is used, for a Fonti that starts with the computer",
         };
-        var serve = new Command("serve", "Start the local web interface and the worker for campaigns and scheduled jobs") { port, host, noOpen, name, linkFile };
+        var https = new Option<string?>("--https")
+        {
+            Description = "With --name, answer to the name with HTTPS on this port, such as 443, with a certificate Fonti makes for it. "
+                + "Add the port in the address, as in 4591:443, when that port is forwarded to Fonti's",
+        };
+        var serve = new Command("serve", "Start the local web interface and the worker for campaigns and scheduled jobs") { port, host, noOpen, name, https, linkFile };
+        https.Validators.Add(result =>
+        {
+            if (result.GetValueOrDefault<string?>() is not { } given)
+            {
+                return;
+            }
+
+            if (Ports(given) is null)
+            {
+                result.AddError("The HTTPS port must be from 1 to 65535, and may be followed by the port in the address, as in 4591:443.");
+            }
+            else if (result.Parent is System.CommandLine.Parsing.CommandResult command && command.GetValue(name) is null)
+            {
+                result.AddError("--https needs --name: the certificate is for that name.");
+            }
+        });
         name.Validators.Add(result =>
         {
             if (result.GetValueOrDefault<string?>() is { } given && Name(given) is null)
@@ -59,9 +80,12 @@ internal static class ServeCommand
         serve.SetAction(async (result, cancellationToken) =>
         {
             var named = result.GetValue(name) is { } given ? Name(given) : null;
+            var secure = result.GetValue(https) is { } ports ? Ports(ports) : null;
+            var folder = context.Get<DataFolder>();
+            using var certificate = secure is null ? null : NameCertificate.Ensure(folder.Certificates, named!.Value.Host, context.Get<TimeProvider>().GetUtcNow());
             var options = new WebOptions(
-                Loopback(result.GetRequiredValue(host))!, result.GetValue(port), WebRoot(), Version(), context.Get<DataFolder>().Logs,
-                context.Get<DataFolder>().Root, named?.Host, named?.Port);
+                Loopback(result.GetRequiredValue(host))!, result.GetValue(port), WebRoot(), Version(), folder.Logs,
+                folder.Root, named?.Host, named?.Port, secure?.Listens, secure?.Address, certificate);
             await using var app = FontiWeb.Build(options, services => context.Register(services, more =>
             {
                 more.AddFontiWorker();
@@ -102,6 +126,11 @@ internal static class ServeCommand
                 Open this link to sign in: {link}
                 It works once. Stop Fonti with Ctrl+C.
                 """);
+            if (certificate is not null)
+            {
+                context.WriteMessage(json, $"Its certificate is {NameCertificate.PublicFile(folder.Certificates, options.Name!)}: a browser accepts it once this computer trusts it, which scripts/install.mjs sees to.");
+            }
+
             if (options.Root is null)
             {
                 context.WriteError("fonti: The web interface is not built, so only the API answers. Run npm run build in src/frontend.");
@@ -161,6 +190,14 @@ internal static class ServeCommand
         return int.TryParse(parts[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var port) && port is >= 1 and <= 65535
             ? (parts[0], port)
             : null;
+    }
+
+    /// <summary>The port to listen on with HTTPS and the port in the address, if one follows it; otherwise null.</summary>
+    private static (int Listens, int? Address)? Ports(string given)
+    {
+        var parts = given.Split(':');
+        var ports = parts.Select(part => int.TryParse(part, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var port) && port is >= 1 and <= 65535 ? port : 0).ToArray();
+        return ports.Length is 1 or 2 && ports.All(port => port > 0) ? (ports[0], ports.Length == 2 ? ports[1] : null) : null;
     }
 
     /// <summary>Writes the link where only the owner reads it, whole or not at all.</summary>

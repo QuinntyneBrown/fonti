@@ -19,6 +19,9 @@ public sealed class DataFolder(string root)
 
     public string Logs => Path.Combine(Root, "logs");
 
+    /// <summary>The certificates fonti serve makes for a name it answers to with HTTPS (L2-086).</summary>
+    public string Certificates => Path.Combine(Root, "certificates");
+
     public static DataFolder Resolve(Func<string, string?> environment)
     {
         var home = environment(Variable);

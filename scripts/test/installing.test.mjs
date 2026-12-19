@@ -1,8 +1,8 @@
 // Acceptance Test
-// Traces to: L2-083, L2-084
+// Traces to: L2-083, L2-084, L2-086
 // Description: what install.mjs and uninstall.mjs would write on Windows and on macOS: the block in
-// the hosts file, the task or agent that starts Fonti, the port forward, and the steps an
-// administrator is asked to do. Nothing here touches the real hosts file or starts anything.
+// the hosts file, the task or agent that starts Fonti, the port forward, the commands that have the
+// account trust Fonti's certificate, and the steps an administrator is asked to do. Nothing here touches the real hosts file or starts anything.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,8 +11,8 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  agentPlist, checkStep, forwardPlist, forwardRules, hostsConflict, hostsName, labels, places, plan, readRecord, taskXml, validName,
-  windowsArguments, withHostsBlock, withoutHostsBlock, writeRecord,
+  agentPlist, checkStep, fingerprint, forwardPlist, forwardRules, hostsConflict, hostsName, labels, places, plan, readRecord, taskXml, trustCommands,
+  validName, windowsArguments, withHostsBlock, withoutHostsBlock, writeRecord,
 } from '../installing.mjs';
 
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -89,9 +89,9 @@ test('only a host name with a dot is taken as a name', () => {
 test('on Windows Fonti listens on the port in the address, which is left out when it is 80', () => {
   const planned = windowsPlan();
 
-  assert.equal(planned.address, 'http://www.fonti.com');
+  assert.equal(planned.address, 'https://www.fonti.com');
   assert.deepEqual([planned.listenPort, planned.forward], [80, false]);
-  assert.deepEqual(planned.serveArgs, ['serve', '--port', '80', '--name', 'www.fonti.com', '--no-open', '--link-file', 'C:\\Users\\Ada\\.fonti\\sign-in-link']);
+  assert.deepEqual(planned.serveArgs, ['serve', '--port', '80', '--name', 'www.fonti.com', '--https', '443', '--no-open', '--link-file', 'C:\\Users\\Ada\\.fonti\\sign-in-link']);
   assert.equal(windowsPlan({ port: 8080 }).address, 'http://www.fonti.com:8080');
 });
 
@@ -99,12 +99,57 @@ test('on macOS a port below 1024 is forwarded to the port Fonti listens on', () 
   const planned = macPlan();
 
   assert.deepEqual([planned.listenPort, planned.forward], [4590, true]);
-  assert.deepEqual(planned.serveArgs.slice(0, 5), ['serve', '--port', '4590', '--name', 'www.fonti.com:80']);
+  assert.deepEqual(planned.serveArgs.slice(0, 7), ['serve', '--port', '4590', '--name', 'www.fonti.com:80', '--https', '4591:443']);
   assert.equal(forwardRules(80, 4590),
     'rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port 80 -> 127.0.0.1 port 4590\nrdr pass on lo0 inet6 proto tcp from any to ::1 port 80 -> ::1 port 4590\n');
   const high = macPlan({ port: 8080 });
   assert.deepEqual([high.listenPort, high.forward, high.address], [8080, false, 'http://www.fonti.com:8080']);
   assert.deepEqual(high.serveArgs.slice(0, 5), ['serve', '--port', '8080', '--name', 'www.fonti.com']);
+});
+
+test('without a port the address is https, on 443 beside 80, and with a port it stays http', () => {
+  const onWindowsPlan = windowsPlan();
+  const onMacPlan = macPlan({ listenPort: 4592, secureListenPort: 4595 });
+
+  assert.deepEqual([onWindowsPlan.secure, onWindowsPlan.securePort, onWindowsPlan.address], [true, 443, 'https://www.fonti.com']);
+  assert.deepEqual([onMacPlan.secure, onMacPlan.securePort, onMacPlan.address], [true, 4595, 'https://www.fonti.com']);
+  assert.ok(onMacPlan.serveArgs.join(' ').includes('--port 4592 --name www.fonti.com:80 --https 4595:443'));
+  assert.equal(forwardRules(80, 4592, 4595),
+    'rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port 80 -> 127.0.0.1 port 4592\nrdr pass on lo0 inet6 proto tcp from any to ::1 port 80 -> ::1 port 4592\n'
+    + 'rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port 443 -> 127.0.0.1 port 4595\nrdr pass on lo0 inet6 proto tcp from any to ::1 port 443 -> ::1 port 4595\n');
+  for (const high of [windowsPlan({ port: 8080 }), macPlan({ port: 8080 })]) {
+    assert.deepEqual([high.secure, high.securePort, high.address], [false, null, 'http://www.fonti.com:8080']);
+    assert.ok(!high.serveArgs.includes('--https'));
+  }
+
+  assert.throws(() => macPlan({ listenPort: 4590, secureListenPort: 4590 }), /HTTPS port/);
+  assert.doesNotThrow(() => checkStep({ step: 'forward-install', service: 'Fonti', from: 80, to: 4590, secureTo: 4591 }));
+  assert.throws(() => checkStep({ step: 'forward-install', service: 'Fonti', from: 80, to: 4590, secureTo: '4591; rm' }), /not a step/);
+});
+
+test('only this account is told to trust the certificate, by commands that name it and nothing else', () => {
+  const print = 'A'.repeat(40);
+  const windowsFile = onWindows.certificate('WWW.fonti.com');
+  const macFile = onMac.certificate('www.fonti.com');
+
+  assert.equal(windowsFile, 'C:\\Users\\Ada\\.fonti\\certificates\\www.fonti.com.crt');
+  assert.equal(macFile, '/Users/ada/.fonti/certificates/www.fonti.com.crt');
+  assert.deepEqual(trustCommands({ platform: 'win32', file: windowsFile, print, name: 'www.fonti.com' }), {
+    check: [['certutil', ['-user', '-verifystore', 'Root', print]]],
+    add: [['certutil', ['-user', '-addstore', 'Root', windowsFile]]],
+    remove: [['certutil', ['-user', '-delstore', 'Root', print]]],
+  });
+  assert.deepEqual(trustCommands({ platform: 'darwin', file: macFile, print, name: 'www.fonti.com', keychain: onMac.keychain }), {
+    check: [['security', ['verify-cert', '-c', macFile, '-p', 'ssl', '-s', 'www.fonti.com']]],
+    add: [['security', ['add-trusted-cert', '-r', 'trustRoot', '-p', 'ssl', '-k', '/Users/ada/Library/Keychains/login.keychain-db', macFile]]],
+    remove: [['security', ['remove-trusted-cert', macFile]], ['security', ['delete-certificate', '-Z', print, '/Users/ada/Library/Keychains/login.keychain-db']]],
+  });
+  for (const bad of ['', 'abc', `${print}0`, '*', 'www.fonti.com']) {
+    assert.throws(() => trustCommands({ platform: 'win32', file: windowsFile, print: bad, name: 'www.fonti.com' }), /not a certificate Fonti made/);
+  }
+
+  assert.equal(fingerprint(join(scripts, 'no-such-file.crt')), null);
+  assert.equal(fingerprint(join(scripts, 'install.mjs')), null);
 });
 
 test('the Windows task starts Fonti at sign-in, as that person, unseen, and again after it fails', () => {
@@ -117,7 +162,7 @@ test('the Windows task starts Fonti at sign-in, as that person, unseen, and agai
   assert.match(task, /<Command>C:\\Windows\\System32\\conhost\.exe<\/Command>/);
   assert.equal(windowsArguments(windowsPlan()),
     '--headless cmd.exe /d /s /c "set "FONTI_HOME=C:\\Users\\Ada\\.fonti"&& "C:\\Users\\Ada\\AppData\\Local\\Fonti\\app\\fonti.exe" '
-    + 'serve --port 80 --name www.fonti.com --no-open --link-file "C:\\Users\\Ada\\.fonti\\sign-in-link" > "C:\\Users\\Ada\\.fonti\\logs\\service-console.log" 2>&1"');
+    + 'serve --port 80 --name www.fonti.com --https 443 --no-open --link-file "C:\\Users\\Ada\\.fonti\\sign-in-link" > "C:\\Users\\Ada\\.fonti\\logs\\service-console.log" 2>&1"');
   assert.ok(task.includes('&amp;&amp;') && !task.includes('"&&'));
 });
 
@@ -194,6 +239,9 @@ test('the record of an install is read back, and a damaged one counts as none', 
 
     writeRecord(where, { name: 'www.fonti.com', port: 80, listenPort: 4590, service: 'Fonti', address: 'http://www.fonti.com' });
     assert.equal(readRecord(where).address, 'http://www.fonti.com');
+
+    writeRecord(where, { name: 'www.fonti.com', port: 80, listenPort: 80, secure: true, securePort: 443, service: 'Fonti', address: 'https://www.fonti.com' });
+    assert.equal(readRecord(where).securePort, 443);
 
     writeFileSync(where.record, '{"name":"www.fonti.com"');
     assert.equal(readRecord(where), null);

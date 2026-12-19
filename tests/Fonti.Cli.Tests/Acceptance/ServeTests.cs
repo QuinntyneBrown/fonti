@@ -1,12 +1,14 @@
 // Acceptance Test
-// Traces to: L2-051, L2-027, L2-052, L2-044, L2-018, L2-085
+// Traces to: L2-051, L2-027, L2-052, L2-044, L2-018, L2-085, L2-086
 // Description: fonti serve listens on a loopback address only, prints a one-time sign-in link and
 // opens it, reports a busy port, hosts the worker that runs due sources and carries on with
 // interrupted campaigns, and on Ctrl+C pauses them at a checkpoint. With --name it also answers to
 // a name the hosts file points at this computer, and with --link-file it keeps a sign-in link in a file.
+// With --https it answers to the name with HTTPS, with a certificate it makes and keeps for the name.
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Fonti.Application.Runs;
@@ -170,6 +172,131 @@ public sealed partial class ServeTests : IDisposable
             using var answer = await browser.SendAsync(session);
             Assert.Equal("www.fonti.com", (await answer.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("address").GetString());
         }, "--name", "www.fonti.com", "--port", "80", "--no-open", "--link-file", file);
+    }
+
+    [Fact]
+    public async Task With_https_it_listens_for_both_and_prints_the_https_address()
+    {
+        var (output, _) = await ServeAsync(() => Task.CompletedTask, "--name", "www.fonti.com", "--port", "80", "--https", "443", "--no-open");
+
+        Assert.Equal(["http://localhost:80", "https://localhost:443"], home.Server.Addresses);
+        Assert.Contains("Fonti is running at https://www.fonti.com\n", output.Output.ReplaceLineEndings("\n"));
+        Assert.Matches("Open this link to sign in: https://www\\.fonti\\.com/sign-in\\?token=[A-Za-z0-9_-]{43}", output.Output);
+    }
+
+    [Fact]
+    public async Task With_https_it_keeps_one_certificate_for_the_name_and_no_other()
+    {
+        var file = Path.Combine(home.Path, "certificates", "www.fonti.com.crt");
+
+        await ServeAsync(() => Task.CompletedTask, "--name", "www.fonti.com", "--port", "80", "--https", "443", "--no-open");
+        using var first = X509CertificateLoader.LoadCertificateFromFile(file);
+        await ServeAsync(() => Task.CompletedTask, "--name", "www.fonti.com", "--port", "80", "--https", "443", "--no-open");
+        using var second = X509CertificateLoader.LoadCertificateFromFile(file);
+
+        Assert.True(first.MatchesHostname("www.fonti.com"));
+        Assert.False(first.MatchesHostname("fonti.com"));
+        Assert.False(first.MatchesHostname("evil.example"));
+        Assert.False(first.Extensions.OfType<X509BasicConstraintsExtension>().Single().CertificateAuthority);
+        Assert.False(first.HasPrivateKey);
+        Assert.Equal(first.Thumbprint, second.Thumbprint);
+        var now = home.Clock.GetUtcNow();
+        Assert.InRange(first.NotAfter.ToUniversalTime(), now.AddDays(365).UtcDateTime, now.AddDays(825).UtcDateTime);
+    }
+
+    [Fact]
+    public async Task With_https_a_certificate_about_to_end_is_replaced()
+    {
+        var file = Path.Combine(home.Path, "certificates", "www.fonti.com.crt");
+        await ServeAsync(() => Task.CompletedTask, "--name", "www.fonti.com", "--port", "80", "--https", "443", "--no-open");
+        using var first = X509CertificateLoader.LoadCertificateFromFile(file);
+
+        home.Clock.Advance(TimeSpan.FromDays(800));
+        await ServeAsync(() => Task.CompletedTask, "--name", "www.fonti.com", "--port", "80", "--https", "443", "--no-open");
+
+        using var second = X509CertificateLoader.LoadCertificateFromFile(file);
+        Assert.NotEqual(first.Thumbprint, second.Thumbprint);
+    }
+
+    [Theory]
+    [InlineData("80", "www.fonti.com", "443", "https://www.fonti.com|https://WWW.Fonti.com:443|http://127.0.0.1", "https://www.fonti.com:80|https://127.0.0.1|https://evil.example|http://evil.example|https://www.fonti.com:444")]
+    [InlineData("4590", "www.fonti.com:80", "4591:443", "https://www.fonti.com|http://127.0.0.1:4590", "https://www.fonti.com:4591|https://127.0.0.1:4591|http://127.0.0.1:4591")]
+    public async Task With_https_it_answers_to_the_name_over_https_and_to_loopback_over_http(string port, string name, string https, string answered, string refused)
+    {
+        await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+            foreach (var (addresses, expected) in new[] { (answered, HttpStatusCode.Unauthorized), (refused, HttpStatusCode.Forbidden) })
+            {
+                foreach (var address in addresses.Split('|'))
+                {
+                    using var response = await browser.GetAsync(new Uri($"{address}/api/session"));
+
+                    Assert.True(expected == response.StatusCode, $"{address}: {response.StatusCode}");
+                }
+            }
+        }, "--name", name, "--port", port, "--https", https, "--no-open");
+    }
+
+    [Fact]
+    public async Task With_https_the_name_over_http_is_sent_to_the_https_address()
+    {
+        await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+
+            using var response = await browser.GetAsync(new Uri("http://www.fonti.com/sources?state=Proposed"));
+
+            Assert.Equal(HttpStatusCode.TemporaryRedirect, response.StatusCode);
+            Assert.Equal("https://www.fonti.com/sources?state=Proposed", response.Headers.Location?.OriginalString);
+        }, "--name", "www.fonti.com", "--port", "80", "--https", "443", "--no-open");
+    }
+
+    [Fact]
+    public async Task With_https_a_page_at_the_name_signs_in_with_cookies_only_https_carries()
+    {
+        var file = Path.Combine(home.Path, "sign-in-link");
+
+        await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+            var link = new Uri(File.ReadAllText(file).Trim());
+            using var signIn = SignIn(LinkIn(link), "https://www.fonti.com");
+            signIn.RequestUri = new Uri("https://www.fonti.com/api/session");
+
+            using var signedIn = await browser.SendAsync(signIn);
+
+            Assert.Equal("https://www.fonti.com/sign-in", link.GetLeftPart(UriPartial.Path));
+            Assert.Equal(HttpStatusCode.NoContent, signedIn.StatusCode);
+            Assert.All(signedIn.Headers.GetValues("Set-Cookie"), cookie => Assert.Contains("; secure", cookie, StringComparison.OrdinalIgnoreCase));
+            using var fromHttp = SignIn("any", "http://www.fonti.com");
+            fromHttp.RequestUri = new Uri("https://www.fonti.com/api/session");
+            using var refused = await browser.SendAsync(fromHttp);
+            Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        }, "--name", "www.fonti.com", "--port", "80", "--https", "443", "--no-open", "--link-file", file);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("99999")]
+    [InlineData("443:0")]
+    [InlineData("443:443:443")]
+    [InlineData("https")]
+    public void An_https_port_that_is_not_a_port_is_refused_with_exit_code_2(string https)
+    {
+        var result = CliRunner.Run(home, "serve", "--name", "www.fonti.com", "--https", https);
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Contains("The HTTPS port must be from 1 to 65535, and may be followed by the port in the address, as in 4591:443.", result.Error);
+    }
+
+    [Fact]
+    public void Https_without_a_name_is_refused_with_exit_code_2()
+    {
+        var result = CliRunner.Run(home, "serve", "--https", "443");
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Contains("--https needs --name: the certificate is for that name.", result.Error);
     }
 
     [Theory]
