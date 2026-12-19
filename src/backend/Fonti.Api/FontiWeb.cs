@@ -24,6 +24,13 @@ public static class FontiWeb
 
         // Loopback only, as the owner chose it: never every address (L2-027).
         builder.WebHost.UseUrls(options.Listens);
+        if (options.Certificate is { } certificate)
+        {
+            // The slim builder leaves HTTPS out until it is asked for.
+            builder.WebHost.UseKestrelHttpsConfiguration();
+            builder.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureHttpsDefaults(https => https.ServerCertificate = certificate));
+        }
+
         builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = ShutdownTimeout);
         builder.Services.AddSingleton(options);
         builder.Services.TryAddSingleton(TimeProvider.System);

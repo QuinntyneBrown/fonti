@@ -1,12 +1,12 @@
 // Removes the Fonti that install.mjs installed (L2-084): its name from the hosts file, the entry
-// that starts it, and its build. The data folder stays, unless --purge is given and confirmed.
+// that starts it, the trust in its certificate, and its build. The data folder stays, unless --purge is given and confirmed.
 //
 // It copes with: Fonti not installed, an install that was interrupted, permission that is refused,
 // and a Fonti that does not stop.
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import {
-  DEFAULT_SERVICE, InstallError, agentFile, forwardFiles, hostsName, performAll, places, readRecord, stopInstalled,
+  DEFAULT_SERVICE, InstallError, agentFile, distrust, forwardFiles, hostsName, performAll, places, readRecord, stopInstalled,
 } from './installing.mjs';
 import { sleep, windows } from './serving.mjs';
 
@@ -14,7 +14,8 @@ const USAGE = `Usage: node scripts/uninstall.mjs [--purge]
 
   --purge   Also delete the data folder: the catalog, adapters, output and logs. You are asked first.
 
-Stops Fonti and removes its name from the hosts file, the entry that starts it and its build.
+Stops Fonti and removes its name from the hosts file, the entry that starts it, the trust in its
+certificate and its build.
 Changing the hosts file needs an administrator: you are asked once. Without --purge the data stays.`;
 
 const args = process.argv.slice(2);
@@ -93,6 +94,11 @@ try {
 
     if (!windows) {
       rmSync(agentFile(where, service), { force: true });
+    }
+
+    if (record?.certificate) {
+      // The name no longer leads here, so nothing should vouch for it. Windows asks before it removes it.
+      distrust(where, record.name, record.certificate);
     }
 
     rmSync(where.linkFile, { force: true });

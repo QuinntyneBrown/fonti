@@ -36,7 +36,7 @@ public sealed class RequestGuard(RequestDelegate next, WebSession sessions)
             return "Fonti changes things only with POST, PUT or DELETE.";
         }
 
-        if (!string.Equals(request.Headers.Origin, $"http://{request.Host.Value}", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(request.Headers.Origin, $"{request.Scheme}://{request.Host.Value}", StringComparison.OrdinalIgnoreCase))
         {
             return "The request did not come from a Fonti page.";
         }

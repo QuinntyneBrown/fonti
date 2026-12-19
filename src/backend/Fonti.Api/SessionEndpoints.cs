@@ -23,8 +23,8 @@ public static class SessionEndpoints
             }
 
             // HttpOnly keeps the session from scripts; the CSRF cookie is for this origin's script to send back.
-            context.Response.Cookies.Append(WebSession.Cookie, signedIn.Session, Cookie(httpOnly: true));
-            context.Response.Cookies.Append(WebSession.XsrfCookie, signedIn.Xsrf, Cookie(httpOnly: false));
+            context.Response.Cookies.Append(WebSession.Cookie, signedIn.Session, Cookie(httpOnly: true, context.Request.IsHttps));
+            context.Response.Cookies.Append(WebSession.XsrfCookie, signedIn.Xsrf, Cookie(httpOnly: false, context.Request.IsHttps));
             return Results.NoContent();
         });
 
@@ -39,9 +39,10 @@ public static class SessionEndpoints
         });
     }
 
-    private static CookieOptions Cookie(bool httpOnly) => new()
+    private static CookieOptions Cookie(bool httpOnly, bool secure) => new()
     {
         HttpOnly = httpOnly,
+        Secure = secure,
         SameSite = SameSiteMode.Strict,
         Path = "/",
         IsEssential = true,
