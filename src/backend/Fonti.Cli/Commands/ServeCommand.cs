@@ -24,7 +24,23 @@ internal static class ServeCommand
         var port = new Option<int>("--port") { Description = "The port to listen on", DefaultValueFactory = _ => WebOptions.DefaultPort };
         var host = new Option<string>("--host") { Description = "The loopback address to listen on: 127.0.0.1, localhost or ::1", DefaultValueFactory = _ => "127.0.0.1" };
         var noOpen = new Option<bool>("--no-open") { Description = "Print the sign-in link without opening the browser" };
-        var serve = new Command("serve", "Start the local web interface and the worker for campaigns and scheduled jobs") { port, host, noOpen };
+        var name = new Option<string?>("--name")
+        {
+            Description = "Also answer to this name, which the hosts file points at this computer, such as www.fonti.com. "
+                + "Add a port, as in www.fonti.com:80, when that port is forwarded to Fonti's",
+        };
+        var linkFile = new Option<string?>("--link-file")
+        {
+            Description = "Keep a sign-in link in this file: a new one each time one is used, for a Fonti that starts with the computer",
+        };
+        var serve = new Command("serve", "Start the local web interface and the worker for campaigns and scheduled jobs") { port, host, noOpen, name, linkFile };
+        name.Validators.Add(result =>
+        {
+            if (result.GetValueOrDefault<string?>() is { } given && Name(given) is null)
+            {
+                result.AddError("The name must be a host name with a dot, such as www.fonti.com, and may end with a port.");
+            }
+        });
         port.Validators.Add(result =>
         {
             if (result.GetValueOrDefault<int>() is < 1 or > 65535)
@@ -42,9 +58,10 @@ internal static class ServeCommand
 
         serve.SetAction(async (result, cancellationToken) =>
         {
+            var named = result.GetValue(name) is { } given ? Name(given) : null;
             var options = new WebOptions(
                 Loopback(result.GetRequiredValue(host))!, result.GetValue(port), WebRoot(), Version(), context.Get<DataFolder>().Logs,
-                context.Get<DataFolder>().Root);
+                context.Get<DataFolder>().Root, named?.Host, named?.Port);
             await using var app = FontiWeb.Build(options, services => context.Register(services, more =>
             {
                 more.AddFontiWorker();
@@ -54,17 +71,30 @@ internal static class ServeCommand
                 more.AddSingleton<IHostLifetime, CommandLifetime>();
             }));
 
+            var sessions = app.Services.GetRequiredService<WebSession>();
+            Uri Link(string token) => new(options.BaseAddress, $"sign-in?token={token}");
+            var link = Link(sessions.SignInToken);
+            var kept = result.GetValue(linkFile) is { } file ? Path.GetFullPath(file) : null;
+            if (kept is not null)
+            {
+                // Before the server answers, so that whoever finds it answering finds the link.
+                sessions.Renew(token => Keep(kept, Link(token)));
+            }
+
             try
             {
                 await app.StartAsync(cancellationToken);
             }
             catch (Exception problem) when (problem is AddressInUseException || problem.InnerException is AddressInUseException)
             {
+                if (kept is not null)
+                {
+                    File.Delete(kept);
+                }
+
                 context.WriteError($"fonti: Port {options.Port} is in use.");
                 return ExitCodes.Failure;
             }
-
-            var link = new Uri(options.BaseAddress, $"sign-in?token={app.Services.GetRequiredService<WebSession>().SignInToken}");
             var json = result.GetValue(CommandTree.Json);
             var address = options.BaseAddress.GetLeftPart(UriPartial.Authority);
             context.Write(json, new { address, signIn = link.AbsoluteUri }, $"""
@@ -93,6 +123,11 @@ internal static class ServeCommand
 
             context.WriteMessage(json, "Stopping. Jobs stop and campaigns pause at their checkpoint…");
             await app.StopAsync(CancellationToken.None);
+            if (kept is not null)
+            {
+                // The link stopped working with the server.
+                File.Delete(kept);
+            }
             context.WriteMessage(json, "Stopped.");
             return ExitCodes.Success;
         });
@@ -107,6 +142,40 @@ internal static class ServeCommand
         _ when IPAddress.TryParse(host.Trim('[', ']'), out var address) && IPAddress.IsLoopback(address) => address.ToString(),
         _ => null,
     };
+
+    /// <summary>The name and the port given after it, if it is a host name with a dot and not an address; otherwise null.</summary>
+    private static (string Host, int? Port)? Name(string given)
+    {
+        var parts = given.Split(':');
+        if (parts.Length > 2 || !parts[0].Contains('.') || parts[0].Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '.' or '-'))
+            || Uri.CheckHostName(parts[0]) != UriHostNameType.Dns)
+        {
+            return null;
+        }
+
+        if (parts.Length == 1)
+        {
+            return (parts[0], null);
+        }
+
+        return int.TryParse(parts[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var port) && port is >= 1 and <= 65535
+            ? (parts[0], port)
+            : null;
+    }
+
+    /// <summary>Writes the link where only the owner reads it, whole or not at all.</summary>
+    private static void Keep(string file, Uri link)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var next = file + ".new";
+        File.WriteAllText(next, link.AbsoluteUri + Environment.NewLine);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(next, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+
+        File.Move(next, file, overwrite: true);
+    }
 
     /// <summary>The built interface beside the fonti command, or none when it was not built.</summary>
     private static string? WebRoot()

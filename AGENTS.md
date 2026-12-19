@@ -23,7 +23,8 @@ fonti/
 ├── global.json                pins the .NET 10 SDK
 ├── .github/                   issue and PR templates, workflows/ci.yml
 ├── .claude/skills/            agent skills for Claude Code; .agents/skills/ holds the same skills for other agents
-├── scripts/                   verify.mjs checks a change; ship.mjs takes it to a pull request and main; start.mjs and stop.mjs run Fonti in the background
+├── scripts/                   verify.mjs checks a change; ship.mjs takes it to a pull request and main; start.mjs and stop.mjs run Fonti in the background; install.mjs and uninstall.mjs install it as an always-running web app at www.fonti.com
+│   └── test/                  the scripts' own tests, run by verify.mjs with `node --test`
 ├── docs/
 │   ├── definition-of-done.md
 │   ├── verification.md        how to verify and ship a change, and the rules for tests

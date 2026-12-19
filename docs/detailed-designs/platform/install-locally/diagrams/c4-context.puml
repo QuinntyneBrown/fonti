@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — Install Fonti on the owner's computer
+
+Person(owner, "Owner", "Runs Fonti on their own Windows or macOS computer")
+System(fonti, "Fonti", "Local data mining tool, installed and always running")
+System_Ext(os, "Operating system", "Hosts file, start-up entries, port forward")
+System_Ext(browser, "Browser", "On the same computer")
+Rel(owner, fonti, "node scripts/install.mjs, uninstall.mjs")
+Rel(fonti, os, "Adds a name, a start-up entry and, on macOS, a port forward")
+Rel(os, fonti, "Starts it at sign-in")
+Rel(owner, browser, "Types www.fonti.com")
+Rel(browser, fonti, "HTTP on a loopback address")
+@enduml

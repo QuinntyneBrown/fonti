@@ -3,8 +3,7 @@
 //
 // It copes with: Fonti not running, a record left by a Fonti that has gone, a request to stop that
 // does not arrive, and a Fonti that does not answer it.
-import { spawnSync } from 'node:child_process';
-import { alive, clearState, isFonti, kill, listening, logFile, readState, sleep, windows } from './serving.mjs';
+import { alive, clearState, interrupt, isFonti, kill, listening, logFile, readState, sleep } from './serving.mjs';
 
 const USAGE = `Usage: node scripts/stop.mjs [--force]
 
@@ -19,40 +18,6 @@ if (args.some((arg) => arg !== '--force')) {
   const help = args.some((arg) => ['--help', '-h'].includes(arg));
   console.error(help ? USAGE : `Unknown argument: ${args.filter((arg) => arg !== '--force').join(' ')}\n${USAGE}`);
   process.exit(2);
-}
-
-/** Sends Ctrl+C to Fonti. Returns false if it could not be sent. */
-function ask(pid) {
-  if (!windows) {
-    try {
-      // The group: Fonti leads its own, so a job's helper processes hear it too.
-      process.kill(-pid, 'SIGINT');
-      return true;
-    } catch {
-      try {
-        process.kill(pid, 'SIGINT');
-        return true;
-      } catch {
-        return false;
-      }
-    }
-  }
-
-  // Windows sends Ctrl+C to a console, not to a process: join Fonti's hidden console, and send it there.
-  const sent = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `
-    $api = Add-Type -Name Console -Namespace FontiStop -PassThru -MemberDefinition @'
-      [DllImport("kernel32.dll")] public static extern bool FreeConsole();
-      [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint id);
-      [DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(IntPtr handler, bool add);
-      [DllImport("kernel32.dll")] public static extern bool GenerateConsoleCtrlEvent(uint signal, uint group);
-'@
-    [void]$api::FreeConsole()
-    if (-not $api::AttachConsole([uint32]$env:FONTI_STOP_PID)) { exit 3 }
-    [void]$api::SetConsoleCtrlHandler([IntPtr]::Zero, $true)
-    if (-not $api::GenerateConsoleCtrlEvent(0, 0)) { exit 4 }
-    Start-Sleep -Milliseconds 500
-    exit 0`], { stdio: 'ignore', env: { ...process.env, FONTI_STOP_PID: String(pid) } });
-  return sent.status === 0;
 }
 
 /** True once the process has gone and nothing answers on the port. */
@@ -99,7 +64,7 @@ if (args.includes('--force')) {
   console.log('Stopping Fonti. Jobs stop and campaigns pause at their checkpoint…');
   let asked = false;
   for (let attempt = 1; attempt <= ASK_ATTEMPTS && !asked; attempt++) {
-    asked = ask(state.pid);
+    asked = interrupt(state.pid);
     if (!asked && attempt < ASK_ATTEMPTS) {
       await sleep(1000 * attempt);
     }

@@ -1,0 +1,46 @@
+@startuml
+title UML sequence behaviour — Install or upgrade
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as owner
+box "Scripts" #E0F2FE
+  participant "install.mjs" as install
+  participant "installing.mjs" as lib
+  participant "install.mjs\nas administrator" as admin
+end box
+box "The owner's computer" #D1FADF
+  participant "Hosts file" as hosts
+  participant "Start-up entry" as entry
+  participant "Install folder" as app
+  participant "Fonti" as fonti
+end box
+owner -> install : node scripts/install.mjs
+install -> install : Refuse a busy port, a name sent elsewhere,\na Fonti from start.mjs on this data folder (L2-083)
+install -> app : Publish to app.new
+install -> lib : performAll(steps, undo)
+lib -> entry : Register, as the owner
+lib -> hosts : Add the block, as the owner
+alt denied
+  lib -> admin : Once, through UAC or sudo: the denied steps
+  alt permission given
+    admin -> admin : checkStep each step
+    admin -> hosts : Add the block
+  else refused
+    lib -> entry : Undo
+    lib --> install : false
+    install -> app : Remove app.new
+    install --> owner : Nothing was changed (L2-083)
+  end
+end
+install -> fonti : Ctrl+C: jobs stop, campaigns pause (L2-051)
+install -> app : Replace app with app.new, write install.json
+install -> entry : Start
+entry -> fonti : fonti serve with the name and the link file (L2-085)
+fonti -> fonti : Write sign-in-link in the data folder
+install -> fonti : GET /api/session on the loopback port
+install -> fonti : GET /api/session at the name
+install --> owner : Address and sign-in link
+@enduml

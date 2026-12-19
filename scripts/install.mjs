@@ -1,0 +1,315 @@
+// Installs Fonti on this computer as a web application that is always running (L2-083): a build of
+// its own outside this checkout, a name in the hosts file that opens it, and an entry that starts
+// it when you sign in. Run it again to upgrade. Remove it with: node scripts/uninstall.mjs
+//
+// It copes with: Fonti already installed, an install that was interrupted, a port or a name another
+// program has, permission that is refused, and a start that fails. It never touches the data folder.
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
+import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  DEFAULT_NAME, DEFAULT_SERVICE, HTTP_PORT, InstallError, agentFile, asAdministrator, forwardFiles, forwardRules, hostsConflict, hostsName,
+  performAll, places, plan, readRecord, startInstalled, stopInstalled, taskXml, validName, windowsUser, writeRecord,
+} from './installing.mjs';
+import { DEFAULT_PORT, alive, buildInterface, dist, isFonti, listening, readState, root, run, sleep, windows } from './serving.mjs';
+
+const USAGE = `Usage: node scripts/install.mjs [--name <name>] [--port <n>]
+       node scripts/install.mjs --status | --open
+
+  --name <name>  The name that opens Fonti on this computer. Without it: ${DEFAULT_NAME}
+  --port <n>     The port in the address. Without it: 80, so that the address has no port.
+  --status       Say whether Fonti is installed, running and reached by its name.
+  --open         Open Fonti in the browser with a new sign-in link.
+
+Installs or upgrades Fonti, points the name at this computer in the hosts file, and starts Fonti
+now and each time you sign in. Changing the hosts file needs an administrator: you are asked once.
+The data folder is never changed. Remove Fonti with: node scripts/uninstall.mjs`;
+
+const BUILD_ATTEMPTS = 3;
+const START_SECONDS = 60;
+const PORTS_TO_TRY = 20;
+
+const where = places();
+const service = process.env.FONTI_SERVICE?.trim() || DEFAULT_SERVICE;
+
+function fail(message, code = 1) {
+  console.error(message);
+  process.exit(code);
+}
+
+function options(args) {
+  const chosen = { name: null, port: null, mode: 'install' };
+  for (let i = 0; i < args.length; i++) {
+    const [flag, inline] = args[i].split('=', 2);
+    const value = () => inline ?? args[++i];
+    if (flag === '--name') {
+      chosen.name = value();
+      if (!validName(chosen.name)) {
+        fail(`The name must be a host name with a dot, such as ${DEFAULT_NAME}.\n${USAGE}`, 2);
+      }
+    } else if (flag === '--port') {
+      chosen.port = Number(value());
+      if (!Number.isInteger(chosen.port) || chosen.port < 1 || chosen.port > 65535) {
+        fail(`The port must be from 1 to 65535.\n${USAGE}`, 2);
+      }
+    } else if (['--status', '--open'].includes(args[i]) && chosen.mode === 'install') {
+      chosen.mode = args[i].slice(2);
+    } else {
+      fail(`${['--help', '-h'].includes(args[i]) ? '' : `Unknown argument: ${args[i]}\n`}${USAGE}`, 2);
+    }
+  }
+
+  return chosen;
+}
+
+const text = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
+const hash = (value) => createHash('sha256').update(value).digest('hex');
+const taskExists = () => spawnSync('schtasks', ['/query', '/tn', service], { stdio: 'ignore', windowsHide: true }).status === 0;
+
+/** True if the name leads to this computer and nowhere else. */
+async function pointsHere(name) {
+  try {
+    const found = await lookup(name, { all: true });
+    return found.length > 0 && found.every(({ address }) => address === '::1' || address.startsWith('127.'));
+  } catch {
+    return false;
+  }
+}
+
+async function status() {
+  const record = readRecord(where);
+  if (!record) {
+    console.log('Fonti is not installed. Install it with: node scripts/install.mjs');
+    return 1;
+  }
+
+  const address = record.address.replace('http://', '');
+  const checks = [
+    ['Installed', existsSync(where.command), where.app],
+    ['Starts when you sign in', windows ? taskExists() : existsSync(agentFile(where, record.service)), windows ? `the task "${record.service}"` : agentFile(where, record.service)],
+    ['Running', await isFonti(record.listenPort), `port ${record.listenPort}`],
+    ['In the hosts file', hostsName(text(where.hosts)) === record.name, where.hosts],
+    [`${record.name} leads to this computer`, await pointsHere(record.name), 'as this computer looks the name up'],
+    [`Answers at ${record.address}`, await isFonti(record.listenPort, address), 'through the name'],
+  ];
+  for (const [what, ok, detail] of checks) {
+    console.log(`${ok ? 'yes ' : 'NO  '} ${what} (${detail})`);
+  }
+
+  console.log(`Data folder: ${record.home}`);
+  return checks.every(([, ok]) => ok) ? 0 : 1;
+}
+
+function openBrowser(link) {
+  const [program, args] = windows ? ['rundll32.exe', ['url.dll,FileProtocolHandler', link]] : ['open', [link]];
+  spawn(program, args, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+}
+
+async function open() {
+  const record = readRecord(where);
+  if (!record) {
+    return fail('Fonti is not installed. Install it with: node scripts/install.mjs');
+  }
+
+  const link = text(where.linkFile).trim();
+  if (!link || !(await isFonti(record.listenPort))) {
+    return fail('Fonti is not running. Start it by installing it again: node scripts/install.mjs');
+  }
+
+  openBrowser(link);
+  console.log(`Open this link to sign in: ${link}\nIt works once. For another: node scripts/install.mjs --open`);
+  return 0;
+}
+
+/** A port Fonti can listen on when the port in the address is forwarded to it. */
+async function freePort(previous) {
+  if (previous?.forward) {
+    return previous.listenPort;
+  }
+
+  for (let candidate = DEFAULT_PORT; candidate < DEFAULT_PORT + PORTS_TO_TRY; candidate++) {
+    if (!(await listening(candidate))) {
+      return candidate;
+    }
+  }
+
+  return fail(`Ports ${DEFAULT_PORT} to ${DEFAULT_PORT + PORTS_TO_TRY - 1} are all in use, so Fonti has none to listen on.`);
+}
+
+async function publish() {
+  await buildInterface(BUILD_ATTEMPTS);
+  rmSync(where.staging, { recursive: true, force: true });
+  // With .NET inside it, so that the installed Fonti runs whatever becomes of the SDK. Its own folder, so that this checkout's builds are not in its way.
+  const runtime = `${windows ? 'win' : 'osx'}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`;
+  await run('build fonti', 'dotnet',
+    ['publish', 'src/backend/Fonti.Cli', '-c', 'Release', '-r', runtime, '--self-contained', 'true', '-o', windows ? `"${where.staging}"` : where.staging, '--nologo', '-v', 'q'],
+    root, BUILD_ATTEMPTS);
+  if (!existsSync(join(where.staging, windows ? 'fonti.exe' : 'fonti'))) {
+    throw new InstallError('The build did not give a fonti command.');
+  }
+
+  if (!existsSync(dist) || !existsSync(join(where.staging, 'wwwroot', 'index.html'))) {
+    throw new InstallError('The build did not give the web interface.');
+  }
+}
+
+/** Puts the new build where the old one was. Windows keeps a file that was just in use for a moment, so it tries again. */
+async function swap() {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      rmSync(where.previous, { recursive: true, force: true });
+      if (existsSync(where.app)) {
+        renameSync(where.app, where.previous);
+      }
+
+      renameSync(where.staging, where.app);
+      rmSync(where.previous, { recursive: true, force: true });
+      return;
+    } catch (problem) {
+      if (!existsSync(where.app) && existsSync(where.previous)) {
+        renameSync(where.previous, where.app);
+      }
+
+      if (attempt === 5) {
+        throw new InstallError(`The new build could not be put in ${where.app}: ${problem.message}`);
+      }
+
+      await sleep(1000 * attempt);
+    }
+  }
+}
+
+async function ready(planned) {
+  for (const deadline = Date.now() + START_SECONDS * 1000; Date.now() < deadline; await sleep(300)) {
+    const link = text(where.linkFile).trim();
+    if (link && (await isFonti(planned.listenPort))) {
+      return link;
+    }
+  }
+
+  return null;
+}
+
+async function install(chosen) {
+  if (!windows && process.platform !== 'darwin') {
+    fail('This installs Fonti on Windows and macOS. On another system, run it with: node scripts/start.mjs');
+  }
+
+  const previous = readRecord(where);
+  const ours = previous !== null && (await isFonti(previous.listenPort));
+  const name = chosen.name ?? previous?.name ?? DEFAULT_NAME;
+  const port = chosen.port ?? previous?.port ?? HTTP_PORT;
+  const forwarded = !windows && port < 1024;
+  const planned = plan({
+    name, port, service, where, listenPort: forwarded ? await freePort(previous) : null,
+    user: windows ? windowsUser() : null, shell: process.env.SHELL,
+  });
+
+  // Two Fontis on one data folder would both run its campaigns and scheduled jobs.
+  const started = readState();
+  if (started && alive(started.pid) && (await isFonti(started.port))) {
+    fail(`Fonti is running from this checkout at http://127.0.0.1:${started.port}\nStop it first: node scripts/stop.mjs`);
+  }
+
+  const elsewhere = `Choose another with --port, such as --port 8080. Fonti is then at http://${name}:8080`;
+  if (!(ours && previous.listenPort === planned.listenPort) && (await listening(planned.listenPort))) {
+    fail(`Port ${planned.listenPort} is in use by another program. ${elsewhere}`);
+  }
+
+  if (planned.forward && !(previous?.forward && previous.port === port) && (await listening(port))) {
+    fail(`Port ${port} is in use by another program. ${elsewhere}`);
+  }
+
+  const hosts = text(where.hosts);
+  const conflict = hostsConflict(hosts, name);
+  if (conflict) {
+    fail(`${where.hosts} already sends ${name} somewhere else:\n  ${conflict}\nRemove that line, or choose another name with --name.`);
+  }
+
+  await publish();
+
+  // What may need an administrator comes first: if it is refused, nothing has changed.
+  const task = windows ? hash(taskXml(planned)) : null;
+  const files = forwardFiles(service);
+  const forwardIsThere = !windows && existsSync(files.daemon) && text(files.rules) === forwardRules(port, planned.listenPort);
+  const hadTask = windows && taskExists();
+  const hadForward = !windows && existsSync(files.daemon);
+  const wanted = [
+    hostsName(hosts) !== name && { step: 'hosts-add', name },
+    windows && !(hadTask && previous?.task === task) && {
+      step: 'task-create', service, user: planned.user, name, port, listenPort: planned.listenPort,
+      home: planned.home, command: planned.command, linkFile: planned.linkFile, log: planned.log,
+    },
+    planned.forward && !forwardIsThere && { step: 'forward-install', service, from: port, to: planned.listenPort },
+    !windows && !planned.forward && hadForward && { step: 'forward-remove', service },
+  ].filter(Boolean);
+  const before = hostsName(hosts);
+  const undo = (step) => ({
+    'hosts-add': before ? { step: 'hosts-add', name: before } : { step: 'hosts-remove' },
+    'task-create': hadTask ? null : { step: 'task-delete', service },
+    'forward-install': hadForward ? null : { step: 'forward-remove', service },
+  })[step.step] ?? null;
+  if (!performAll(wanted, undo)) {
+    rmSync(where.staging, { recursive: true, force: true });
+    fail(`Fonti was not ${previous ? 'upgraded' : 'installed'}: it needs an administrator's permission for the hosts file. Nothing was changed.`);
+  }
+
+  if (previous && !(await stopInstalled(previous))) {
+    rmSync(where.staging, { recursive: true, force: true });
+    fail('The Fonti that is installed did not stop, so it was not upgraded. Restart the computer, or end the fonti process, and run this again.');
+  }
+
+  await swap();
+  let commit = null;
+  try {
+    commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim() || null;
+  } catch {
+    // The record is as good without it.
+  }
+
+  writeRecord(where, {
+    name, port, listenPort: planned.listenPort, forward: planned.forward, address: planned.address, service, home: planned.home,
+    task, commit, installed: new Date().toISOString(),
+  });
+  rmSync(where.linkFile, { force: true });
+  startInstalled(planned, where);
+  const link = await ready(planned);
+  if (!link) {
+    const printed = text(planned.log).trimEnd().split(/\r?\n/).slice(-15).join('\n');
+    fail(`${printed}\n\nFonti is installed but did not start within ${START_SECONDS} seconds. What it printed is in ${planned.log}`);
+  }
+
+  console.log(`\nFonti is ${previous ? 'upgraded' : 'installed'} and running at ${planned.address}
+It starts each time you sign in to this computer, and its data stays in ${planned.home}
+Open this link to sign in: ${link}
+It works once. For another at any time: node scripts/install.mjs --open
+Check it with: node scripts/install.mjs --status. Remove it with: node scripts/uninstall.mjs`);
+  if (!windows) {
+    console.log(`Fonti starts through ${planned.shell} -l, so the language model's key must be exported in a file a login shell reads, such as ~/.zprofile.`);
+  }
+
+  if (!(await isFonti(planned.listenPort, planned.address.replace('http://', '')))) {
+    fail(`\nBut ${planned.address} does not reach it yet. See what is missing with: node scripts/install.mjs --status\nA browser, a VPN or a proxy that looks names up elsewhere does not read the hosts file.`);
+  }
+}
+
+const args = process.argv.slice(2);
+if (args[0] === '--as-administrator' && args.length === 2) {
+  process.exit(asAdministrator(args[1]));
+}
+
+const chosen = options(args);
+try {
+  if (chosen.mode === 'status') {
+    process.exit(await status());
+  } else if (chosen.mode === 'open') {
+    process.exit(await open());
+  }
+
+  await install(chosen);
+  process.exit(0);
+} catch (problem) {
+  fail(problem instanceof InstallError ? problem.message : `${problem.stack ?? problem}`);
+}

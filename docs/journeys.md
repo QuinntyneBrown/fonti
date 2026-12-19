@@ -1,11 +1,12 @@
 # Fonti User Journeys
 
-**Overall: 96%** by effort · 7 of 31 journeys complete. A complete journey links to its [video](videos/README.md).
+**Overall: 95%** by effort · 7 of 32 journeys complete. A complete journey links to its [video](videos/README.md).
 
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
 | [Set up the workspace](videos/01-set-up-the-workspace/01-set-up-the-workspace.mp4) | Clone, build and test the .NET solution and Angular workspace | 3 | 100% |
 | [Configure Fonti](videos/04-configure-fonti/04-configure-fonti.mp4) | Set the contact, request limits, language model and data folder | 2 | 100% |
+| Install Fonti on this computer | Install, upgrade and remove a Fonti that is always running at www.fonti.com, on Windows or macOS (L2-083, L2-084, L2-085) | 3 | 70% |
 | [Open the local web interface](videos/05-open-the-local-web-interface/05-open-the-local-web-interface.mp4) | Start fonti serve and sign in with the one-time link | 3 | 100% |
 | [Load a topic profile](videos/06-load-a-topic-profile/06-load-a-topic-profile.mp4) | Read, validate and list profiles from the profiles folder | 2 | 100% |
 | [Set up the first profile](videos/02-set-up-the-first-profile/02-set-up-the-first-profile.mp4) | Ship the GTA pregnancy and early years profile | 2 | 100% |

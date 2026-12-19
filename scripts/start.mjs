@@ -1,13 +1,15 @@
 // Builds Fonti if it needs building, starts `fonti serve` in the background and prints the sign-in link.
 // Stop it with: node scripts/stop.mjs
 //
-// It copes with: Fonti already running, a record left by a Fonti that has gone, npm packages not
+// It copes with: Fonti already running or installed (scripts/install.mjs), a record left by a Fonti that has gone, npm packages not
 // installed, a build that fails once, a port another program holds, and a start that fails once.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { readRecord } from './installing.mjs';
 import {
-  DEFAULT_PORT, alive, clearState, has, home, isFonti, kill, listening, logFile, logTail, readState, root, sleep, windows, writeState,
+  DEFAULT_PORT, alive, buildInterface, clearState, dist, home, isFonti, kill, listening, logFile, logTail, readState, root, run, sleep, windows,
+  writeState,
 } from './serving.mjs';
 
 const USAGE = `Usage: node scripts/start.mjs [--port <n>] [--no-open] [--no-build] [--restart]
@@ -22,8 +24,6 @@ const START_ATTEMPTS = 3;
 const START_SECONDS = 60;
 const PORTS_TO_TRY = 20;
 
-const frontend = join(root, 'src/frontend');
-const dist = join(frontend, 'dist/fonti/browser/index.html');
 const output = join(root, 'src/backend/Fonti.Cli/bin/Release/net10.0');
 const command = join(output, windows ? 'fonti.exe' : 'fonti');
 
@@ -49,62 +49,14 @@ function fail(message, code = 1) {
   process.exit(code);
 }
 
-/** Runs a command, showing its output only if it fails. Tries again after a pause, because a locked file or a dropped download often passes the second time. */
-async function run(name, program, programArgs, cwd, attempts) {
-  for (let attempt = 1; ; attempt++) {
-    const started = Date.now();
-    // Reused MSBuild nodes are shared by every checkout, so a build elsewhere could end them during this one.
-    // npm is a script on Windows, which only a shell can run; a shell takes the command as one line.
-    const result = spawnSync(windows ? `${program} ${programArgs.join(' ')}` : program, windows ? [] : programArgs, {
-      cwd, shell: windows, encoding: 'utf8', env: { ...process.env, MSBUILDDISABLENODEREUSE: '1' }, maxBuffer: 64 * 1024 * 1024,
-    });
-    const seconds = ((Date.now() - started) / 1000).toFixed(1);
-    if (result.status === 0) {
-      console.log(`ok   ${name} ${seconds}s`);
-      return;
-    }
-
-    const said = `${result.stdout ?? ''}${result.stderr ?? ''}${result.error?.message ?? ''}`.trim();
-    if (attempt === attempts) {
-      fail(`${said.split(/\r?\n/).slice(-40).join('\n')}\n\nFAIL ${name}, after ${attempts} ${attempts === 1 ? 'try' : 'tries'}: ${program} ${programArgs.join(' ')}`);
-    }
-
-    console.log(`FAIL ${name} ${seconds}s. Trying again (${attempt + 1} of ${attempts})…`);
-    await sleep(2000 * attempt);
-  }
-}
-
-/** The time of the newest file under a folder. */
-function newest(folder) {
-  let latest = 0;
-  for (const entry of readdirSync(folder, { withFileTypes: true })) {
-    const path = join(folder, entry.name);
-    latest = Math.max(latest, entry.isDirectory() ? newest(path) : statSync(path).mtimeMs);
-  }
-
-  return latest;
-}
-
 async function build() {
-  for (const [tool, why] of [['dotnet', 'the .NET 10 SDK'], ['node', 'Node.js'], ['npm', 'npm, which comes with Node.js']]) {
-    if (!has(tool)) {
-      fail(`Fonti needs ${why}: "${tool}" was not found. Install it and run this again.`);
-    }
+  try {
+    await buildInterface(BUILD_ATTEMPTS);
+    // Release, so that a Debug build or test run in this checkout never meets files a running Fonti holds.
+    await run('build fonti', 'dotnet', ['build', 'src/backend/Fonti.Cli', '-c', 'Release', '--nologo', '-v', 'q'], root, BUILD_ATTEMPTS);
+  } catch (problem) {
+    fail(problem.message);
   }
-
-  if (!existsSync(join(frontend, 'node_modules'))) {
-    await run('install npm packages', 'npm', ['ci', '--no-audit', '--no-fund'], frontend, BUILD_ATTEMPTS);
-  }
-
-  const sources = Math.max(newest(join(frontend, 'projects')), statSync(join(frontend, 'package-lock.json')).mtimeMs);
-  if (!existsSync(dist) || statSync(dist).mtimeMs < sources) {
-    await run('build the interface', 'npm', ['run', 'build'], frontend, 2);
-  } else {
-    console.log('ok   the interface is up to date');
-  }
-
-  // Release, so that a Debug build or test run in this checkout never meets files a running Fonti holds.
-  await run('build fonti', 'dotnet', ['build', 'src/backend/Fonti.Cli', '-c', 'Release', '--nologo', '-v', 'q'], root, BUILD_ATTEMPTS);
 }
 
 /** The port to use: the one asked for, or the default, or the next free one after it. */
@@ -183,6 +135,13 @@ async function ready(pid, onPort) {
 }
 
 async function alreadyRunning() {
+  // Two Fontis on one data folder would both run its campaigns and scheduled jobs.
+  const installed = readRecord();
+  if (installed && installed.home === home && (await isFonti(installed.listenPort))) {
+    console.log(`Fonti is installed on this computer and running at ${installed.address}\nFor a sign-in link: node scripts/install.mjs --open\nTo run this checkout instead, remove it first: node scripts/uninstall.mjs`);
+    process.exit(0);
+  }
+
   const state = readState();
   if (state && alive(state.pid) && (await isFonti(state.port))) {
     if (!flags.has('--restart')) {

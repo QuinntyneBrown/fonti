@@ -6,7 +6,8 @@ namespace Fonti.Api.Security;
 
 /// <summary>
 /// The one-time sign-in link and the browser sessions it starts (L2-052). Both last only as long as
-/// fonti serve runs, so a restart asks for the new link it prints.
+/// fonti serve runs, so a restart asks for the new link it prints. When fonti serve keeps the link
+/// in a file, each link that is used is followed by a new one (L2-085).
 /// </summary>
 public sealed class WebSession
 {
@@ -17,9 +18,23 @@ public sealed class WebSession
     private readonly ConcurrentDictionary<string, string> sessions = new();
     private readonly Lock gate = new();
     private string? signInToken = NewSecret();
+    private Action<string>? renewed;
 
     /// <summary>The token in the link fonti serve prints. Null once it has been used.</summary>
     public string SignInToken => signInToken ?? throw new InvalidOperationException("The sign-in link has been used.");
+
+    /// <summary>
+    /// Makes each used token be followed by a new one, and tells <paramref name="keep"/> the token
+    /// now, and each new one before the sign-in that used the last is answered.
+    /// </summary>
+    public void Renew(Action<string> keep)
+    {
+        lock (gate)
+        {
+            renewed = keep;
+            keep(SignInToken);
+        }
+    }
 
     /// <summary>Exchanges the one-time token for a session and its CSRF token, or null if it is wrong or used.</summary>
     public (string Session, string Xsrf)? SignIn(string? token)
@@ -31,7 +46,8 @@ public sealed class WebSession
                 return null;
             }
 
-            signInToken = null;
+            signInToken = renewed is null ? null : NewSecret();
+            renewed?.Invoke(signInToken!);
         }
 
         var session = NewSecret();
