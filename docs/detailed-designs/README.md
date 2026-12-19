@@ -64,17 +64,18 @@ The local web interface and its security.
 
 | Feature | L2 requirements |
 |---------|-----------------|
-| [Serve the web interface locally](web/serve-locally/README.md) | `L2-027`, `L2-051`, `L2-052`, `L2-057` |
+| [Serve the web interface locally](web/serve-locally/README.md) | `L2-027`, `L2-051`, `L2-052`, `L2-057`, `L2-085` |
 | [Browse and act in the web interface](web/browse-and-act/README.md) | `L2-053`, `L2-054`, `L2-055`, `L2-056`, `L2-058`, `L2-059`, `L2-060` |
 
 ## Platform
 
-The CLI, catalog set-up, secrets, logs and performance.
+The CLI, catalog set-up, secrets, logs, performance and the install.
 
 | Feature | L2 requirements |
 |---------|-----------------|
 | [Command-line interface and catalog set-up](platform/command-line/README.md) | `L2-005`, `L2-037`, `L2-061` |
 | [Secrets, logs and performance](platform/secrets-logs-performance/README.md) | `L2-031`, `L2-032`, `L2-036` |
+| [Install Fonti on the owner's computer](platform/install-locally/README.md) | `L2-083`, `L2-084`, `L2-085` |
 
 ## Diagrams
 

@@ -1,0 +1,28 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Component View — Install scripts
+
+Container_Boundary(scripts, "scripts/") {
+  Component(install, "install.mjs", "Command", "Install, upgrade, --status, --open, --as-administrator")
+  Component(uninstall, "uninstall.mjs", "Command", "Remove, --purge")
+  Component(plan, "plan and places", "installing.mjs", "The address, the ports, the folders and the arguments of fonti serve")
+  Component(hosts, "Hosts block", "installing.mjs", "Adds, replaces, removes and reads the block as text")
+  Component(entries, "Start-up entries", "installing.mjs", "The task's XML, the agent's and the daemon's property lists, the pf rules")
+  Component(steps, "Steps", "installing.mjs", "Tries each step as the owner, asks once for an administrator, undoes on refusal")
+  Component(process, "Start and stop", "installing.mjs", "schtasks or launchctl; Ctrl+C before ending")
+  Component(serving, "serving.mjs", "Shared", "Data folder, ports, build of the interface, interrupt")
+  Component(start, "start.mjs", "Command", "Starts nothing while the installed Fonti runs")
+}
+Rel(install, plan, "Uses")
+Rel(install, steps, "Does the steps")
+Rel(install, process, "Stops, starts")
+Rel(install, serving, "Builds, asks ports")
+Rel(uninstall, steps, "Does the steps")
+Rel(uninstall, process, "Stops")
+Rel(steps, hosts, "Writes the hosts file")
+Rel(steps, entries, "Registers")
+Rel(entries, plan, "Is made from")
+Rel(process, serving, "Interrupts")
+Rel(start, plan, "Reads install.json")
+@enduml

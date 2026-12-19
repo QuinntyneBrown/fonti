@@ -23,7 +23,7 @@ public static class FontiWeb
         builder.Logging.ClearProviders();
 
         // Loopback only, as the owner chose it: never every address (L2-027).
-        builder.WebHost.UseUrls(options.BaseAddress.GetLeftPart(UriPartial.Authority));
+        builder.WebHost.UseUrls(options.Listens);
         builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = ShutdownTimeout);
         builder.Services.AddSingleton(options);
         builder.Services.TryAddSingleton(TimeProvider.System);

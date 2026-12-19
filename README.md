@@ -166,6 +166,7 @@ It works once. Stop Fonti with Ctrl+C.
 
 - `--no-open` prints the link without opening it, and `--port <n>` uses another port.
 - `--host` accepts only `127.0.0.1`, `localhost` or `::1`.
+- `--name www.fonti.com` also answers to a name that the hosts file points at this computer, and `--link-file <file>` keeps a sign-in link in a file. The install below uses both.
 - The link works once. To sign in another browser, or after a restart, stop Fonti and run `fonti serve` again for a new link.
 - The interface refuses any other host name, and every change needs the session's CSRF token from a Fonti page.
 
@@ -182,6 +183,23 @@ node scripts/stop.mjs    # stops it as Ctrl+C does: jobs stop and campaigns paus
 - If port 4590 is in use by another program, `start` uses the next free port and says which.
 - A failed install, build or start is tried again, up to three times. If Fonti still does not start, what it printed is in `logs/serve-console.log` in the data folder.
 - `stop` waits 40 seconds for Fonti to finish, then ends it. `--force` ends it at once. A campaign carries on from its last checkpoint at the next start.
+
+### Install it as a web app that is always running
+
+On Windows or macOS, one script installs Fonti so that `http://www.fonti.com` opens it on this computer, after a restart as before it:
+
+```sh
+node scripts/install.mjs     # installs or upgrades, and prints the address and a sign-in link
+node scripts/uninstall.mjs   # removes it, and keeps your data
+```
+
+- It publishes a build of its own to `%LOCALAPPDATA%\Fonti` or `~/Library/Application Support/Fonti`, so the checkout can change or go.
+- It adds one block to the hosts file that points the name at this computer. That needs an administrator: Windows or `sudo` asks once. Only this computer is affected, and whatever is at that name on the internet cannot be reached from it while Fonti is installed. `--name fonti.test` chooses another name.
+- Fonti starts each time you sign in, with no window, and is started again if it ends. It runs as you, on the same data folder, which no install, upgrade or removal changes.
+- The address is `http://`, and has no port. If another program has port 80, `--port 8080` puts Fonti at `http://www.fonti.com:8080`.
+- Sessions end when Fonti stops. `node scripts/install.mjs --open` opens Fonti with a new sign-in link at any time, and `--status` says what is in place.
+- On macOS Fonti starts through your login shell, so export the language model's key in a file that shell reads, such as `~/.zprofile`.
+- `node scripts/uninstall.mjs --purge` also deletes the data folder, after asking.
 
 | Screen | What you can do |
 |---|---|
@@ -336,7 +354,7 @@ fonti/
 │   │                      Fonti.Domain, Fonti.Infrastructure, Fonti.Agent, Fonti.Adapters
 │   └── frontend/          Angular workspace: the fonti app and one library per area
 ├── tests/                 Fonti.*.Tests, one per backend project, and Fonti.Cli.Memory.Tests
-├── scripts/               verify.mjs, ship.mjs, start.mjs and stop.mjs
+├── scripts/               verify.mjs, ship.mjs, start.mjs and stop.mjs, install.mjs and uninstall.mjs
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md and GEMINI.md import it)
 └── README.md
 ```

@@ -101,7 +101,11 @@ function oneAtATime(run) {
 }
 
 async function verifyBackend() {
-  await step('backend build', 'dotnet build src/backend/Fonti.sln --nologo -p:FontiWithoutInterface=true');
+  // The scripts' own tests take a second, and run beside the build. They run nothing as an administrator.
+  await Promise.all([
+    step('scripts test', 'node --test scripts/test/installing.test.mjs'),
+    step('backend build', 'dotnet build src/backend/Fonti.sln --nologo -p:FontiWithoutInterface=true'),
+  ]);
   await oneAtATime(() => step('backend test', 'dotnet test src/backend/Fonti.sln --nologo --no-build'));
 }
 

@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Container View — Install Fonti on the owner's computer
+
+Person(owner, "Owner")
+System_Boundary(computer, "The owner's computer") {
+  Container(scripts, "Install scripts", "Node.js", "install.mjs, uninstall.mjs, installing.mjs")
+  Container(checkout, "Checkout", "Git worktree", "Sources of Fonti")
+  Container(app, "Install folder", "Files", "app/ with the published fonti command and the interface; install.json")
+  Container(fonti, "Fonti", ".NET 10", "fonti serve --name --link-file: API, interface and worker")
+  ContainerDb(data, "Data folder", "~/.fonti", "fonti.db, adapters, output, logs, sign-in-link")
+  Container(hosts, "Hosts file", "Text", "The block that points the name at 127.0.0.1 and ::1")
+  Container(startup, "Start-up entry", "Scheduled Task or launchd agent", "Starts Fonti at sign-in and again after it ends")
+  Container(forward, "Port forward", "pf anchor and launchd daemon, macOS only", "Sends port 80 to Fonti's port")
+}
+System_Ext(browser, "Browser")
+Rel(owner, scripts, "Runs")
+Rel(scripts, checkout, "Builds and publishes from")
+Rel(scripts, app, "Writes, replaces, removes")
+Rel(scripts, hosts, "Adds and removes the block", "as administrator")
+Rel(scripts, startup, "Registers and removes")
+Rel(scripts, forward, "Installs and removes", "as administrator")
+Rel(startup, fonti, "Starts")
+Rel(fonti, app, "Runs from")
+Rel(fonti, data, "Reads and writes")
+Rel(scripts, data, "Reads the link; deletes only with --purge")
+Rel(browser, hosts, "Looks the name up")
+Rel(browser, fonti, "HTTP", "loopback")
+@enduml

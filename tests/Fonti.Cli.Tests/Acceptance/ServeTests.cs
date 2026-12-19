@@ -1,8 +1,9 @@
 // Acceptance Test
-// Traces to: L2-051, L2-027, L2-052, L2-044, L2-018
+// Traces to: L2-051, L2-027, L2-052, L2-044, L2-018, L2-085
 // Description: fonti serve listens on a loopback address only, prints a one-time sign-in link and
 // opens it, reports a busy port, hosts the worker that runs due sources and carries on with
-// interrupted campaigns, and on Ctrl+C pauses them at a checkpoint.
+// interrupted campaigns, and on Ctrl+C pauses them at a checkpoint. With --name it also answers to
+// a name the hosts file points at this computer, and with --link-file it keeps a sign-in link in a file.
 
 using System.Net;
 using System.Net.Http.Json;
@@ -115,6 +116,106 @@ public sealed partial class ServeTests : IDisposable
     }
 
     [Fact]
+    public async Task With_a_name_it_listens_on_both_loopback_addresses_and_prints_the_name()
+    {
+        var (output, _) = await ServeAsync(() => Task.CompletedTask, "--name", "www.fonti.com", "--port", "80", "--no-open");
+
+        Assert.Equal(["http://localhost:80"], home.Server.Addresses);
+        Assert.Contains("Fonti is running at http://www.fonti.com\n", output.Output.ReplaceLineEndings("\n"));
+        Assert.Matches("Open this link to sign in: http://www\\.fonti\\.com/sign-in\\?token=[A-Za-z0-9_-]{43}", output.Output);
+    }
+
+    [Theory]
+    [InlineData("80", "www.fonti.com", "www.fonti.com|WWW.Fonti.com:80|127.0.0.1", "fonti.com|evil.example|www.fonti.com:81|127.0.0.1:81")]
+    [InlineData("4590", "www.fonti.com", "www.fonti.com:4590|localhost:4590", "www.fonti.com|www.fonti.com:80")]
+    [InlineData("4590", "www.fonti.com:80", "www.fonti.com|127.0.0.1:4590", "www.fonti.com:4590|127.0.0.1")]
+    public async Task With_a_name_it_answers_to_that_name_and_port_and_no_other(string port, string name, string answered, string refused)
+    {
+        await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+            foreach (var (hosts, expected) in new[] { (answered, HttpStatusCode.Unauthorized), (refused, HttpStatusCode.Forbidden) })
+            {
+                foreach (var host in hosts.Split('|'))
+                {
+                    using var request = new HttpRequestMessage(HttpMethod.Get, "/api/session");
+                    request.Headers.Host = host;
+
+                    using var response = await browser.SendAsync(request);
+
+                    Assert.True(expected == response.StatusCode, $"{host}: {response.StatusCode}");
+                }
+            }
+        }, "--name", name, "--port", port, "--no-open");
+    }
+
+    [Fact]
+    public async Task With_a_name_a_page_at_that_name_signs_in_and_is_told_the_name()
+    {
+        var file = Path.Combine(home.Path, "sign-in-link");
+
+        await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+            var token = LinkIn(new Uri(File.ReadAllText(file).Trim()));
+            using var signIn = SignIn(token, "http://www.fonti.com");
+            signIn.Headers.Host = "www.fonti.com";
+
+            using var signedIn = await browser.SendAsync(signIn);
+
+            Assert.Equal(HttpStatusCode.NoContent, signedIn.StatusCode);
+            using var session = new HttpRequestMessage(HttpMethod.Get, "/api/session");
+            session.Headers.Host = "www.fonti.com";
+            session.Headers.Add("Cookie", signedIn.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0]));
+            using var answer = await browser.SendAsync(session);
+            Assert.Equal("www.fonti.com", (await answer.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("address").GetString());
+        }, "--name", "www.fonti.com", "--port", "80", "--no-open", "--link-file", file);
+    }
+
+    [Theory]
+    [InlineData("localhost")]
+    [InlineData("127.0.0.1")]
+    [InlineData("fonti")]
+    [InlineData("www.fonti.com:0")]
+    [InlineData("www.fonti.com:99999")]
+    [InlineData("http://www.fonti.com")]
+    [InlineData("www.fonti.com/path")]
+    [InlineData("www fonti.com")]
+    public void A_name_that_is_not_a_host_name_is_refused_with_exit_code_2(string name)
+    {
+        var result = CliRunner.Run(home, "serve", "--name", name);
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Contains("The name must be a host name with a dot, such as www.fonti.com, and may end with a port.", result.Error);
+        Assert.Empty(home.Server.Addresses);
+    }
+
+    [Fact]
+    public async Task With_a_link_file_it_keeps_a_link_that_works_in_the_file_and_removes_it_when_it_stops()
+    {
+        var file = Path.Combine(home.Path, "links", "sign-in-link");
+
+        await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+            var first = new Uri(File.ReadAllText(file).Trim());
+            Assert.Matches("^http://127\\.0\\.0\\.1:4590/sign-in\\?token=[A-Za-z0-9_-]{43}$", first.AbsoluteUri);
+
+            using var signedIn = await browser.SendAsync(SignIn(LinkIn(first)));
+            var second = new Uri(File.ReadAllText(file).Trim());
+            using var again = await browser.SendAsync(SignIn(LinkIn(first)));
+            using var withTheNewLink = await browser.SendAsync(SignIn(LinkIn(second)));
+
+            Assert.NotEqual(first, second);
+            Assert.Equal(
+                (HttpStatusCode.NoContent, HttpStatusCode.Gone, HttpStatusCode.NoContent),
+                (signedIn.StatusCode, again.StatusCode, withTheNewLink.StatusCode));
+        }, "--link-file", file, "--no-open");
+
+        Assert.False(File.Exists(file));
+    }
+
+    [Fact]
     public async Task It_runs_sources_whose_interval_has_passed()
     {
         var jobs = new FakeJobs(home);
@@ -180,12 +281,14 @@ public sealed partial class ServeTests : IDisposable
         return (result, result.Output.Split('\n'));
     }
 
-    private static HttpRequestMessage SignIn(string token)
+    private static HttpRequestMessage SignIn(string token, string origin = "http://127.0.0.1:4590")
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/session") { Content = JsonContent.Create(new { token }) };
-        request.Headers.Add("Origin", "http://127.0.0.1:4590");
+        request.Headers.Add("Origin", origin);
         return request;
     }
+
+    private static string LinkIn(Uri link) => link.Query["?token=".Length..];
 
     private (string State, int StepsDone) Status()
     {

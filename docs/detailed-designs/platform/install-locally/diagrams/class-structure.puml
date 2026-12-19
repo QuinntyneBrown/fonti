@@ -1,0 +1,76 @@
+@startuml
+title Class structure — Install Fonti on the owner's computer
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+
+class Places <<record>> {
+  root
+  app
+  staging
+  record
+  command
+  hosts
+  home
+  linkFile
+  log
+}
+class Plan <<record>> {
+  name
+  port
+  listenPort
+  forward
+  address
+  service
+  user
+  shell
+  serveArgs
+}
+class InstallRecord <<install.json>> {
+  name
+  port
+  listenPort
+  forward
+  address
+  service
+  home
+  task
+  commit
+  installed
+}
+class Step <<record>> {
+  step : hosts-add | hosts-remove | task-create | task-delete | forward-install | forward-remove
+}
+class installing <<module>> {
+  places(platform, env, home, data) : Places
+  plan(options) : Plan
+  withHostsBlock(text, name) : text
+  withoutHostsBlock(text) : text
+  hostsName(text) : name
+  hostsConflict(text, name) : line
+  taskXml(plan) : xml
+  agentPlist(plan) : plist
+  forwardRules(from, to) : rules
+  forwardPlist(service) : plist
+  checkStep(step)
+  perform(step)
+  performAll(steps, undo) : boolean
+  asAdministrator(file) : exit code
+  stopInstalled(record) : boolean
+  startInstalled(plan, places)
+  readRecord(places) : InstallRecord
+  writeRecord(places, record)
+}
+class InstallError
+class Denied
+
+installing ..> Places : makes
+installing ..> Plan : makes
+installing ..> InstallRecord : reads, writes
+installing ..> Step : checks, performs
+installing ..> Denied : throws when a step needs an administrator
+installing ..> InstallError : throws for the owner to read
+Plan --> Places : folders from
+@enduml
