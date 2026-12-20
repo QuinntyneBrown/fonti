@@ -65,6 +65,9 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("Tokens")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Tools")
                         .IsRequired()
                         .HasColumnType("TEXT");

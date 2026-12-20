@@ -20,11 +20,8 @@ public static class AgentServices
     /// <param name="transport">Makes what carries requests to the language model's service.</param>
     public static IServiceCollection AddFontiAgent(this IServiceCollection services, Func<IServiceProvider, HttpMessageHandler> transport)
     {
-        services.AddSingleton<ILanguageModel>(provider => new ClaudeModel(
-            provider.GetRequiredService<ISettingsStore>(),
-            provider.GetRequiredService<ISecretResolver>(),
-            new HttpClient(transport(provider)) { Timeout = Timeout.InfiniteTimeSpan },
-            provider.GetRequiredService<ILogger<ClaudeModel>>()));
+        // Every question goes to the Claude Code agent through the queue: Fonti reads no model key (L2-096).
+        services.AddSingleton<ILanguageModel, ClaudeCode.QueuedAgentModel>();
         services.AddSingleton<ITermsReader, TermsReader>();
         services.AddSingleton<IDiscoveryAgent, DiscoveryAgent>();
         services.AddSingleton<IAdapterWriter, AdapterWriter>();

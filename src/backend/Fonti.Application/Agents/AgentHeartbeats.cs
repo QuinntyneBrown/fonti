@@ -3,18 +3,32 @@ namespace Fonti.Application.Agents;
 /// <summary>What the agent says of itself in each heartbeat (L2-092).</summary>
 public sealed record AgentReport(bool ClaudeFound, string? ClaudePath, string? ClaudeVersion, string? CurrentJob);
 
+/// <summary>Keeps the agent's last heartbeat where every Fonti process can read it, such as fonti discover in a terminal.</summary>
+public interface IAgentHeartbeatStore
+{
+    void Save(AgentReport report, DateTimeOffset at);
+
+    (AgentReport Report, DateTimeOffset At)? Load();
+}
+
 /// <summary>The agent's last heartbeat. It is online while that is less than 35 seconds old.</summary>
-public sealed class AgentHeartbeats(TimeProvider clock)
+public sealed class AgentHeartbeats(TimeProvider clock, IAgentHeartbeatStore? store = null)
 {
     public static readonly TimeSpan Online = TimeSpan.FromSeconds(35);
 
     private (AgentReport Report, DateTimeOffset At)? last;
 
-    public void Report(AgentReport report) => last = (report, clock.GetUtcNow());
+    public void Report(AgentReport report)
+    {
+        var at = clock.GetUtcNow();
+        last = (report, at);
+        store?.Save(report, at);
+    }
 
-    public bool IsOnline => last is { } beat && clock.GetUtcNow() - beat.At < Online;
+    public bool IsOnline => Last is { } beat && clock.GetUtcNow() - beat.At < Online;
 
-    public (AgentReport Report, DateTimeOffset At)? Last => last;
+    /// <summary>The heartbeat this process heard, or else the one fonti serve heard.</summary>
+    public (AgentReport Report, DateTimeOffset At)? Last => last ?? store?.Load();
 }
 
 /// <summary>The agent and its jobs, for Settings (L2-090, L2-097).</summary>

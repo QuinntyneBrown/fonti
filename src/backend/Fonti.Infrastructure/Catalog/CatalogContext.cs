@@ -160,6 +160,7 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             job.Property(j => j.EndedAt).HasConversion(time => time!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
             job.Property(j => j.Result);
             job.Property(j => j.Reason);
+            job.Property(j => j.Tokens);
             job.HasIndex(j => new { j.Status, j.Number });
             job.HasIndex(j => j.Hash);
         });

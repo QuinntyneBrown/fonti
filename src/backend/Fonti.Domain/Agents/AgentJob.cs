@@ -65,6 +65,9 @@ public sealed class AgentJob(AgentJobKind kind, string instructions, string data
 
     public string? Reason { get; private set; }
 
+    /// <summary>The tokens Claude Code used for the answer, which count against the day's limit (L2-047).</summary>
+    public long Tokens { get; private set; }
+
     public bool IsActive => Status is AgentJobStatus.Queued or AgentJobStatus.Running;
 
     public void Claim(DateTimeOffset at)
@@ -79,14 +82,16 @@ public sealed class AgentJob(AgentJobKind kind, string instructions, string data
         StartedAt = at;
     }
 
-    public void Succeed(string result, DateTimeOffset at)
+    public void Succeed(string result, DateTimeOffset at, long tokens = 0)
     {
         Result = result;
+        Tokens = tokens;
         End(AgentJobStatus.Succeeded, at);
     }
 
-    public void Fail(string reason, DateTimeOffset at)
+    public void Fail(string reason, DateTimeOffset at, long tokens = 0)
     {
+        Tokens = tokens;
         Reason = reason.Length > MostReason ? reason[..MostReason] : reason;
         End(AgentJobStatus.Failed, at);
     }
