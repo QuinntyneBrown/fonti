@@ -343,6 +343,77 @@ public sealed partial class ServeTests : IDisposable
     }
 
     [Fact]
+    public async Task With_a_link_file_a_signed_in_browser_stays_signed_in_when_Fonti_restarts_until_it_signs_out()
+    {
+        var file = Path.Combine(home.Path, "sign-in-link");
+        string[] cookies = [];
+        var xsrf = "";
+        await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+            using var signedIn = await browser.SendAsync(SignIn(LinkIn(new Uri(File.ReadAllText(file).Trim()))));
+            cookies = [.. signedIn.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0])];
+            xsrf = cookies.Single(cookie => cookie.StartsWith("fonti-xsrf=", StringComparison.Ordinal))["fonti-xsrf=".Length..];
+        }, "--link-file", file, "--no-open");
+
+        var kept = File.ReadAllText(Path.Combine(home.Path, "sessions"));
+        Assert.All(cookies, cookie => Assert.DoesNotContain(cookie.Split('=', 2)[1], kept, StringComparison.Ordinal));
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Path.Combine(home.Path, "sessions")));
+        }
+
+        HttpRequestMessage WithSession(HttpMethod method)
+        {
+            var request = new HttpRequestMessage(method, "/api/session");
+            request.Headers.Add("Cookie", cookies);
+            request.Headers.Add("Origin", "http://127.0.0.1:4590");
+            request.Headers.Add("X-Fonti-Xsrf", xsrf);
+            return request;
+        }
+
+        await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+            using var read = await browser.SendAsync(WithSession(HttpMethod.Get));
+            using var signedOut = await browser.SendAsync(WithSession(HttpMethod.Delete));
+            Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NoContent), (read.StatusCode, signedOut.StatusCode));
+        }, "--link-file", file, "--no-open");
+
+        await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+            using var read = await browser.SendAsync(WithSession(HttpMethod.Get));
+            Assert.Equal(HttpStatusCode.Unauthorized, read.StatusCode);
+        }, "--link-file", file, "--no-open");
+    }
+
+    [Fact]
+    public async Task Without_a_link_file_a_restart_signs_the_browser_out()
+    {
+        string[] cookies = [];
+        var (first, _) = await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+            var link = home.Browser.Opened.Single();
+            using var signedIn = await browser.SendAsync(SignIn(LinkIn(link)));
+            cookies = [.. signedIn.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0])];
+        });
+
+        await ServeAsync(async () =>
+        {
+            using var browser = home.Server.Client();
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/session");
+            request.Headers.Add("Cookie", cookies);
+            using var read = await browser.SendAsync(request);
+            Assert.Equal(HttpStatusCode.Unauthorized, read.StatusCode);
+        }, "--no-open");
+
+        Assert.Equal(0, first.ExitCode);
+        Assert.False(File.Exists(Path.Combine(home.Path, "sessions")));
+    }
+
+    [Fact]
     public async Task It_runs_sources_whose_interval_has_passed()
     {
         var jobs = new FakeJobs(home);

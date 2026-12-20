@@ -103,6 +103,9 @@ internal static class ServeCommand
             {
                 // Before the server answers, so that whoever finds it answering finds the link.
                 sessions.Renew(token => Keep(kept, Link(token)));
+
+                // A Fonti with no terminal is restarted by each deploy: its browsers stay signed in.
+                sessions.Keep(Path.Combine(folder.Root, "sessions"));
             }
 
             try
