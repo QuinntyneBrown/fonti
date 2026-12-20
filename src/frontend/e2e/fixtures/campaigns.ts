@@ -13,6 +13,8 @@ export const GTA: ProfileChoiceDto = {
   fewestQueries: 4,
   mostQueries: 6,
   steps: 1184,
+  autoApprove: true,
+  firstMunicipalities: ['Mississauga', 'Toronto'],
 };
 
 /** A campaign, running unless the test changes it. */

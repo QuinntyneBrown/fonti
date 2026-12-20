@@ -51,8 +51,7 @@ export const HOURS_RULE = 'Choose from 1 hour to 30 days (720 hours).';
         </fn-form-field>
         @if (profile()) {
           <p class="box box--quiet">
-            Plan: {{ plan() }}, Mississauga and Toronto first. Sources that pass every rule are approved and start
-            running; the rest wait for you.
+            Plan: {{ plan() }}, {{ first() }} first. {{ approval() }}
           </p>
         }
       </div>
@@ -95,6 +94,13 @@ export class StartCampaign {
     const queries = p.fewestQueries === p.mostQueries ? String(p.mostQueries) : `${p.fewestQueries}–${p.mostQueries}`;
     return `${p.categories} categories × ${p.municipalities} municipalities × ${queries} ${p.mostQueries === 1 ? 'query' : 'queries'} = ${count(p.steps)} steps`;
   });
+
+  protected readonly first = computed(() => this.profile()?.firstMunicipalities.join(' and ') ?? '');
+  protected readonly approval = computed(() =>
+    this.profile()?.autoApprove
+      ? 'Sources that pass every rule are approved and start running; the rest wait for you.'
+      : 'Every source it finds waits for you to approve it.',
+  );
 
   constructor() {
     effect(() => {

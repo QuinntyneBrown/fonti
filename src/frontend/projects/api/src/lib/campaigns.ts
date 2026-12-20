@@ -50,6 +50,10 @@ export interface ProfileChoiceDto {
   fewestQueries: number;
   mostQueries: number;
   steps: number;
+  /** Sources that pass every rule are approved without the owner. */
+  autoApprove: boolean;
+  /** The first municipalities it searches, in order. */
+  firstMunicipalities: string[];
 }
 
 /** GET /api/campaigns. */
