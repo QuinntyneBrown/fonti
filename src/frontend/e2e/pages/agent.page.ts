@@ -9,7 +9,7 @@ export class AgentPage {
   readonly state: Locator;
 
   constructor(private readonly page: Page) {
-    this.section = page.getByRole('region', { name: 'Agent' });
+    this.section = page.getByRole('region', { name: 'Agent', exact: true });
     this.jobs = page
       .getByRole('region', { name: 'Recent agent jobs, newest first' })
       .getByRole('row');
