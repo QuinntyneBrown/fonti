@@ -11,12 +11,12 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, 
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
-  DEFAULT_NAME, DEFAULT_SERVICE, HTTPS_PORT, HTTP_PORT, InstallError, OWN_V4, OWN_V6, withHostsBlock, agentFile, answersSecurely, asAdministrator, distrust, fingerprint, forwardFiles,
+  DEFAULT_NAME, DEFAULT_SERVICE, HTTPS_PORT, HTTP_PORT, InstallError, OWN_V4, OWN_V6, answersInstalled, inUse, withHostsBlock, agentFile, answersSecurely, asAdministrator, distrust, fingerprint, forwardFiles,
   forwardRules, hostsConflict, hostsName, performAll, places, plan, readRecord, startInstalled, stopInstalled, taskXml, trust, trusted, validName,
   windowsUser, writeRecord,
 } from './installing.mjs';
 import { DEPLOY_SCRIPTS, cliFile, cliScript, deployLabel, deployPlist, isOurCli } from './deploying.mjs';
-import { DEFAULT_PORT, alive, buildInterface, dist, isFonti, listening, readState, root, run, sleep, windows } from './serving.mjs';
+import { DEFAULT_PORT, alive, buildInterface, dist, isFonti, readState, root, run, sleep, windows } from './serving.mjs';
 
 const USAGE = `Usage: node scripts/install.mjs [--name <name>] [--port <n>] [--deploy | --no-deploy]
        node scripts/install.mjs --status | --open
@@ -169,7 +169,7 @@ async function status() {
   const checks = [
     ['Installed', existsSync(where.command), where.app],
     ['Starts when you sign in', windows ? taskExists() : existsSync(agentFile(where, record.service)), windows ? `the task "${record.service}"` : agentFile(where, record.service)],
-    ['Running', await isFonti(record.listenPort), `port ${record.listenPort}`],
+    ['Running', await answersInstalled(record, where), `port ${record.listenPort}`],
     ['In the hosts file', hostsName(text(where.hosts)) === record.name, where.hosts],
     [`${record.name} leads to this computer`, await pointsHere(record.name), 'as this computer looks the name up'],
     ...(record.secure
@@ -206,7 +206,7 @@ async function open() {
   }
 
   const link = text(where.linkFile).trim();
-  if (!link || !(await isFonti(record.listenPort))) {
+  if (!link || !(await answersInstalled(record, where))) {
     return fail('Fonti is not running. Start it by installing it again: node scripts/install.mjs');
   }
 
@@ -222,7 +222,7 @@ async function freePort(had, taken = null) {
   }
 
   for (let candidate = DEFAULT_PORT; candidate < DEFAULT_PORT + PORTS_TO_TRY; candidate++) {
-    if (candidate !== taken && !(await listening(candidate))) {
+    if (candidate !== taken && !(await inUse(candidate))) {
       return candidate;
     }
   }
@@ -276,7 +276,7 @@ async function swap() {
 async function ready(planned) {
   for (const deadline = Date.now() + START_SECONDS * 1000; Date.now() < deadline; await sleep(300)) {
     const link = text(where.linkFile).trim();
-    if (link && (await isFonti(planned.listenPort))) {
+    if (link && (await answersInstalled(planned, where))) {
       return link;
     }
   }
@@ -290,7 +290,7 @@ async function install(chosen) {
   }
 
   const previous = readRecord(where);
-  const ours = previous !== null && (await isFonti(previous.listenPort));
+  const ours = previous !== null && (await answersInstalled(previous, where));
   const name = chosen.name ?? previous?.name ?? DEFAULT_NAME;
   const port = chosen.port ?? previous?.port ?? HTTP_PORT;
   const forwarded = !windows && port < 1024;
@@ -310,21 +310,21 @@ async function install(chosen) {
   }
 
   const elsewhere = `Choose another with --port, such as --port 8080. Fonti is then at http://${name}:8080`;
-  if (!(ours && previous.listenPort === planned.listenPort) && (await listening(planned.listenPort))) {
+  if (!(ours && previous.listenPort === planned.listenPort) && (await inUse(planned.listenPort))) {
     fail(`Port ${planned.listenPort} is in use by another program. ${elsewhere}`);
   }
 
-  if (planned.secure && !(ours && previous.secure && previous.securePort === planned.securePort) && (await listening(planned.securePort))) {
+  if (planned.secure && !(ours && previous.secure && previous.securePort === planned.securePort) && (await inUse(planned.securePort))) {
     fail(`Port ${planned.securePort}, which https uses, is in use by another program. ${elsewhere}`);
   }
 
   // Ports 80 and 443 held by another program, as a web server for another app holds them on every
   // address: Fonti then has loopback addresses of its own, and only those are forwarded to it.
-  const taken = async (wanted) => !(previous?.forward && (wanted === HTTPS_PORT ? previous.secure : previous.port === port)) && (await listening(wanted));
+  const taken = async (wanted) => !(previous?.forward && (wanted === HTTPS_PORT ? previous.secure : previous.port === port)) && (await inUse(wanted));
   const own = planned.forward && (previous?.forward && previous.port === port
     ? previous.own === true
     : (await taken(port)) || (planned.secure && (await taken(HTTPS_PORT))));
-  if (own) {
+  if (own && !previous?.own) {
     console.log(`Another program has port ${port}${planned.secure ? ` or ${HTTPS_PORT}` : ''} on this computer, so ${name} leads to loopback addresses of Fonti's own, ${OWN_V4} and ${OWN_V6}, and only those are forwarded to Fonti.`);
   }
 
@@ -362,7 +362,7 @@ async function install(chosen) {
     fail(`Fonti was not ${previous ? 'upgraded' : 'installed'}: it needs an administrator's permission for the hosts file. Nothing was changed.`);
   }
 
-  if (previous && !(await stopInstalled(previous))) {
+  if (previous && !(await stopInstalled(previous, where))) {
     rmSync(where.staging, { recursive: true, force: true });
     fail('The Fonti that is installed did not stop, so it was not upgraded. Restart the computer, or end the fonti process, and run this again.');
   }

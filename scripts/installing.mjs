@@ -705,9 +705,29 @@ export function listenerPid(port) {
 
 export const agentFile = (where, service) => path.join(where.agents, `${labels(service).agent}.plist`);
 
+/**
+ * True if a program listens on this loopback port. On macOS it asks lsof as well: pf drops a
+ * connection made straight to a port it forwards to, so trying to connect finds nothing there.
+ */
+export async function inUse(port) {
+  return (process.platform !== 'win32' && listenerPid(port) !== null) || listening(port);
+}
+
+/**
+ * True if the installed Fonti answers. With a port forward it is asked through the forward, at its
+ * name, as a browser asks: pf drops a connection made straight to the port it forwards to.
+ */
+export async function answersInstalled(record, where) {
+  if (!record.forward) {
+    return isFonti(record.listenPort);
+  }
+
+  return record.secure ? answersSecurely(record.name, where.certificate(record.name)) : isFonti(record.listenPort, `${record.name}:${record.port}`);
+}
+
 async function closed(port, seconds) {
   for (const deadline = Date.now() + seconds * 1000; Date.now() < deadline; await sleep(300)) {
-    if (!(await listening(port))) {
+    if (!(await inUse(port))) {
       return true;
     }
   }
@@ -720,14 +740,19 @@ async function closed(port, seconds) {
  * (L2-051), and ends it if it has not gone in time. Another program on its port is left alone.
  * Returns false if Fonti is still there.
  */
-export async function stopInstalled(record) {
+export async function stopInstalled(record, where = places()) {
   if (process.platform === 'darwin') {
     // launchd asks Fonti to stop, and ends it after the agent's ExitTimeOut.
     quiet('launchctl', ['bootout', `gui/${process.getuid()}/${labels(record.service).agent}`]);
   }
 
-  if (!(await isFonti(record.listenPort))) {
-    return true;
+  if (!(await answersInstalled(record, where))) {
+    // What is left on the port, if anything, is Fonti only if it runs the installed build.
+    const left = listenerPid(record.listenPort);
+    const command = left ? quiet('ps', ['-o', 'command=', '-p', String(left)]).stdout ?? '' : '';
+    if (!left || process.platform === 'win32' || !command.includes(where.command)) {
+      return true;
+    }
   }
 
   const pid = listenerPid(record.listenPort);

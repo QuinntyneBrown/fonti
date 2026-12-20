@@ -6,7 +6,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { readRecord } from './installing.mjs';
+import { answersInstalled, places, readRecord } from './installing.mjs';
 import {
   DEFAULT_PORT, alive, buildInterface, clearState, dist, home, isFonti, kill, listening, logFile, logTail, readState, root, run, sleep, windows,
   writeState,
@@ -137,7 +137,7 @@ async function ready(pid, onPort) {
 async function alreadyRunning() {
   // Two Fontis on one data folder would both run its campaigns and scheduled jobs.
   const installed = readRecord();
-  if (installed && installed.home === home && (await isFonti(installed.listenPort))) {
+  if (installed && installed.home === home && (await answersInstalled(installed, places()))) {
     console.log(`Fonti is installed on this computer and running at ${installed.address}\nFor a sign-in link: node scripts/install.mjs --open\nTo run this checkout instead, remove it first: node scripts/uninstall.mjs`);
     process.exit(0);
   }
