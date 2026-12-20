@@ -41,6 +41,7 @@ public static class FontiWeb
         builder.Services.ConfigureHttpJsonOptions(json =>
             json.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
         register(builder.Services);
+        builder.Services.AddHostedService<AgentRecovery>();
 
         var app = builder.Build();
         app.UseMiddleware<SecurityHeaders>();
@@ -54,6 +55,7 @@ public static class FontiWeb
         SourceManagementEndpoints.Map(app);
         TagEndpoints.Map(app);
         JobEndpoints.Map(app);
+        AgentEndpoints.Map(app);
         CampaignEndpoints.Map(app);
         ProfileEndpoints.Map(app);
         SettingsEndpoints.Map(app);

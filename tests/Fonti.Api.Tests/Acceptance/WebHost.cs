@@ -70,9 +70,11 @@ internal sealed class WebHost : IAsyncDisposable
 
     public Fonti.Api.Security.WebSession Sessions => app.Services.GetRequiredService<Fonti.Api.Security.WebSession>();
 
-    public static async Task<WebHost> StartAsync()
+    /// <param name="before">Seeds the catalog before the host starts, as a fonti.db left by an earlier fonti serve.</param>
+    public static async Task<WebHost> StartAsync(Action<FakeCatalog>? before = null)
     {
         var host = new WebHost();
+        before?.Invoke(host.Catalog);
         host.app.Services.GetRequiredService<Fonti.Infrastructure.DataFolders.DataFolder>().Create();
         await host.app.Services.GetRequiredService<Fonti.Infrastructure.Profiles.ProfileFiles>().InstallAsync(CancellationToken.None);
         await host.app.StartAsync();

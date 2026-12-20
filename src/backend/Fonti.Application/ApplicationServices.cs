@@ -37,6 +37,9 @@ public static class ApplicationServices
         services.TryAddScoped<Dashboard.ChangeMarks>();
         services.TryAddSingleton<IJobRunner, ScopedJobRunner>();
         services.TryAddSingleton<JobQueue>();
+        services.TryAddSingleton<Agents.AgentQueue>();
+        services.TryAddSingleton<Agents.AgentHeartbeats>();
+        services.TryAddScoped<Agents.AgentStatusQuery>();
         services.TryAddSingleton<ICampaignRunner, CampaignRunner>();
         services.TryAddScoped<CampaignViews>();
         services.TryAddScoped<ProfileViews>();

@@ -30,6 +30,9 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
 
     public DbSet<Run> Runs => Set<Run>();
 
+    /// <summary>The model's questions, waiting for the installed agent or answered by it (L2-090).</summary>
+    public DbSet<Fonti.Domain.Agents.AgentJob> AgentJobs => Set<Fonti.Domain.Agents.AgentJob>();
+
     /// <summary>What each source's last successful run left for its next, which only a job reads.</summary>
     public DbSet<SourceMemoryRow> SourceMemories => Set<SourceMemoryRow>();
 
@@ -136,6 +139,29 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
         {
             topic.HasKey(t => t.Slug);
             topic.Property(t => t.Name);
+        });
+
+        modelBuilder.Entity<Fonti.Domain.Agents.AgentJob>(job =>
+        {
+            job.HasKey(j => j.Number);
+            job.Property(j => j.Number).ValueGeneratedOnAdd();
+            job.Ignore(j => j.Id);
+            job.Ignore(j => j.IsActive);
+            job.Property(j => j.Kind).HasConversion<string>();
+            job.Property(j => j.Status).HasConversion<string>();
+            job.Property(j => j.Instructions);
+            job.Property(j => j.Data);
+            job.Property(j => j.Schema);
+            job.Property(j => j.Tools);
+            job.Property(j => j.Hash);
+            job.Property(j => j.Attempts);
+            job.Property(j => j.QueuedAt).HasConversion(time => time.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+            job.Property(j => j.StartedAt).HasConversion(time => time!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+            job.Property(j => j.EndedAt).HasConversion(time => time!.Value.ToUnixTimeMilliseconds(), ms => DateTimeOffset.FromUnixTimeMilliseconds(ms));
+            job.Property(j => j.Result);
+            job.Property(j => j.Reason);
+            job.HasIndex(j => new { j.Status, j.Number });
+            job.HasIndex(j => j.Hash);
         });
 
         modelBuilder.Entity<Run>(run =>
