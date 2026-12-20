@@ -112,8 +112,8 @@ Fakes have a limit: no test proves that SQLite accepts a migration or a store's 
    node scripts/ship.mjs --title "Add the CSV adapter" --body-file <file>
    ```
 
-   `ship` rebases on `origin/main`, checks the sign-offs, verifies what changed, pushes, and opens the pull request. Run it again after more commits; the title and file are then not needed.
-4. With `--merge`, it also waits for CI on that exact commit, merges, and deletes the remote branch. Use it only if you maintain the repository, or a maintainer told you to merge.
+   `ship` rebases on `origin/main`, checks the sign-offs, raises `VERSION` and commits it if the branch has not raised it (L2-087), verifies what changed, pushes, and opens the pull request. Do not raise `VERSION` yourself unless the change needs a minor or major step: two branches that raise it by hand conflict. Run it again after more commits; the title and file are then not needed.
+4. With `--merge`, it also waits for CI on that exact commit, merges, deletes the remote branch, and fetches, so that a Fonti installed on this Mac deploys the merge (L2-088). Use it only if you maintain the repository, or a maintainer told you to merge.
 5. Remove the worktree: `git worktree remove ../fonti-<change>`.
 
 If `ship` reports a conflict, it has left your branch as it was. Run `git rebase origin/main`, resolve it, and ship again.

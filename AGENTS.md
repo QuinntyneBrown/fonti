@@ -19,11 +19,12 @@ Every file lands in one of these folders. Add a folder here before creating it.
 fonti/
 ├── AGENTS.md                  CLAUDE.md and GEMINI.md import this file
 ├── README.md
+├── VERSION                    Fonti's version; ship.mjs raises it for every change that reaches main
 ├── Directory.Build.props      shared .NET settings: net10.0, nullable, warnings as errors
 ├── global.json                pins the .NET 10 SDK
 ├── .github/                   issue and PR templates, workflows/ci.yml
 ├── .claude/skills/            agent skills for Claude Code; .agents/skills/ holds the same skills for other agents
-├── scripts/                   verify.mjs checks a change; ship.mjs takes it to a pull request and main; start.mjs and stop.mjs run Fonti in the background; install.mjs and uninstall.mjs install it as an always-running web app at www.fonti.com
+├── scripts/                   verify.mjs checks a change; ship.mjs takes it to a pull request and main; start.mjs and stop.mjs run Fonti in the background; install.mjs and uninstall.mjs install it as an always-running web app at www.fonti.com; deploy.mjs upgrades it to each change on main
 │   └── test/                  the scripts' own tests, run by verify.mjs with `node --test`
 ├── docs/
 │   ├── definition-of-done.md
@@ -85,7 +86,7 @@ Read [docs/verification.md](docs/verification.md) before your first change. In s
 
 - Work in your own git worktree, on a short-lived branch from `origin/main`.
 - `node scripts/verify.mjs --changed` must pass. It has a budget of 120 seconds: never raise it, skip a test or add a retry.
-- `node scripts/ship.mjs` rebases, verifies, pushes and opens the pull request. Add `--merge` only if you were told to merge.
+- `node scripts/ship.mjs` rebases, raises `VERSION` if the branch has not, verifies, pushes and opens the pull request. Add `--merge` only if you were told to merge.
 - Tests check behaviour, never implementation details.
 
 ## Definition of done

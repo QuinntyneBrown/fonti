@@ -3,11 +3,15 @@
 //
 // It copes with: Fonti not installed, an install that was interrupted, permission that is refused,
 // and a Fonti that does not stop.
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import {
   DEFAULT_SERVICE, InstallError, agentFile, distrust, forwardFiles, hostsName, performAll, places, readRecord, stopInstalled,
 } from './installing.mjs';
+import { cliFile, deployLabel, isOurCli } from './deploying.mjs';
 import { sleep, windows } from './serving.mjs';
 
 const USAGE = `Usage: node scripts/uninstall.mjs [--purge]
@@ -15,7 +19,7 @@ const USAGE = `Usage: node scripts/uninstall.mjs [--purge]
   --purge   Also delete the data folder: the catalog, adapters, output and logs. You are asked first.
 
 Stops Fonti and removes its name from the hosts file, the entry that starts it, the trust in its
-certificate and its build.
+certificate and its build, and on macOS the fonti command and the agent that deploys main.
 Changing the hosts file needs an administrator: you are asked once. Without --purge the data stays.`;
 
 const args = process.argv.slice(2);
@@ -94,6 +98,13 @@ try {
 
     if (!windows) {
       rmSync(agentFile(where, service), { force: true });
+      // Nothing deploys to it any more (L2-088), and the fonti command it put on the PATH goes with it (L2-089).
+      spawnSync('launchctl', ['bootout', `gui/${process.getuid()}/${deployLabel(service)}`], { stdio: 'ignore' });
+      rmSync(join(where.agents, `${deployLabel(service)}.plist`), { force: true });
+      const cli = cliFile(homedir());
+      if (existsSync(cli) && isOurCli(readFileSync(cli, 'utf8'))) {
+        rmSync(cli, { force: true });
+      }
     }
 
     if (record?.certificate) {
@@ -103,6 +114,10 @@ try {
 
     rmSync(where.linkFile, { force: true });
     await remove(where.root);
+    if (record?.deployFrom && existsSync(record.deployFrom)) {
+      // The worktree deploys were built in was inside the install folder.
+      spawnSync('git', ['worktree', 'prune'], { cwd: record.deployFrom, stdio: 'ignore' });
+    }
     console.log(`Fonti is removed${record ? `: ${record.address} no longer opens it, and nothing starts it` : ''}.`);
     if (!args.includes('--purge')) {
       console.log(`Your data is kept in ${home}\nInstall Fonti again and it is all there. To delete it too: node scripts/uninstall.mjs --purge`);

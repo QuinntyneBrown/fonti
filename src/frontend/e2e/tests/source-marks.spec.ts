@@ -38,32 +38,45 @@ test('favouriting, rating and choosing a visibility are kept and shown in the dr
   const sources = await openSource(page, api);
   const marks = sources.drawer.getByRole('region', { name: 'Your marks' });
   const favourite = marks.getByRole('button', { name: 'Favourite' });
+  // Each change reloads the drawer. The next answer is set only once that reload has gone, or the
+  // reload would already show the next change and the app would rightly send nothing for it.
+  const reloads = () => api.sent('GET', '/api/sources/src_0001').length;
+  let seen = reloads();
+  const reloaded = async () => {
+    await expect.poll(reloads).toBeGreaterThan(seen);
+    seen = reloads();
+  };
   await expect(favourite).toHaveAttribute('aria-pressed', 'false');
   await expect(marks.getByRole('radio', { name: 'No rating' })).toBeChecked();
 
   api.json('GET', '/api/sources/src_0001', changed({ favourite: true }));
   await favourite.click();
   await expect.poll(() => bulk(api)).toEqual([{ ids: ['src_0001'], action: 'favourite', value: null }]);
+  await reloaded();
   await expect(favourite).toHaveAttribute('aria-pressed', 'true');
 
   api.json('GET', '/api/sources/src_0001', changed({ favourite: true, rating: 4 }));
   await marks.getByRole('radio', { name: '4 stars' }).check();
   await expect.poll(() => bulk(api).at(-1)).toEqual({ ids: ['src_0001'], action: 'rate', value: '4' });
+  await reloaded();
   await expect(marks.getByRole('radio', { name: '4 stars' })).toBeChecked();
 
   api.json('GET', '/api/sources/src_0001', changed({ favourite: true, rating: 4, visibility: 'private' }));
   await marks.getByRole('combobox', { name: 'Visibility' }).selectOption({ label: 'Private' });
   await expect.poll(() => bulk(api).at(-1)).toEqual({ ids: ['src_0001'], action: 'visibility', value: 'private' });
+  await reloaded();
   await expect(marks).toContainText('Private: left out of exports unless you include it.');
 
   api.json('GET', '/api/sources/src_0001', changed({ favourite: false, rating: 4, visibility: 'private' }));
   await favourite.click();
   await expect.poll(() => bulk(api).at(-1)).toEqual({ ids: ['src_0001'], action: 'unfavourite', value: null });
+  await reloaded();
   await expect(favourite).toHaveAttribute('aria-pressed', 'false');
 
   api.json('GET', '/api/sources/src_0001', changed({ favourite: false, rating: null, visibility: 'private' }));
   await marks.getByRole('radio', { name: 'No rating' }).check();
   await expect.poll(() => bulk(api).at(-1)).toEqual({ ids: ['src_0001'], action: 'rate', value: 'none' });
+  await reloaded();
   await expect(marks.getByRole('radio', { name: 'No rating' })).toBeChecked();
 });
 

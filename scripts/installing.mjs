@@ -537,12 +537,29 @@ function elevate(denied) {
       return true;
     }
 
-    console.log('macOS needs your password to change /etc/hosts and to forward the port. sudo asks for it:');
-    return spawnSync('sudo', [process.execPath, script, '--as-administrator', file], { stdio: 'inherit' }).status === 0;
+    if (process.stdin.isTTY) {
+      console.log('macOS needs your password to change /etc/hosts and to forward the port. sudo asks for it:');
+      return spawnSync('sudo', [process.execPath, script, '--as-administrator', file], { stdio: 'inherit' }).status === 0;
+    }
+
+    // No terminal to type a password in, as when another program or a deploy runs this: macOS's own window asks instead.
+    console.log('macOS will ask for your password, in a window of its own, to change /etc/hosts and to forward the port.');
+    return spawnSync('osascript', ['-e', ADMIN_PROMPT], {
+      stdio: ['ignore', 'inherit', 'inherit'],
+      env: { ...process.env, FONTI_ELEVATE_COMMAND: adminCommand(process.execPath, script, file) },
+    }).status === 0;
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
 }
+
+const shellWord = (value) => `'${String(value).replace(/'/g, `'\\''`)}'`;
+
+/** The command macOS's administrator window runs: install.mjs again, to do the steps in the file and nothing else. */
+export const adminCommand = (node, script, file) => [node, script, '--as-administrator', file].map(shellWord).join(' ');
+
+/** AppleScript that runs that command, which it reads from the environment so that nothing in it needs quoting twice. */
+export const ADMIN_PROMPT = 'do shell script (system attribute "FONTI_ELEVATE_COMMAND") with prompt "Fonti needs to change /etc/hosts and forward its ports." with administrator privileges';
 
 /** What install.mjs does when it was started again as an administrator. */
 export function asAdministrator(file) {

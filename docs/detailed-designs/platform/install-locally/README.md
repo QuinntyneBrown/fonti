@@ -34,9 +34,12 @@
   - `trustCommands`, `trusted`, `trust` and `distrust` — the certificate. On Windows `certutil -user` adds it to the account's own Root store, and on macOS `security add-trusted-cert` adds it to the login keychain for `ssl`: the one account, no administrator, and the system's own question to the owner. The commands name the certificate by its file or its SHA-1 fingerprint, which must be 40 hex digits. It is the certificate itself that is trusted, as `dotnet dev-certs https --trust` does: it is not an authority and vouches for nothing but the name.
   - `answersSecurely` — asks `https://<name>/api/session` and accepts only that certificate, as a browser that trusts it would.
   - `stopInstalled` and `startInstalled` — on Windows, Ctrl+C to Fonti's console and `schtasks /run`; on macOS, `launchctl bootout` and `bootstrap`.
+- **On macOS, after the start** — `install.mjs` writes `~/.local/bin/fonti`, a shell script that sets `FONTI_HOME` unless it is set and runs the installed build (L2-089); it replaces only a file it wrote, which a marker line shows. It copies `deploy.mjs` and the scripts it needs into `scripts/` in the install folder and loads the agent `com.fonti.deploy` (L2-088), which watches the main checkout's `.git/refs/remotes/origin` and `packed-refs` and runs every five minutes. When a deploy is what runs the install, reloading the agent would end that deploy, so the reload waits 20 seconds in a process of its own. `install.json` now records `revision`, `version`, `deploy` and `deployFrom`.
+- **`deploy.mjs`** — fetches `origin main` in the main checkout and, when `origin/main` is not the recorded `revision`, checks it out in the worktree `source` in the install folder, runs `npm ci` and that commit's own `install.mjs` with no terminal. A lock file keeps it to one run at a time. Without a terminal, `elevate` asks for the password with `osascript ... with administrator privileges`, which reads the command from `FONTI_ELEVATE_COMMAND`, so a deploy or another program can still change the hosts file if it ever needs to.
+- **`versioning.mjs`** — `nextVersion`, which `ship.mjs` uses after its rebase to raise `VERSION` (L2-087). `Directory.Build.props` reads `VERSION` into `<Version>`.
 - **`serving.mjs`** — what `start.mjs` and `stop.mjs` already shared, and now `interrupt`, `run` and `buildInterface`, which the install uses too. `start.mjs` says that Fonti is installed, and starts nothing, when the installed Fonti is running on its data folder.
 - **`fonti serve --name`, `--https` and `--link-file`** — the options the installed Fonti runs with (L2-085, L2-086). Their design is in [Serve the web interface locally](../../web/serve-locally/README.md).
-- **Tests** — `scripts/test/installing.test.mjs`, run by `scripts/verify.mjs` with the backend. It checks what would be written and the administrator's steps against a stand-in hosts file. It changes no real hosts file, registers nothing and asks for no permission.
+- **Tests** — `scripts/test/installing.test.mjs`, `deploying.test.mjs` and `versioning.test.mjs`, run by `scripts/verify.mjs` with the backend. It checks what would be written and the administrator's steps against a stand-in hosts file. It changes no real hosts file, registers nothing and asks for no permission.
 
 ## Requirements
 
@@ -48,6 +51,9 @@ The feature realizes the following level-2 (L2) requirements. Each L2 requiremen
 | `L2-084` | `L1-023` | `uninstall.mjs` shall remove everything the install added and keep the data folder unless the owner confirms `--purge`. |
 | `L2-085` | `L1-023`, `L1-010` | `fonti serve` shall answer to one given name as well as the loopback names, and keep a working sign-in link in a file. |
 | `L2-086` | `L1-023`, `L1-010` | The installed Fonti shall open at its name over HTTPS with no warning, with a certificate it makes and the owner's account trusts. |
+| `L2-087` | `L1-023` | Every change that reaches main shall raise the version in `VERSION`. |
+| `L2-088` | `L1-023` | On macOS the installed Fonti shall be upgraded to each change that reaches main. |
+| `L2-089` | `L1-023`, `L1-014` | On macOS the install shall put the `fonti` command where any new terminal finds it. |
 
 ## Diagrams
 

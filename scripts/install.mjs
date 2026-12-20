@@ -7,27 +7,33 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
-import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import {
   DEFAULT_NAME, DEFAULT_SERVICE, HTTPS_PORT, HTTP_PORT, InstallError, agentFile, answersSecurely, asAdministrator, distrust, fingerprint, forwardFiles,
   forwardRules, hostsConflict, hostsName, performAll, places, plan, readRecord, startInstalled, stopInstalled, taskXml, trust, trusted, validName,
   windowsUser, writeRecord,
 } from './installing.mjs';
+import { DEPLOY_SCRIPTS, cliFile, cliScript, deployLabel, deployPlist, isOurCli } from './deploying.mjs';
 import { DEFAULT_PORT, alive, buildInterface, dist, isFonti, listening, readState, root, run, sleep, windows } from './serving.mjs';
 
-const USAGE = `Usage: node scripts/install.mjs [--name <name>] [--port <n>]
+const USAGE = `Usage: node scripts/install.mjs [--name <name>] [--port <n>] [--deploy | --no-deploy]
        node scripts/install.mjs --status | --open
 
   --name <name>  The name that opens Fonti on this computer. Without it: ${DEFAULT_NAME}
   --port <n>     The port in the address. Without it the address has no port and is https,
                  with a certificate Fonti makes and this computer is told to trust.
                  With a port it is http, as in http://${DEFAULT_NAME}:8080
+  --no-deploy    On macOS, stop deploying each change that reaches main. --deploy starts it again.
+                 It is on for a new install, and an upgrade keeps what was chosen.
   --status       Say whether Fonti is installed, running and reached by its name.
   --open         Open Fonti in the browser with a new sign-in link.
 
 Installs or upgrades Fonti, points the name at this computer in the hosts file, and starts Fonti
-now and each time you sign in. Changing the hosts file needs an administrator: you are asked once.
+now and each time you sign in. On macOS it also puts the fonti command in ~/.local/bin, and
+upgrades Fonti each time a change reaches main on GitHub: a push to main, or a merged pull request.
+Changing the hosts file needs an administrator: you are asked once.
 So that the browser opens https://${DEFAULT_NAME} without a warning, your account is told to trust
 Fonti's certificate for that one name: Windows or macOS asks you once.
 The data folder is never changed. Remove Fonti with: node scripts/uninstall.mjs`;
@@ -45,7 +51,7 @@ function fail(message, code = 1) {
 }
 
 function options(args) {
-  const chosen = { name: null, port: null, mode: 'install' };
+  const chosen = { name: null, port: null, deploy: null, mode: 'install' };
   for (let i = 0; i < args.length; i++) {
     const [flag, inline] = args[i].split('=', 2);
     const value = () => inline ?? args[++i];
@@ -59,6 +65,8 @@ function options(args) {
       if (!Number.isInteger(chosen.port) || chosen.port < 1 || chosen.port > 65535) {
         fail(`The port must be from 1 to 65535.\n${USAGE}`, 2);
       }
+    } else if (args[i] === '--no-deploy' || args[i] === '--deploy') {
+      chosen.deploy = args[i] === '--deploy';
     } else if (['--status', '--open'].includes(args[i]) && chosen.mode === 'install') {
       chosen.mode = args[i].slice(2);
     } else {
@@ -67,6 +75,72 @@ function options(args) {
   }
 
   return chosen;
+}
+
+const cli = cliFile(homedir());
+
+/** True if a new terminal finds the installed fonti command. */
+function onPath() {
+  const shell = process.env.SHELL || '/bin/zsh';
+  const found = spawnSync(shell, ['-lic', 'command -v fonti'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 10000 });
+  return found.status === 0 && found.stdout.trim().split('\n').pop() === cli;
+}
+
+/** Puts the fonti command where a terminal finds it, unless something that is not ours is there. Returns what to tell the owner, or null. */
+function installCli(planned) {
+  const had = text(cli);
+  if (had && !isOurCli(had)) {
+    return `${cli} is not one install.mjs wrote, so it was left as it is, and the fonti command is not installed.`;
+  }
+
+  mkdirSync(dirname(cli), { recursive: true });
+  writeFileSync(cli, cliScript(planned.command, planned.home), { mode: 0o755 });
+  return onPath() ? null : `The fonti command is in ${cli}, but a new terminal does not find it. Add this line to ~/.zprofile: export PATH="$HOME/.local/bin:$PATH"`;
+}
+
+/** The checkout whose origin/main is deployed: the main checkout, also when this runs from one of its worktrees. */
+function mainCheckout() {
+  const common = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: root, encoding: 'utf8' });
+  return common.status === 0 && common.stdout.trim() ? dirname(common.stdout.trim()) : null;
+}
+
+/**
+ * Has launchd deploy each change that reaches main (L2-088), from scripts copied beside the build.
+ * A deploy runs this script, and reloading the agent would end that deploy, so then the reload waits until it has finished.
+ */
+function installDeploy(record, planned) {
+  const scripts = join(where.root, 'scripts');
+  mkdirSync(scripts, { recursive: true });
+  for (const file of DEPLOY_SCRIPTS) {
+    copyFileSync(join(root, 'scripts', file), join(scripts, file));
+  }
+
+  const label = deployLabel(record.service);
+  const file = join(where.agents, `${label}.plist`);
+  const wanted = deployPlist({
+    service: record.service, shell: planned.shell, node: process.execPath, script: join(scripts, 'deploy.mjs'),
+    checkout: record.deployFrom, log: join(record.home, 'logs', 'deploy.log'),
+  });
+  const domain = `gui/${process.getuid()}`;
+  const loaded = spawnSync('launchctl', ['print', `${domain}/${label}`], { stdio: 'ignore' }).status === 0;
+  if (text(file) === wanted && loaded) {
+    return;
+  }
+
+  mkdirSync(where.agents, { recursive: true });
+  writeFileSync(file, wanted);
+  const reload = `launchctl bootout ${domain}/${label} 2>/dev/null; launchctl bootstrap ${domain} '${file.replace(/'/g, `'\\''`)}'`;
+  if (process.env.FONTI_DEPLOYING) {
+    spawn('/bin/sh', ['-c', `sleep 20; ${reload}`], { detached: true, stdio: 'ignore' }).unref();
+  } else {
+    spawnSync('/bin/sh', ['-c', reload], { stdio: 'ignore' });
+  }
+}
+
+function removeDeploy(service) {
+  const label = deployLabel(service);
+  spawnSync('launchctl', ['bootout', `gui/${process.getuid()}/${label}`], { stdio: 'ignore' });
+  rmSync(join(where.agents, `${label}.plist`), { force: true });
 }
 
 const text = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
@@ -104,12 +178,19 @@ async function status() {
         [`Answers at ${record.address}`, await answersSecurely(record.name, certificate), 'through the name, with that certificate'],
       ]
       : [[`Answers at ${record.address}`, await isFonti(record.listenPort, address), 'through the name']]),
+    ...(windows ? [] : [
+      ['The fonti command is on the PATH', onPath(), cli]
+    ]),
+    ...(windows || !record.deployFrom ? [] : [
+      ['Deploys each change to main', existsSync(join(where.agents, `${deployLabel(record.service)}.plist`)), `from ${record.deployFrom}, log ${join(record.home, 'logs', 'deploy.log')}`],
+    ]),
   ];
   for (const [what, ok, detail] of checks) {
     console.log(`${ok ? 'yes ' : 'NO  '} ${what} (${detail})`);
   }
 
   console.log(`Data folder: ${record.home}`);
+  console.log(`Version: ${record.version ?? 'unknown'} (${record.revision?.slice(0, 7) ?? record.commit ?? 'unknown commit'})`);
   return checks.every(([, ok]) => ok) ? 0 : 1;
 }
 
@@ -286,16 +367,22 @@ async function install(chosen) {
 
   await swap();
   let commit = null;
+  let revision = null;
   try {
-    commit = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim() || null;
+    revision = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim() || null;
+    commit = revision?.slice(0, 7) ?? null;
   } catch {
     // The record is as good without it.
   }
 
+  const version = text(join(root, 'VERSION')).trim() || null;
+  const deploy = !windows && (chosen.deploy ?? previous?.deploy ?? true);
+  const deployFrom = deploy ? (previous?.deployFrom && process.env.FONTI_DEPLOYING ? previous.deployFrom : mainCheckout()) : null;
+
   const record = {
     name, port, listenPort: planned.listenPort, forward: planned.forward, secure: planned.secure, securePort: planned.securePort,
     address: planned.address, service, home: planned.home, certificate: previous?.certificate ?? null,
-    task, commit, installed: new Date().toISOString(),
+    task, commit, revision, version, deploy, deployFrom, installed: new Date().toISOString(),
   };
   writeRecord(where, record);
   rmSync(where.linkFile, { force: true });
@@ -323,11 +410,30 @@ It is ${certificate}. It vouches for that name only, and only your account trust
   }
 
   writeRecord(where, { ...record, certificate: print });
+  const notes = [];
+  if (!windows) {
+    notes.push(installCli(planned));
+    if (deployFrom) {
+      installDeploy(record, planned);
+    } else {
+      removeDeploy(service);
+    }
+  }
   console.log(`\nFonti is ${previous ? 'upgraded' : 'installed'} and running at ${planned.address}
 It starts each time you sign in to this computer, and its data stays in ${planned.home}
 Open this link to sign in: ${link}
 It works once. For another at any time: node scripts/install.mjs --open
-Check it with: node scripts/install.mjs --status. Remove it with: node scripts/uninstall.mjs`);
+Check it with: node scripts/install.mjs --status. Remove it with: node scripts/uninstall.mjs
+Version ${version ?? 'unknown'} (${commit ?? 'unknown commit'})`);
+  if (!windows) {
+    console.log(`The fonti command runs this build in any new terminal: ${cli}`);
+  }
+
+  if (deployFrom) {
+    console.log(`Each change that reaches main is deployed here: a push to main, or a merged pull request. Its log is ${join(planned.home, 'logs', 'deploy.log')}`);
+  }
+
+  notes.filter(Boolean).forEach((note) => console.log(note));
   if (!windows) {
     console.log(`Fonti starts through ${planned.shell} -l, so the language model's key must be exported in a file a login shell reads, such as ~/.zprofile.`);
   }

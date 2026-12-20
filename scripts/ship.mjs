@@ -1,9 +1,11 @@
 // Takes a finished branch to a pull request and, with --merge, into main.
 // Usage and rules: docs/verification.md
 import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { nextVersion } from './versioning.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { values: options } = parseArgs({
@@ -40,6 +42,17 @@ if (commits.length === 0) fail('the branch has no commits that main lacks.');
 const unsigned = commits.filter((commit) => !/^Signed-off-by: /m.test(read('git', 'show', '-s', '--format=%B', commit)));
 if (unsigned.length > 0) fail(`these commits are not signed off (git rebase --signoff origin/main): ${unsigned.join(' ')}`);
 
+// Every change raises the version (L2-087). Done after the rebase, so that two branches never ship the same one.
+const versionFile = join(root, 'VERSION');
+const mainVersion = spawnSync('git', ['show', 'origin/main:VERSION'], { cwd: root, encoding: 'utf8' }).stdout ?? '';
+const ownVersion = readFileSync(versionFile, 'utf8').trim();
+const version = nextVersion(mainVersion, ownVersion);
+if (version !== ownVersion) {
+  writeFileSync(versionFile, `${version}\n`);
+  must('could not commit the version.', 'git', 'commit', '--quiet', '--signoff', '-m', `Version ${version}`, '--', 'VERSION');
+  console.log(`ship: VERSION is now ${version}.`);
+}
+
 must('verification failed.', process.execPath, join(root, 'scripts/verify.mjs'), '--changed');
 
 const head = read('git', 'rev-parse', 'HEAD');
@@ -62,4 +75,6 @@ must('CI failed. Read it with gh run view --log-failed.', 'gh', 'run', 'watch', 
 // Not --delete-branch: it checks out main, which fails when another worktree has main checked out.
 must('could not merge.', 'gh', 'pr', 'merge', String(pullRequest), '--merge', '--match-head-commit', head);
 run('git', 'push', '--quiet', 'origin', '--delete', branch);
+// The fetch moves origin/main here, which a Fonti installed with deploy-on-push watches for (L2-088).
+run('git', 'fetch', '--quiet', 'origin');
 console.log(`Merged #${pullRequest}. Start the next change with: git fetch && git switch -c <branch> origin/main`);
