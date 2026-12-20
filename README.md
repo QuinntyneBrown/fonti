@@ -198,7 +198,7 @@ node scripts/uninstall.mjs   # removes it, and keeps your data
 - Fonti starts each time you sign in, with no window, and is started again if it ends. It runs as you, on the same data folder, which no install, upgrade or removal changes.
 - The address is `https://www.fonti.com`, so the browser opens it without a warning about an insecure site. Fonti makes a certificate for that one name, and Windows or macOS asks you once whether your account should trust it. Typing `http://www.fonti.com` leads to the same place.
 - If another program has port 80 or 443, `--port 8080` puts Fonti at `http://www.fonti.com:8080`. That address is `http`, and a browser may warn about it.
-- Sessions end when Fonti stops. `node scripts/install.mjs --open` opens Fonti with a new sign-in link at any time, and `--status` says what is in place.
+- A browser stays signed in when Fonti restarts or is upgraded, until you sign out: the data folder keeps a hash of each session in `sessions`. Opening the address alone shows the sign-in page: `node scripts/install.mjs --open` opens Fonti with a new sign-in link at any time, and `--status` says what is in place.
 - On macOS Fonti starts through your login shell, so export the language model's key in a file that shell reads, such as `~/.zprofile`.
 - `node scripts/uninstall.mjs --purge` also deletes the data folder, after asking.
 - On macOS the install also puts the `fonti` command in `~/.local/bin`, so any new terminal runs the installed build (L2-089).
