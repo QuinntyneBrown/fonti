@@ -3,6 +3,7 @@ Create a GitHub issue in Tutti to let client programs send it jobs:
 - Follow Tutti's own rules for issues, requirements and epics.
 - Goal: any client program can run jobs on Tutti's computers.
 - A client is any outside program; Tutti knows none by name.
+- Clients include web apps on a tablet, phone or computer.
 - Let a client sign in with a token.
 - The owner creates, names and revokes client tokens in Settings.
 - Clients submit jobs through Tutti's existing jobs endpoint.
@@ -13,13 +14,22 @@ Create a GitHub issue in Tutti to let client programs send it jobs:
 - Tutti calls back when a job finishes, fails or is cancelled.
 - Callbacks are signed, so clients can trust where they came from.
 - A client can also follow a job's live event stream.
+- Web apps follow jobs with Server-Sent Events, not WebSockets.
+- Streams accept the token in the address, since browsers can't send headers.
+- Streams resume after a dropped connection, missing no events.
+- A client can find its jobs again after a reload.
 - A client can read a job's output and cancel its jobs.
 - A client sees and changes only the jobs it sent.
 - Each job records which client sent it.
 - The Jobs page shows each job's client.
 - Sending the same job twice, with one key, makes one job.
 - Say plainly when no computer can take a job.
-- Accept client calls from this computer only, never the network.
+- Accept client calls from the home network, with a token.
+- Refuse the internet; only this computer and home Wi-Fi.
+- Answer at the Mac's network name, such as mac-name.local.
+- Serve a certificate for that name that devices can trust.
+- Show the owner how to trust it on Android, iOS, computers.
+- Allow each web app's origin (CORS), set per client token.
 - Document the client API, with examples.
 - Write acceptance tests for every item above.
 - Split the work into small slices under one epic.
