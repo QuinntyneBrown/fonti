@@ -42,12 +42,17 @@ public static class FontiWeb
             json.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
         register(builder.Services);
         builder.Services.AddHostedService<AgentRecovery>();
+        builder.Services.AddSignalR().AddJsonProtocol(json =>
+            json.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
+        builder.Services.AddHostedService<Live.LiveChanges>();
 
         var app = builder.Build();
         app.UseMiddleware<SecurityHeaders>();
         app.UseMiddleware<HostCheck>();
         app.UseMiddleware<ServerErrors>();
         app.UseMiddleware<RequestGuard>();
+        app.UseWebSockets();
+        app.MapHub<Live.FontiHub>(Live.FontiHub.Path);
         SessionEndpoints.Map(app);
         LiveEndpoints.Map(app);
         SourceEndpoints.Map(app);

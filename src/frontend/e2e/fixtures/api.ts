@@ -1,5 +1,5 @@
 import type { CampaignListDto, DashboardDto, JobPageDto, ProfileListDto, SettingsDto, SourceOverviewDto, SourcePageDto, TaggedPageDto } from '@fonti/api';
-import { test as base, type Page, type Route } from '@playwright/test';
+import { test as base, expect, type Page, type Route, type WebSocketRoute } from '@playwright/test';
 import { serveApp } from './app';
 
 type Handler = (route: Route) => Promise<void> | void;
@@ -122,7 +122,7 @@ export class FakeApi {
   }
 
   async install(): Promise<void> {
-    await this.page.addInitScript(fakeEventSource);
+    await this.page.routeWebSocket('**/api/hub', (socket) => this.connect(socket));
     await this.page.route('**/api/**', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -179,89 +179,47 @@ export class FakeApi {
     return this.requests.get(`${method} ${path}`) ?? [];
   }
 
-  /** Sends a server-sent event on /api/stream, as Fonti does when a source, job or campaign changes. */
+  /** Tells the page through /api/hub, as Fonti does when a source, job or campaign changes; `stopping` as fonti serve does when it stops. */
   async push(type: string, data: unknown): Promise<void> {
-    await this.page.waitForFunction(() => (window as unknown as FakeWindow).__fontiStreams?.some((s) => s.readyState === 1));
-    await this.page.evaluate(([type, data]) => (window as unknown as FakeWindow).__fontiPush(type, data), [type, JSON.stringify(data)] as const);
+    await expect.poll(() => this.hubs.filter((h) => h.open).length, { message: 'No page is connected to /api/hub' }).toBeGreaterThan(0);
+    const message = type === 'stopping' ? { type: 1, target: 'stopping', arguments: [] } : type === 'job' && data && typeof data === 'object' && 'id' in data
+      ? { type: 1, target: 'job', arguments: [data] }
+      : { type: 1, target: 'changed', arguments: [type] };
+    for (const hub of this.hubs.filter((h) => h.open)) hub.socket.send(JSON.stringify(message) + RS);
   }
 
-  /** Breaks /api/stream, as a stopped `fonti serve` does. */
+  /** Drops /api/hub, as a stopped `fonti serve` does. */
   async disconnect(): Promise<void> {
-    await this.page.evaluate(() => (window as unknown as FakeWindow).__fontiDisconnect());
+    await expect.poll(() => this.hubs.filter((h) => h.open).length, { message: 'No page is connected to /api/hub' }).toBeGreaterThan(0);
+    for (const hub of this.hubs.filter((h) => h.open)) {
+      hub.open = false;
+      await hub.socket.close({ code: 1006 });
+    }
   }
-}
 
-interface FakeStream {
-  readyState: number;
-}
+  private readonly hubs: { socket: WebSocketRoute; open: boolean }[] = [];
 
-interface FakeWindow {
-  __fontiStreams?: FakeStream[];
-  __fontiPush(type: string, data: string): void;
-  __fontiDisconnect(): void;
-}
-
-/**
- * Runs in the page before the app. A response can only be sent whole, so /api/stream is answered by
- * this stand-in for EventSource, which the test drives with push and disconnect. Other addresses
- * use the real EventSource, and so reach the fake API, which fails the test.
- */
-function fakeEventSource(): void {
-  const Real = window.EventSource;
-  const streams: (EventTarget & { readyState: number; onopen?: unknown; onmessage?: unknown; onerror?: unknown })[] = [];
-  const fire = (stream: (typeof streams)[number], event: Event) => {
-    stream.dispatchEvent(event);
-    const handler = (stream as unknown as Record<string, unknown>)[`on${event.type}`];
-    if (typeof handler === 'function') handler.call(stream, event);
-  };
-
-  class FakeEventSource extends EventTarget {
-    static readonly CONNECTING = 0;
-    static readonly OPEN = 1;
-    static readonly CLOSED = 2;
-    readyState = 0;
-    readonly withCredentials = false;
-    onopen: unknown = null;
-    onmessage: unknown = null;
-    onerror: unknown = null;
-
-    constructor(readonly url: string) {
-      super();
-      streams.push(this);
-      // Not setTimeout, which page.clock stops: the stream opens whether or not the test moves the clock.
-      queueMicrotask(() => {
-        if (this.readyState === 0) {
-          this.readyState = 1;
-          fire(this, new Event('open'));
+  /** Answers SignalR's handshake and its pings, as the hub does, so no server is needed. */
+  private connect(socket: WebSocketRoute): void {
+    const hub = { socket, open: false };
+    this.hubs.push(hub);
+    socket.onMessage((text) => {
+      for (const frame of String(text).split(RS).filter(Boolean)) {
+        const message = JSON.parse(frame) as { protocol?: string; type?: number };
+        if (message.protocol) {
+          socket.send('{}' + RS);
+          hub.open = true;
+        } else if (message.type === 6) {
+          socket.send(JSON.stringify({ type: 6 }) + RS);
         }
-      });
-    }
-
-    close(): void {
-      this.readyState = 2;
-    }
+      }
+    });
+    socket.onClose(() => (hub.open = false));
   }
-
-  const Stand = function (this: unknown, url: string | URL, init?: EventSourceInit) {
-    const address = new URL(url, location.href);
-    return address.origin === location.origin && address.pathname === '/api/stream'
-      ? new FakeEventSource(address.href)
-      : new Real(url, init);
-  } as unknown as typeof EventSource;
-  Object.assign(Stand, { CONNECTING: 0, OPEN: 1, CLOSED: 2 });
-  window.EventSource = Stand;
-
-  Object.assign(window, {
-    __fontiStreams: streams,
-    __fontiPush: (type: string, data: string) =>
-      streams.filter((s) => s.readyState === 1).forEach((s) => fire(s, new MessageEvent(type, { data }))),
-    __fontiDisconnect: () =>
-      streams.filter((s) => s.readyState !== 2).forEach((s) => {
-        s.readyState = 2;
-        fire(s, new Event('error'));
-      }),
-  });
 }
+
+/** Ends each SignalR message. */
+const RS = '\u001e';
 
 /**
  * Every test gets the built app and the fake API, whether or not it asks for them.

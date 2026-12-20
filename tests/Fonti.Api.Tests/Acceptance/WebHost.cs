@@ -9,6 +9,7 @@ using Fonti.Testing;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -87,6 +88,38 @@ internal sealed class WebHost : IAsyncDisposable
         var server = (TestServer)app.Services.GetRequiredService<IServer>();
         var jar = new CookieJar(server.CreateHandler());
         return new Browser(new HttpClient(jar) { BaseAddress = new Uri($"http://{host}/") }, jar);
+    }
+
+    /// <summary>A connection to /api/hub over WebSockets, as a page makes it, with the cookies and the Origin given.</summary>
+    public HubConnection Hub(IReadOnlyDictionary<string, string> cookies, string? origin = Origin, string address = "127.0.0.1:4590")
+    {
+        var server = (TestServer)app.Services.GetRequiredService<IServer>();
+        return new HubConnectionBuilder()
+            .WithUrl($"http://{address}/api/hub", options =>
+            {
+                options.SkipNegotiation = true;
+                options.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets;
+                options.WebSocketFactory = async (context, cancellationToken) =>
+                {
+                    var client = server.CreateWebSocketClient();
+                    client.ConfigureRequest = request =>
+                    {
+                        request.Headers.Host = address;
+                        if (cookies.Count > 0)
+                        {
+                            request.Headers.Cookie = string.Join("; ", cookies.Select(c => $"{c.Key}={c.Value}"));
+                        }
+
+                        if (origin is not null)
+                        {
+                            request.Headers.Origin = origin;
+                        }
+                    };
+                    return await client.ConnectAsync(context.Uri, cancellationToken);
+                };
+            })
+            .AddJsonProtocol(json => json.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()))
+            .Build();
     }
 
     /// <summary>Opens the sign-in link, as the page does, and returns the CSRF token it was given.</summary>

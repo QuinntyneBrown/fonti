@@ -16,6 +16,6 @@ Rel(owner, cli, "fonti serve")
 Rel(cli, api, "Starts")
 Rel(cli, worker, "Starts")
 Rel(owner, spa, "Uses")
-Rel(spa, api, "JSON and server-sent events", "HTTP over loopback")
+Rel(spa, api, "JSON, and SignalR on /api/hub", "HTTP and WebSockets over loopback")
 Rel(api, db, "Reads and writes")
 @enduml

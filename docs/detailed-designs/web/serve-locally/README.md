@@ -41,7 +41,7 @@
   - `SessionService` and `provideFontiApi` in `@fonti/api`. Angular's XSRF support sends `X-Fonti-Xsrf`. An interceptor sends a 401 to the sign-in page, and reports a 500 while a page loads.
   - `SignInPage` in `@fonti/settings`, with four states: signing in, used, missing link and no answer.
   - The shell in the application uses `fn-app-shell` from `@fonti/components`: the rail from 768 px, the header and bottom bar below. It routes the navigation's plain links without loading the application again, keeps the appearance chosen, and shows the not-found and server-error pages.
-- **Later slices** — `EventsStream`, `/api/stream`, which pushes changes within 2 seconds (L2-057), comes with #30.
+- **Live changes** — the SignalR hub `/api/hub` pushes changes within 2 seconds (L2-057, L2-091). `RequestGuard` lets a page connect only with the session cookie and an `Origin` of this server, because a WebSocket is not bound by the browser's same-origin rules.
 
 ## Requirements
 
