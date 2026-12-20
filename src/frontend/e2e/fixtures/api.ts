@@ -74,7 +74,6 @@ export const DEFAULT_SETTINGS: SettingsDto = {
   maxRequestsPerDay: 20000,
   model: 'claude-sonnet-5-5',
   models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'],
-  modelKeyEnv: 'ANTHROPIC_API_KEY',
   maxTokensPerDay: 2000000,
   userAgent: 'Fonti/0.1',
   file: '~/.fonti/config.json',

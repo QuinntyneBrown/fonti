@@ -85,9 +85,6 @@ public static class InfrastructureServices
         return services;
     }
 
-    /// <summary>Sends requests to the language model's service. They are logged and counted like any other.</summary>
-    public static HttpMessageHandler CreateServiceTransport(IServiceProvider provider) => Logged(provider, new SocketsHttpHandler());
-
     private static RequestLogHandler Logged(IServiceProvider provider, HttpMessageHandler inner) =>
         new(provider.GetRequiredService<ILogger<RequestLogHandler>>(), provider.GetRequiredService<TimeProvider>()) { InnerHandler = inner };
 }

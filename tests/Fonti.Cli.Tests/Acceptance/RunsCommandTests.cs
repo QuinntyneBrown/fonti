@@ -62,7 +62,15 @@ public class RunsCommandTests
     [Fact]
     public void A_configured_secret_is_masked_in_what_a_command_prints()
     {
-        using var home = new TemporaryHome { Variables = { ["ANTHROPIC_API_KEY"] = "claude-not-a-real-key" } };
+        using var home = new TemporaryHome { Variables = { ["TPL_API_KEY"] = "claude-not-a-real-key" } };
+        CliRunner.Run(home, "sources");
+        using (var catalog = home.Catalog.CreateDbContext())
+        {
+            var source = new Fonti.Domain.Sources.Source("Library", new Uri("https://library.example/api"), Fonti.Domain.Sources.SourceType.JsonApi);
+            source.UseApiKey(new Fonti.Domain.Secrets.SecretRef("TPL_API_KEY"));
+            catalog.Add(source);
+            catalog.SaveChanges();
+        }
 
         var result = CliRunner.Run(home, "config", "set", "model", "claude-not-a-real-key");
 

@@ -68,7 +68,6 @@ class FontiSettings {
   +double DelaySeconds
   +int MaxRequestsPerDay
   +string Model
-  +string ModelKeyEnv
   +int MaxTokensPerDay
 }
 class Setting {

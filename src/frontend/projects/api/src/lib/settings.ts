@@ -13,8 +13,6 @@ export interface SettingsDto {
   model: string;
   /** The models to choose from, the one set among them. */
   models: string[];
-  /** The environment variable that holds the model's key; Fonti never stores the key. */
-  modelKeyEnv: string;
   maxTokensPerDay: number;
   /** What every request says before the contact, such as Fonti/0.1. */
   userAgent: string;

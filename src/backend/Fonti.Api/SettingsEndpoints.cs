@@ -50,7 +50,7 @@ public static class SettingsEndpoints
     private static SettingsView View(FontiSettings settings, WebOptions options) => new(
         settings.Contact, settings.DelaySeconds, settings.MaxRequestsPerDay, settings.Model,
         [.. Models.Contains(settings.Model) ? Models : Models.Prepend(settings.Model)],
-        settings.ModelKeyEnv, settings.MaxTokensPerDay, $"Fonti/{string.Join('.', options.Version.Split('.').Take(2))}", options.Shown("config.json"), options.Shown(),
+        settings.MaxTokensPerDay, $"Fonti/{string.Join('.', options.Version.Split('.').Take(2))}", options.Shown("config.json"), options.Shown(),
         options.Address);
 }
 
@@ -60,7 +60,7 @@ public static class SettingsEndpoints
 /// <param name="DataFolder">Such as ~/.fonti.</param>
 /// <param name="Address">Where the web interface listens, such as 127.0.0.1:4590.</param>
 public sealed record SettingsView(
-    string? Contact, double DelaySeconds, int MaxRequestsPerDay, string Model, IReadOnlyList<string> Models, string ModelKeyEnv,
+    string? Contact, double DelaySeconds, int MaxRequestsPerDay, string Model, IReadOnlyList<string> Models,
     int MaxTokensPerDay, string UserAgent, string File, string DataFolder, string Address);
 
 /// <summary>The settings the Settings screen saves, as the owner typed them; each is checked by its rule.</summary>

@@ -21,9 +21,8 @@ public sealed class SaveSettingsHandler(ISettingsStore store)
         var errors = new Dictionary<string, string>();
         foreach (var (key, text) in values)
         {
-            if (Setting.Find(key) is not { } setting || key == "model-key-env")
+            if (Setting.Find(key) is not { } setting)
             {
-                // The key's variable is named in config.json or with fonti config set, never in the browser.
                 errors[key] = "This setting can't be changed here.";
                 continue;
             }

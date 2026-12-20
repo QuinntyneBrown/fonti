@@ -103,7 +103,7 @@ Fonti collects dated events only. It gives no medical advice and builds no direc
 - [Git](https://git-scm.com/).
 - The [.NET 10 SDK](https://dotnet.microsoft.com/download) to build the `fonti` command.
 - [Node.js 22](https://nodejs.org/) to build the web interface.
-- An API key for the language model you choose. Fonti reads it from an environment variable and never stores it.
+- [Claude Code](https://claude.com/claude-code), installed and signed in once with `claude`. Fonti queues its language-model work for the Claude Code agent on this computer, which uses your own Claude account. Fonti needs no API key.
 
 ### Installation
 
@@ -143,8 +143,7 @@ The first command you run creates the data folder and the catalog (`fonti.db`).
 | Data folder | `FONTI_HOME` environment variable | Defaults to `~/.fonti`. Holds the catalog, settings, profiles, output, adapters and logs. |
 | Contact | `fonti config set contact <email-or-url>` | **Required.** Fonti makes no request until a contact is set. Every request identifies itself as `Fonti/<version> (+<contact>)`. |
 | Request limits | `fonti config set delay <seconds>` and `fonti config set max-requests-per-day <number>` | At least 1 second between requests to one host, and 20,000 requests a day for a campaign by default. |
-| Language model | `fonti config set model <name>` and `fonti config set max-tokens-per-day <number>` | A Claude model, version 4.6 or later. `claude-sonnet-5-5` by default. Discovery also uses Claude’s web search, which Anthropic charges for separately. |
-| Language model API key | An environment variable, named with `fonti config set model-key-env <NAME>` | `ANTHROPIC_API_KEY` by default. Used for discovery, terms verdicts and adapter generation. It is never stored in the catalog, output or logs. |
+| Language model | `fonti config set model <name>` and `fonti config set max-tokens-per-day <number>` | A Claude model, version 4.6 or later. `claude-sonnet-5-5` by default. The Claude Code agent (`fonti agent`) answers with it, signed in with your own Claude account; discovery uses Claude Code’s web search. No API key is needed. |
 | Source API keys | Environment variables, or `dotnet user-secrets set <NAME> <value> --id fonti` | The catalog stores only the name, never the key. |
 | Import targets | `fonti target add <name> --kind sqlite --path <file>` | Connection strings for PostgreSQL and SQL Server come from environment variables. |
 
@@ -199,7 +198,6 @@ node scripts/uninstall.mjs   # removes it, and keeps your data
 - The address is `https://www.fonti.com`, so the browser opens it without a warning about an insecure site. Fonti makes a certificate for that one name, and Windows or macOS asks you once whether your account should trust it. Typing `http://www.fonti.com` leads to the same place.
 - If another program has port 80 or 443, `--port 8080` puts Fonti at `http://www.fonti.com:8080`. That address is `http`, and a browser may warn about it.
 - A browser stays signed in when Fonti restarts or is upgraded, until you sign out: the data folder keeps a hash of each session in `sessions`. Opening the address alone shows the sign-in page: `node scripts/install.mjs --open` opens Fonti with a new sign-in link at any time, and `--status` says what is in place.
-- On macOS Fonti starts through your login shell, so export the language model's key in a file that shell reads, such as `~/.zprofile`.
 - On macOS the install also starts `fonti agent` in your login session (`com.fonti.agent`, L2-095). It takes Fonti's agent jobs and has the Claude Code installed on this computer answer them, signed in with your own Claude account, with no API key. Install Claude Code and run `claude` once to sign in. Its log is `logs/agent.log` in the data folder.
 - `node scripts/uninstall.mjs --purge` also deletes the data folder, after asking.
 - On macOS the install also puts the `fonti` command in `~/.local/bin`, so any new terminal runs the installed build (L2-089).

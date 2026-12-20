@@ -60,7 +60,7 @@ internal sealed class CliContext(
     {
         registered
             .AddFontiInfrastructure(environment, verbose ? error : null)
-            .AddFontiAgent(InfrastructureServices.CreateServiceTransport)
+            .AddFontiAgent()
             .AddFontiAdapters()
             .AddFontiApplication();
         registered.AddSingleton<IAgentHubFactory, Agent.SignalRAgentHubFactory>();

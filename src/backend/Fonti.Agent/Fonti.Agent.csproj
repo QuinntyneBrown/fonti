@@ -6,7 +6,6 @@
 
   <ItemGroup>
     <PackageReference Include="AngleSharp" Version="1.11.1" />
-    <PackageReference Include="Anthropic" Version="13.22.0" />
   </ItemGroup>
 
   <PropertyGroup>

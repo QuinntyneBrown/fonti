@@ -231,12 +231,12 @@ public sealed class CampaignTests : IDisposable
     [Fact]
     public void A_campaign_that_is_not_set_up_stops_at_its_first_step_instead_of_failing_every_step()
     {
-        Steps.OnStep = _ => throw new Fonti.Application.SetupException("ANTHROPIC_API_KEY is not set.");
+        Steps.OnStep = _ => throw new Fonti.Application.SetupException("The Claude Code agent is not running.");
 
         var result = CliRunner.Run(home, "campaign", "start", Profile);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.Contains("ANTHROPIC_API_KEY is not set.", result.Error);
+        Assert.Contains("The Claude Code agent is not running.", result.Error);
         Assert.Single(Steps.Ran);
         Assert.Equal(("Stopped", 0), (Status().GetProperty("state").GetString(), Status().GetProperty("stepsDone").GetInt32()));
     }
