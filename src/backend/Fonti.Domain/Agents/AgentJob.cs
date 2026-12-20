@@ -70,6 +70,23 @@ public sealed class AgentJob(AgentJobKind kind, string instructions, string data
 
     public bool IsActive => Status is AgentJobStatus.Queued or AgentJobStatus.Running;
 
+    public TuttiDelivery? Delivery { get; private set; }
+
+    public bool FellBack { get; private set; }
+
+    public void Route(TuttiDelivery delivery) => Delivery = delivery;
+
+    public void FallBack()
+    {
+        if (Delivery is not { SubmittedAt: null } || Status != AgentJobStatus.Queued)
+        {
+            throw new InvalidOperationException("Only unsubmitted work can run here.");
+        }
+
+        Delivery = null;
+        FellBack = true;
+    }
+
     public void Claim(DateTimeOffset at)
     {
         if (Status != AgentJobStatus.Queued)
@@ -107,3 +124,8 @@ public sealed class AgentJob(AgentJobKind kind, string instructions, string data
         EndedAt = at;
     }
 }
+
+/// <summary>Immutable checkpoint. Null on a local job. Never contains credentials.</summary>
+public sealed record TuttiDelivery(string Address, string Key, bool AllowFallback,
+    string? ClientId = null, DateTimeOffset? SubmittedAt = null, int? Port = null,
+    Guid? RemoteId = null, string? Cursor = null);

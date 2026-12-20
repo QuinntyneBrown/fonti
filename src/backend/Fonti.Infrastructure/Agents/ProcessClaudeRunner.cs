@@ -148,6 +148,7 @@ public sealed class ProcessClaudeRunner(Func<string, string?> environment, DataF
         }
 
         // Claude Code would use a key it found before the owner's sign-in. Fonti uses none (L2-096).
+        start.Environment.Remove("TUTTI_TOKEN");
         start.Environment.Remove("ANTHROPIC_API_KEY");
         start.Environment.Remove("ANTHROPIC_AUTH_TOKEN");
 

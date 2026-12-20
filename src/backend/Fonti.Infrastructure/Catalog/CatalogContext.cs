@@ -161,6 +161,9 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
             job.Property(j => j.Result);
             job.Property(j => j.Reason);
             job.Property(j => j.Tokens);
+            job.Property(j => j.Delivery).HasConversion(
+                value => System.Text.Json.JsonSerializer.Serialize(value, (System.Text.Json.JsonSerializerOptions?)null),
+                json => System.Text.Json.JsonSerializer.Deserialize<Fonti.Domain.Agents.TuttiDelivery>(json, (System.Text.Json.JsonSerializerOptions?)null));
             job.HasIndex(j => new { j.Status, j.Number });
             job.HasIndex(j => j.Hash);
         });

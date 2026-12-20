@@ -13,7 +13,7 @@ namespace Fonti.Agent.ClaudeCode;
 /// It waits for the job to end, told by the queue in this process or reading the catalog every second
 /// from another, such as fonti discover in a terminal.
 /// </summary>
-public sealed partial class QueuedAgentModel(AgentQueue queue, AgentHeartbeats heartbeats, TimeProvider clock, ILogger<QueuedAgentModel> log) : ILanguageModel
+public sealed partial class QueuedAgentModel(IAgentQueue queue, AgentHeartbeats heartbeats, TimeProvider clock, ILogger<QueuedAgentModel> log) : ILanguageModel
 {
     public const string NotRunning = "The Claude Code agent is not running. Install it with node scripts/install.mjs.";
 
@@ -57,7 +57,7 @@ public sealed partial class QueuedAgentModel(AgentQueue queue, AgentHeartbeats h
 
     private async Task<JsonElement> AnswerAsync(AgentRequest request, CancellationToken cancellationToken)
     {
-        if (!heartbeats.IsOnline)
+        if (!heartbeats.IsOnline && !await queue.UsesTuttiAsync(cancellationToken))
         {
             throw new ModelException(NotRunning);
         }

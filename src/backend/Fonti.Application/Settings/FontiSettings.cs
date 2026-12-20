@@ -12,6 +12,12 @@ public sealed record FontiSettings
     /// <summary>The most requests a campaign makes in one local day.</summary>
     public int MaxRequestsPerDay { get; init; } = 20_000;
 
+    public string AgentQueue { get; init; } = "here";
+
+    public string TuttiAddress { get; init; } = "https://tutti.local";
+
+    public string TuttiFallback { get; init; } = "wait";
+
     public string Model { get; init; } = "claude-sonnet-5-5";
 
 

@@ -6,8 +6,20 @@ namespace Fonti.Application.Agents;
 /// The agent's job queue (L2-090). Only fonti serve holds it, so one lock is enough to make sure two
 /// claims never get the same job and a question asked twice makes one job.
 /// </summary>
-public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock)
+public interface IAgentQueue
 {
+    event Action<AgentJob>? Changed;
+    Task<AgentJob> EnqueueAsync(AgentRequest request, CancellationToken cancellationToken);
+    Task<AgentJob?> FindAsync(string id, CancellationToken cancellationToken);
+    Task<AgentJob> FailAsync(string id, string reason, CancellationToken cancellationToken);
+    Task<bool> UsesTuttiAsync(CancellationToken cancellationToken);
+}
+
+public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock, Settings.ISettingsStore? settings = null) : IAgentQueue
+{
+    public async Task<bool> UsesTuttiAsync(CancellationToken cancellationToken) =>
+        settings != null && (await settings.LoadAsync(cancellationToken)).AgentQueue == "tutti";
+
     public const string Restarted = "Stopped by a restart";
 
     private readonly SemaphoreSlim gate = new(1, 1);
@@ -31,6 +43,11 @@ public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock)
             }
 
             job = new AgentJob(request.Kind, request.Instructions, request.Data, request.Schema, request.Tools, hash, clock.GetUtcNow());
+            if (settings != null && await settings.LoadAsync(cancellationToken) is { AgentQueue: "tutti" } config)
+            {
+                job.Route(new TuttiDelivery(config.TuttiAddress, Guid.NewGuid().ToString("N"), config.TuttiFallback == "here"));
+            }
+
             await store.AddAsync(job, cancellationToken);
         }
         finally
@@ -78,6 +95,7 @@ public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock)
     {
         foreach (var job in await store.RunningAsync(cancellationToken))
         {
+            if (job.Delivery != null) continue;
             job.Fail(Restarted, clock.GetUtcNow());
             await store.UpdateAsync(job, cancellationToken);
         }
