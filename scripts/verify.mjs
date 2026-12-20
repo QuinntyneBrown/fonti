@@ -69,7 +69,7 @@ function changedAreas() {
   const touches = (...prefixes) => files.some((file) => prefixes.some((prefix) => file.startsWith(prefix)));
   const shared = touches('scripts/', '.github/workflows/');
   return {
-    backend: shared || touches('src/backend/', 'tests/', 'profiles/', 'docs/schema/', 'Directory.', 'global.json'),
+    backend: shared || touches('src/backend/', 'tests/', 'profiles/', 'docs/schema/', 'Directory.', 'global.json', 'VERSION'),
     frontend: shared || touches('src/frontend/', 'docs/design-system/assets/'),
   };
 }
@@ -103,7 +103,7 @@ function oneAtATime(run) {
 async function verifyBackend() {
   // The scripts' own tests take a second, and run beside the build. They run nothing as an administrator.
   await Promise.all([
-    step('scripts test', 'node --test scripts/test/installing.test.mjs'),
+    step('scripts test', 'node --test scripts/test/installing.test.mjs scripts/test/versioning.test.mjs scripts/test/deploying.test.mjs'),
     step('backend build', 'dotnet build src/backend/Fonti.sln --nologo -p:FontiWithoutInterface=true'),
   ]);
   await oneAtATime(() => step('backend test', 'dotnet test src/backend/Fonti.sln --nologo --no-build'));

@@ -18,10 +18,29 @@ public sealed partial class RunLogFiles(DataFolder folder, TimeProvider clock) :
         List<RunLogLine> lines = [];
         var first = DateOnly.FromDateTime(run.StartedAt.ToLocalTime().Date).AddDays(-1);
         var last = DateOnly.FromDateTime((run.EndedAt ?? clock.GetUtcNow()).ToLocalTime().Date).AddDays(1);
-        for (var day = first; day <= last && lines.Count < IRunLog.Most; day = day.AddDays(1))
+        List<string> near = [];
+        for (var day = first; day <= last; day = day.AddDays(1))
         {
-            var path = Path.Combine(folder.Logs, $"fonti-{day.ToString("yyyyMMdd", CultureInfo.InvariantCulture)}.log");
-            if (!File.Exists(path))
+            near.Add(Path.Combine(folder.Logs, $"fonti-{day.ToString("yyyyMMdd", CultureInfo.InvariantCulture)}.log"));
+        }
+
+        await ReadFilesAsync(near, run.Id, lines, cancellationToken);
+        if (lines.Count == 0 && Directory.Exists(folder.Logs))
+        {
+            // The log names its files by the computer's date, which may not be the day the run's clock gave:
+            // after the clock or the time zone changed, or in a test with a clock of its own. Then every kept file is read, newest first.
+            var rest = Directory.GetFiles(folder.Logs, "fonti-*.log").Except(near).OrderDescending().ToList();
+            await ReadFilesAsync(rest, run.Id, lines, cancellationToken);
+        }
+
+        return lines;
+    }
+
+    private static async Task ReadFilesAsync(IEnumerable<string> paths, string runId, List<RunLogLine> lines, CancellationToken cancellationToken)
+    {
+        foreach (var path in paths)
+        {
+            if (lines.Count >= IRunLog.Most || !File.Exists(path))
             {
                 continue;
             }
@@ -31,14 +50,12 @@ public sealed partial class RunLogFiles(DataFolder folder, TimeProvider clock) :
             using var reader = new StreamReader(stream);
             while (lines.Count < IRunLog.Most && await reader.ReadLineAsync(cancellationToken) is { } text)
             {
-                if (Parse(text, run.Id) is { } line)
+                if (Parse(text, runId) is { } line)
                 {
                     lines.Add(line);
                 }
             }
         }
-
-        return lines;
     }
 
     /// <summary>The rendered message quotes each text value, as "GET" "https://…": the run page shows them plain.</summary>

@@ -201,6 +201,11 @@ node scripts/uninstall.mjs   # removes it, and keeps your data
 - Sessions end when Fonti stops. `node scripts/install.mjs --open` opens Fonti with a new sign-in link at any time, and `--status` says what is in place.
 - On macOS Fonti starts through your login shell, so export the language model's key in a file that shell reads, such as `~/.zprofile`.
 - `node scripts/uninstall.mjs --purge` also deletes the data folder, after asking.
+- On macOS the install also puts the `fonti` command in `~/.local/bin`, so any new terminal runs the installed build (L2-089).
+- On macOS each change that reaches main is deployed here (L2-088): a push to main, or a pull request merged with `ship.mjs` or on GitHub. A `launchd` agent fetches, builds `origin/main` in a worktree of its own in the install folder and upgrades Fonti. Its log is `logs/deploy.log` in the data folder. `--no-deploy` turns it off.
+- `VERSION` holds Fonti's version, and every change raises it: `ship.mjs` raises the patch if the branch has not (L2-087). `--status` shows the version that is installed.
+- `node scripts/install.mjs --name fonti.local` puts Fonti at `https://fonti.local`. A later upgrade or deploy keeps the name.
+- On macOS, if another program already has port 80 or 443, the name leads to loopback addresses of Fonti's own, `127.0.0.70` and `fd66:6f6e:7469::1`, and only those are forwarded to Fonti, so both work. Without a terminal, as in a deploy, macOS asks for the administrator's password in a window of its own.
 
 | Screen | What you can do |
 |---|---|
@@ -355,7 +360,7 @@ fonti/
 │   │                      Fonti.Domain, Fonti.Infrastructure, Fonti.Agent, Fonti.Adapters
 │   └── frontend/          Angular workspace: the fonti app and one library per area
 ├── tests/                 Fonti.*.Tests, one per backend project, and Fonti.Cli.Memory.Tests
-├── scripts/               verify.mjs, ship.mjs, start.mjs and stop.mjs, install.mjs and uninstall.mjs
+├── scripts/               verify.mjs, ship.mjs, start.mjs and stop.mjs, install.mjs, uninstall.mjs and deploy.mjs
 ├── AGENTS.md              instructions for coding agents (CLAUDE.md and GEMINI.md import it)
 └── README.md
 ```

@@ -114,11 +114,14 @@ test('a source that cannot run says why, and Clear and retry queues one that nee
 });
 
 test('Run all due lists what is due and what is skipped, then queues them', async ({ page, api }) => {
+  // At noon, so that an hour ago is still today: in the first hour of the day it read "due yesterday".
+  const now = new Date('2026-12-17T12:00:00').getTime();
+  await page.clock.install({ time: now });
   api.json('GET', '/api/jobs', jobs([SUCCEEDED]));
   api.json('GET', '/api/jobs/due', {
     due: [
-      { id: 'src_0002', name: 'Toronto Public Library · programs', host: 'tpl.example', dueAt: new Date(Date.now() - 3_600_000).toISOString() },
-      { id: 'src_0010', name: 'Brampton Library · events', host: 'bramptonlibrary.example', dueAt: new Date(Date.now() - 20 * 60_000).toISOString() },
+      { id: 'src_0002', name: 'Toronto Public Library · programs', host: 'tpl.example', dueAt: new Date(now - 3_600_000).toISOString() },
+      { id: 'src_0010', name: 'Brampton Library · events', host: 'bramptonlibrary.example', dueAt: new Date(now - 20 * 60_000).toISOString() },
     ],
     skipped: 1,
   });

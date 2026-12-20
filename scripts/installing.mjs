@@ -18,6 +18,14 @@ export const HTTP_PORT = 80;
 export const HTTPS_PORT = 443;
 export const DEFAULT_SERVICE = 'Fonti';
 
+/**
+ * The loopback addresses the name leads to on macOS when another program holds ports 80 and 443 on
+ * every address, as a web server for another app may: the port forward then takes these two only.
+ */
+export const OWN_V4 = '127.0.0.70';
+export const OWN_V6 = 'fd66:6f6e:7469::1';
+export const loopbackOf = (own) => (own ? [OWN_V4, OWN_V6] : ['127.0.0.1', '::1']);
+
 const BEGIN = '# >>> fonti';
 const END = '# <<< fonti';
 
@@ -97,15 +105,16 @@ export function withoutHostsBlock(text) {
   return lines.join(eol);
 }
 
-/** The hosts file with one block that points the name at this computer, whatever block it had. */
-export function withHostsBlock(text, name) {
+/** The hosts file with one block that points the name at this computer, whatever block it had. `own` takes Fonti's own loopback addresses. */
+export function withHostsBlock(text, name, own = false) {
   if (!validName(name)) {
     throw new InstallError(`"${name}" is not a host name such as ${DEFAULT_NAME}.`);
   }
 
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const rest = withoutHostsBlock(text);
-  const block = [`${BEGIN}: added by scripts/install.mjs, removed by scripts/uninstall.mjs`, `127.0.0.1 ${name}`, `::1 ${name}`, END];
+  const [v4, v6] = loopbackOf(own);
+  const block = [`${BEGIN}: added by scripts/install.mjs, removed by scripts/uninstall.mjs`, `${v4} ${name}`, `${v6} ${name}`, END];
   return `${rest}${rest === '' || rest.endsWith('\n') ? '' : eol}${block.join(eol)}${eol}`;
 }
 
@@ -120,7 +129,8 @@ export function hostsName(text) {
 
   const names = lines.slice(first + 1, last).map((line) => line.split(/\s+/));
   const name = names[0]?.[1] ?? null;
-  return names.length === 2 && names[0][0] === '127.0.0.1' && names[1][0] === '::1' && names[1][1] === name ? name : null;
+  const pairs = [loopbackOf(false), loopbackOf(true)];
+  return names.length === 2 && pairs.some(([v4, v6]) => names[0][0] === v4 && names[1][0] === v6) && names[1][1] === name ? name : null;
 }
 
 /** A line outside Fonti's block that already sends the name somewhere else, or null. The first line for a name wins, so the block would not. */
@@ -128,7 +138,7 @@ export function hostsConflict(text, name) {
   const wanted = name.toLowerCase();
   for (const line of withoutHostsBlock(text).split(/\r?\n/)) {
     const [address, ...names] = line.split('#')[0].trim().split(/\s+/);
-    if (address && names.some((other) => other.toLowerCase() === wanted) && !['127.0.0.1', '::1'].includes(address)) {
+    if (address && names.some((other) => other.toLowerCase() === wanted) && ![...loopbackOf(false), ...loopbackOf(true)].includes(address)) {
       return line.trim();
     }
   }
@@ -300,10 +310,14 @@ ${strings([planned.shell, '-lc', 'exec "$0" "$@"', planned.command, ...planned.s
   <string>${xml(planned.log)}</string>`);
 }
 
-/** The rules that send the port in the address to the port Fonti listens on, and 443 to its HTTPS port if it has one, on this computer's own addresses only. */
-export function forwardRules(from, to, secureTo = null) {
-  const rules = (a, b) => `rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port ${a} -> 127.0.0.1 port ${b}\n`
-    + `rdr pass on lo0 inet6 proto tcp from any to ::1 port ${a} -> ::1 port ${b}\n`;
+/**
+ * The rules that send the port in the address to the port Fonti listens on, and 443 to its HTTPS port if it has one, on this computer's own addresses only.
+ * With `own`, only Fonti's own loopback addresses are forwarded, so that another program can keep those ports on the rest.
+ */
+export function forwardRules(from, to, secureTo = null, own = false) {
+  const [v4, v6] = loopbackOf(own);
+  const rules = (a, b) => `rdr pass on lo0 inet proto tcp from any to ${v4} port ${a} -> 127.0.0.1 port ${b}\n`
+    + `rdr pass on lo0 inet6 proto tcp from any to ${v6} port ${a} -> ::1 port ${b}\n`;
   return rules(from, to) + (secureTo ? rules(HTTPS_PORT, secureTo) : '');
 }
 
@@ -312,13 +326,16 @@ export const forwardFiles = (service) => ({
   daemon: `/Library/LaunchDaemons/${labels(service).forward}.plist`,
 });
 
+/** Adds Fonti's own loopback addresses to lo0, which has only 127.0.0.1 and ::1 when the computer starts. */
+const ALIASES = `/sbin/ifconfig lo0 alias ${OWN_V4} up; /sbin/ifconfig lo0 inet6 ${OWN_V6} prefixlen 128 alias; `;
+
 /** The daemon: load the rules when the computer starts. macOS's own rules already read every anchor under com.apple. */
-export function forwardPlist(service) {
+export function forwardPlist(service, own = false) {
   const { forward, anchor } = labels(service);
   return plist(`  <key>Label</key>
   <string>${xml(forward)}</string>
   <key>ProgramArguments</key>
-${strings(['/bin/sh', '-c', `/sbin/pfctl -a ${anchor} -f ${forwardFiles(service).rules}; /sbin/pfctl -E`])}
+${strings(['/bin/sh', '-c', `${own ? ALIASES : ''}/sbin/pfctl -a ${anchor} -f ${forwardFiles(service).rules}; /sbin/pfctl -E`])}
   <key>RunAtLoad</key>
   <true/>`);
 }
@@ -355,12 +372,13 @@ export function administrator() {
 export function checkStep(step) {
   const safePath = (value) => typeof value === 'string' && value.length > 0 && value.length < 1024 && !/[%"&^!<>|\r\n\0]/.test(value);
   const ok = {
-    'hosts-add': () => validName(step.name),
+    'hosts-add': () => validName(step.name) && (step.own == null || typeof step.own === 'boolean'),
     'hosts-remove': () => true,
     'task-create': () => validService(step.service) && typeof step.user === 'string' && /^[^"<>|&\r\n]{1,256}$/.test(step.user)
       && validName(step.name) && validPort(step.port) && validPort(step.listenPort) && [step.home, step.command, step.linkFile, step.log].every(safePath),
     'task-delete': () => validService(step.service),
-    'forward-install': () => validService(step.service) && validPort(step.from) && validPort(step.to) && (step.secureTo == null || validPort(step.secureTo)),
+    'forward-install': () => validService(step.service) && validPort(step.from) && validPort(step.to) && (step.secureTo == null || validPort(step.secureTo))
+      && (step.own == null || typeof step.own === 'boolean'),
     'forward-remove': () => validService(step.service),
   }[step?.step];
   if (!ok || !ok()) {
@@ -421,7 +439,7 @@ function rootOnly(what) {
 }
 
 const steps = {
-  'hosts-add': (step) => writeHosts((text) => withHostsBlock(text, step.name)),
+  'hosts-add': (step) => writeHosts((text) => withHostsBlock(text, step.name, step.own === true)),
   'hosts-remove': () => writeHosts(withoutHostsBlock),
   'task-create': (step) => {
     const where = { home: step.home, command: step.command, linkFile: step.linkFile, log: step.log };
@@ -444,8 +462,8 @@ const steps = {
     rootOnly('forward a port below 1024');
     const files = forwardFiles(step.service);
     const { forward } = labels(step.service);
-    writeFileSync(files.rules, forwardRules(step.from, step.to, step.secureTo ?? null), { mode: 0o644 });
-    writeFileSync(files.daemon, forwardPlist(step.service), { mode: 0o644 });
+    writeFileSync(files.rules, forwardRules(step.from, step.to, step.secureTo ?? null, step.own === true), { mode: 0o644 });
+    writeFileSync(files.daemon, forwardPlist(step.service, step.own === true), { mode: 0o644 });
     quiet('launchctl', ['bootout', `system/${forward}`]);
     const loaded = quiet('launchctl', ['bootstrap', 'system', files.daemon]);
     if (loaded.status !== 0) {
@@ -464,6 +482,9 @@ const steps = {
     quiet('/sbin/pfctl', ['-a', anchor, '-F', 'all']);
     rmSync(files.daemon, { force: true });
     rmSync(files.rules, { force: true });
+    // Fonti's own loopback addresses, if it had them. Nothing else uses them.
+    quiet('/sbin/ifconfig', ['lo0', '-alias', OWN_V4]);
+    quiet('/sbin/ifconfig', ['lo0', 'inet6', OWN_V6, '-alias']);
   },
 };
 
@@ -537,12 +558,29 @@ function elevate(denied) {
       return true;
     }
 
-    console.log('macOS needs your password to change /etc/hosts and to forward the port. sudo asks for it:');
-    return spawnSync('sudo', [process.execPath, script, '--as-administrator', file], { stdio: 'inherit' }).status === 0;
+    if (process.stdin.isTTY) {
+      console.log('macOS needs your password to change /etc/hosts and to forward the port. sudo asks for it:');
+      return spawnSync('sudo', [process.execPath, script, '--as-administrator', file], { stdio: 'inherit' }).status === 0;
+    }
+
+    // No terminal to type a password in, as when another program or a deploy runs this: macOS's own window asks instead.
+    console.log('macOS will ask for your password, in a window of its own, to change /etc/hosts and to forward the port.');
+    return spawnSync('osascript', ['-e', ADMIN_PROMPT], {
+      stdio: ['ignore', 'inherit', 'inherit'],
+      env: { ...process.env, FONTI_ELEVATE_COMMAND: adminCommand(process.execPath, script, file) },
+    }).status === 0;
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
 }
+
+const shellWord = (value) => `'${String(value).replace(/'/g, `'\\''`)}'`;
+
+/** The command macOS's administrator window runs: install.mjs again, to do the steps in the file and nothing else. */
+export const adminCommand = (node, script, file) => [node, script, '--as-administrator', file].map(shellWord).join(' ');
+
+/** AppleScript that runs that command, which it reads from the environment so that nothing in it needs quoting twice. */
+export const ADMIN_PROMPT = 'do shell script (system attribute "FONTI_ELEVATE_COMMAND") with prompt "Fonti needs to change /etc/hosts and forward its ports." with administrator privileges';
 
 /** What install.mjs does when it was started again as an administrator. */
 export function asAdministrator(file) {
@@ -667,9 +705,29 @@ export function listenerPid(port) {
 
 export const agentFile = (where, service) => path.join(where.agents, `${labels(service).agent}.plist`);
 
+/**
+ * True if a program listens on this loopback port. On macOS it asks lsof as well: pf drops a
+ * connection made straight to a port it forwards to, so trying to connect finds nothing there.
+ */
+export async function inUse(port) {
+  return (process.platform !== 'win32' && listenerPid(port) !== null) || listening(port);
+}
+
+/**
+ * True if the installed Fonti answers. With a port forward it is asked through the forward, at its
+ * name, as a browser asks: pf drops a connection made straight to the port it forwards to.
+ */
+export async function answersInstalled(record, where) {
+  if (!record.forward) {
+    return isFonti(record.listenPort);
+  }
+
+  return record.secure ? answersSecurely(record.name, where.certificate(record.name)) : isFonti(record.listenPort, `${record.name}:${record.port}`);
+}
+
 async function closed(port, seconds) {
   for (const deadline = Date.now() + seconds * 1000; Date.now() < deadline; await sleep(300)) {
-    if (!(await listening(port))) {
+    if (!(await inUse(port))) {
       return true;
     }
   }
@@ -682,14 +740,19 @@ async function closed(port, seconds) {
  * (L2-051), and ends it if it has not gone in time. Another program on its port is left alone.
  * Returns false if Fonti is still there.
  */
-export async function stopInstalled(record) {
+export async function stopInstalled(record, where = places()) {
   if (process.platform === 'darwin') {
     // launchd asks Fonti to stop, and ends it after the agent's ExitTimeOut.
     quiet('launchctl', ['bootout', `gui/${process.getuid()}/${labels(record.service).agent}`]);
   }
 
-  if (!(await isFonti(record.listenPort))) {
-    return true;
+  if (!(await answersInstalled(record, where))) {
+    // What is left on the port, if anything, is Fonti only if it runs the installed build.
+    const left = listenerPid(record.listenPort);
+    const command = left ? quiet('ps', ['-o', 'command=', '-p', String(left)]).stdout ?? '' : '';
+    if (!left || process.platform === 'win32' || !command.includes(where.command)) {
+      return true;
+    }
   }
 
   const pid = listenerPid(record.listenPort);
