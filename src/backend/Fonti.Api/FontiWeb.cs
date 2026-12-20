@@ -44,6 +44,8 @@ public static class FontiWeb
             json.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
         register(builder.Services);
         builder.Services.AddHostedService<AgentRecovery>();
+        builder.Services.AddSingleton<TuttiProcessor>();
+        builder.Services.AddHostedService<TuttiWorker>();
         builder.Services.AddSignalR().AddJsonProtocol(json =>
             json.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
         builder.Services.AddHostedService<Live.LiveChanges>();

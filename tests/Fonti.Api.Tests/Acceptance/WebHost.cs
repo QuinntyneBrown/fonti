@@ -24,17 +24,18 @@ internal sealed class WebHost : IAsyncDisposable
     private readonly string root = Path.Combine(Path.GetTempPath(), $"fonti-web-{Guid.NewGuid():N}");
     private readonly WebApplication app;
 
-    private WebHost()
+    private WebHost(HttpMessageHandler? tutti)
     {
         Directory.CreateDirectory(root);
         File.WriteAllText(Path.Combine(root, "index.html"), "<!doctype html><fn-root ngCspNonce=\"FONTI_CSP_NONCE\"></fn-root><script src=\"main.js\" type=\"module\"></script>");
         File.WriteAllText(Path.Combine(root, "main.js"), "console.log('Fonti');");
         app = FontiWeb.Build(new WebOptions("127.0.0.1", 4590, root, "0.1.0", "/home/owner/.fonti/logs", Path.Combine(root, "home")), services =>
         {
-            services.AddFontiInfrastructure(name => name == "FONTI_HOME" ? Path.Combine(root, "home") : null)
+            services.AddFontiInfrastructure(name => name == "FONTI_HOME" ? Path.Combine(root, "home") : name == "TUTTI_TOKEN" && tutti != null ? "fake-token" : null)
                 .AddFontiAgent()
                 .AddFontiAdapters()
                 .AddFontiApplication();
+            if (tutti != null) services.AddSingleton(tutti);
             Catalog.Replace(services);
             services.Replace(ServiceDescriptor.Singleton<IPoliteHttpClient>(Sites));
             services.Replace(ServiceDescriptor.Singleton<ILanguageModel>(Model));
@@ -72,9 +73,9 @@ internal sealed class WebHost : IAsyncDisposable
     public Fonti.Api.Security.WebSession Sessions => app.Services.GetRequiredService<Fonti.Api.Security.WebSession>();
 
     /// <param name="before">Seeds the catalog before the host starts, as a fonti.db left by an earlier fonti serve.</param>
-    public static async Task<WebHost> StartAsync(Action<FakeCatalog>? before = null)
+    public static async Task<WebHost> StartAsync(Action<FakeCatalog>? before = null, HttpMessageHandler? tutti = null)
     {
-        var host = new WebHost();
+        var host = new WebHost(tutti);
         before?.Invoke(host.Catalog);
         host.app.Services.GetRequiredService<Fonti.Infrastructure.DataFolders.DataFolder>().Create();
         await host.app.Services.GetRequiredService<Fonti.Infrastructure.Profiles.ProfileFiles>().InstallAsync(CancellationToken.None);

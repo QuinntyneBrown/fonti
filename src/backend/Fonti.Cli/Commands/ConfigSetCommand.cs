@@ -8,6 +8,20 @@ namespace Fonti.Cli.Commands;
 /// <summary>fonti config set: changes one setting in config.json (L2-061).</summary>
 internal static class ConfigSetCommand
 {
+    public static Command Show(CliContext context)
+    {
+        var command = new Command("show", "Show agent queue settings");
+        command.SetAction(async (result, cancellationToken) =>
+        {
+            await using var scope = context.Scope();
+            var config = await scope.ServiceProvider.GetRequiredService<ISettingsStore>().LoadAsync(cancellationToken);
+            context.Write(result.GetValue(CommandTree.Json), new { config.AgentQueue, config.TuttiAddress, config.TuttiFallback },
+                $"agent-queue: {config.AgentQueue}\ntutti-address: {config.TuttiAddress}\ntutti-fallback: {config.TuttiFallback}");
+            return ExitCodes.Success;
+        });
+        return command;
+    }
+
     public static Command Build(CliContext context)
     {
         var key = new Argument<string>("key")

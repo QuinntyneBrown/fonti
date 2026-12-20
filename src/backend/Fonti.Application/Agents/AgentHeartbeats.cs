@@ -33,9 +33,10 @@ public sealed class AgentHeartbeats(TimeProvider clock, IAgentHeartbeatStore? st
 
 /// <summary>The agent and its jobs, for Settings (L2-090, L2-097).</summary>
 public sealed record AgentStatus(
-    bool Online, DateTimeOffset? LastSeen, bool ClaudeFound, string? ClaudePath, string? ClaudeVersion, string? CurrentJob, int Queued, int Running);
+    bool Online, DateTimeOffset? LastSeen, bool ClaudeFound, string? ClaudePath, string? ClaudeVersion, string? CurrentJob, int Queued, int Running,
+    string AgentQueue, string TuttiAddress, string TuttiFallback, string? TuttiStatus);
 
-public sealed class AgentStatusQuery(AgentQueue queue, AgentHeartbeats heartbeats)
+public sealed class AgentStatusQuery(AgentQueue queue, AgentHeartbeats heartbeats, Settings.ISettingsStore settings, ITuttiClient tutti)
 {
     public async Task<AgentStatus> ReadAsync(CancellationToken cancellationToken)
     {
@@ -43,6 +44,9 @@ public sealed class AgentStatusQuery(AgentQueue queue, AgentHeartbeats heartbeat
         var online = heartbeats.IsOnline;
         var last = heartbeats.Last;
         var report = online ? last?.Report : null;
-        return new AgentStatus(online, last?.At, report?.ClaudeFound ?? false, report?.ClaudePath, report?.ClaudeVersion, report?.CurrentJob, queued, running);
+        var config = await settings.LoadAsync(cancellationToken);
+        var status = config.AgentQueue == "tutti" ? (await tutti.ProbeAsync(config.TuttiAddress, cancellationToken)).Status : null;
+        return new AgentStatus(online, last?.At, report?.ClaudeFound ?? false, report?.ClaudePath, report?.ClaudeVersion, report?.CurrentJob, queued, running,
+            config.AgentQueue, config.TuttiAddress, config.TuttiFallback, status);
     }
 }

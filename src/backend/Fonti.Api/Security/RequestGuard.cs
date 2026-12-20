@@ -12,6 +12,12 @@ public sealed class RequestGuard(RequestDelegate next, WebSession sessions, Agen
     public async Task InvokeAsync(HttpContext context)
     {
         var request = context.Request;
+        // This endpoint authenticates raw bytes with a per-job signature.
+        if (context.GetEndpoint()?.Metadata.GetMetadata<TuttiCallback>() != null)
+        {
+            await next(context);
+            return;
+        }
 
         // fonti agent opens the hub with its token, and no cookie or Origin: it is not a page (L2-094).
         if (request.Path.StartsWithSegments(Live.FontiHub.Path) && request.Headers.ContainsKey(AgentToken.Header))

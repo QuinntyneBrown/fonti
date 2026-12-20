@@ -101,6 +101,33 @@ public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock, Setting
         }
     }
 
+    // A callback, a stream event and a retry can race. Re-read under the local claim lock
+    // and discard a stale checkpoint, including any transition after a terminal event.
+    public async Task<AgentJob?> UpdateRemoteAsync(AgentJob expected, Action<AgentJob> change, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        AgentJob job;
+        bool notify;
+        try
+        {
+            if (await FindAsync(expected.Id, cancellationToken) is not { IsActive: true, Delivery: not null } active
+                || active.Delivery != expected.Delivery) return null;
+            job = active;
+            var status = job.Status;
+            change(job);
+            notify = job.Status != status || job.Delivery == null;
+            await store.UpdateAsync(job, cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+
+        if (notify) Changed?.Invoke(job);
+        if (!job.IsActive) Ended?.Invoke(job, 0);
+        return job;
+    }
+
     public async Task<AgentJob?> FindAsync(string id, CancellationToken cancellationToken) =>
         Number(id) is { } number ? await store.FindAsync(number, cancellationToken) : null;
 
@@ -148,13 +175,15 @@ public sealed class AgentJobNotFoundException() : NotFoundException("No agent jo
 
 /// <summary>A job as the owner sees it: never its data, which can hold text from the web.</summary>
 public sealed record AgentJobView(
-    string Id, AgentJobKind Kind, AgentJobStatus Status, int Attempts, DateTimeOffset QueuedAt, DateTimeOffset? StartedAt, DateTimeOffset? EndedAt, string? Summary)
+    string Id, AgentJobKind Kind, AgentJobStatus Status, int Attempts, DateTimeOffset QueuedAt, DateTimeOffset? StartedAt, DateTimeOffset? EndedAt, string? Summary,
+    string Destination, string? Executor, bool FellBack)
 {
     /// <summary>The most of a result or reason shown.</summary>
     public const int MostSummary = 200;
 
     public static AgentJobView Of(AgentJob job) =>
-        new(job.Id, job.Kind, job.Status, job.Attempts, job.QueuedAt, job.StartedAt, job.EndedAt, Shorten(job.Reason ?? job.Result));
+        new(job.Id, job.Kind, job.Status, job.Attempts, job.QueuedAt, job.StartedAt, job.EndedAt, Shorten(job.Reason ?? job.Result),
+            job.Delivery == null ? "Here" : "Tutti", job.StartedAt == null ? null : job.Delivery == null ? "Here" : "Tutti", job.FellBack);
 
     private static string? Shorten(string? text) => text is null || text.Length <= MostSummary ? text : string.Concat(text.AsSpan(0, MostSummary - 1), "…");
 }
