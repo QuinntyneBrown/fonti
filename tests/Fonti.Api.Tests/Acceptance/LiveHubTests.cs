@@ -131,6 +131,21 @@ public sealed class LiveHubTests : IAsyncLifetime
         await Assert.ThrowsAnyAsync<Exception>(() => other.StartAsync().WaitAsync(Patience));
     }
 
+    [Fact]
+    public async Task A_page_may_open_the_hub_with_CONNECT_as_browsers_do_over_HTTP_2_and_nothing_else_with_it()
+    {
+        using var hubRequest = new HttpRequestMessage(HttpMethod.Connect, "/api/hub");
+        hubRequest.Headers.Add("Origin", WebHost.Origin);
+        using var otherRequest = new HttpRequestMessage(HttpMethod.Connect, "/api/sources");
+        otherRequest.Headers.Add("Origin", WebHost.Origin);
+
+        using var hubAnswer = await browser.Http.SendAsync(hubRequest);
+        using var otherAnswer = await browser.Http.SendAsync(otherRequest);
+
+        Assert.NotEqual(System.Net.HttpStatusCode.Forbidden, hubAnswer.StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, otherAnswer.StatusCode);
+    }
+
     private void Add(object entity)
     {
         using var catalog = host.Catalog.CreateDbContext();
