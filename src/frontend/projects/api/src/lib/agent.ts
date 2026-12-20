@@ -5,7 +5,15 @@ import { API_BASE_URL } from './api-base-url';
 import { LiveUpdates } from './live-updates';
 
 /** GET /api/agent/status: the Claude Code agent and its queue (L2-090, L2-097). */
-export interface AgentStatusDto {
+export interface AgentSettingsDto {
+  agentQueue: 'here' | 'tutti';
+  tuttiAddress: string;
+  tuttiFallback: 'wait' | 'here';
+}
+
+export interface AgentStatusDto extends Partial<AgentSettingsDto> {
+  tuttiStatus?: 'Online' | 'Offline' | 'Refusing Fonti' | null;
+  remoteJob?: AgentJobDto | null;
   /** True while its last heartbeat is less than 35 seconds old. */
   online: boolean;
   /** When it last said it was there, or null if it never has. */
@@ -24,6 +32,9 @@ export type AgentJobStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 
 /** An agent job as the owner sees it: never its data, which can hold text from the web. */
 export interface AgentJobDto {
+  destination?: 'Here' | 'Tutti';
+  executor?: 'Here' | 'Tutti' | null;
+  fellBack?: boolean;
   id: string;
   kind: AgentJobKind;
   status: AgentJobStatus;
@@ -52,6 +63,10 @@ export class AgentApi {
     return firstValueFrom(this.http.get<AgentStatusDto>(`${this.base}/agent/status`));
   }
 
+  saveSettings(settings: AgentSettingsDto): Promise<AgentStatusDto> {
+    return firstValueFrom(this.http.post<AgentStatusDto>(`${this.base}/agent/settings`, settings));
+  }
+
   jobs(page = 1): Promise<AgentJobPageDto> {
     return firstValueFrom(
       this.http.get<AgentJobPageDto>(`${this.base}/agent/jobs`, { params: { page } }),
@@ -77,6 +92,7 @@ export class AgentActivity {
   /** Null until it is first read, or while Fonti doesn't answer. */
   readonly status = signal<AgentStatusDto | null>(null);
   /** The last job that failed, until it is dismissed. */
+  readonly latest = signal<AgentJobDto | null>(null);
   readonly failed = signal<AgentJobDto | null>(null);
 
   constructor() {
@@ -85,6 +101,7 @@ export class AgentActivity {
       const job = untracked(() => this.live.agentJob());
       if (changes === this.seen) return;
       this.seen = changes;
+      this.latest.set(job);
       if (job?.status === 'failed') this.failed.set(job);
       if (this.watchers > 0) void this.read();
     });
@@ -106,6 +123,7 @@ export class AgentActivity {
 
   dismissFailure(): void {
     this.failed.set(null);
+    this.latest.set(null);
   }
 
   private async read(): Promise<void> {
