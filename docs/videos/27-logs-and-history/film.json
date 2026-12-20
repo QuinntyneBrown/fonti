@@ -1,0 +1,67 @@
+{
+  "title": "Logs and history",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 27  ·  Fonti",
+      "headline": "Logs and history",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "A run record and a daily log answer different questions."
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 27  ·  01",
+      "headline": "Check the source",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Start with the source identifier. Look for the time and outcome of the run you want to investigate."
+        }
+      ],
+      "clip": "history"
+    },
+    {
+      "id": "logs",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 27  ·  02",
+      "headline": "Locate the daily log",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "List the files in the logs folder under your Fonti data directory. Match the date to the run before opening a large file."
+        }
+      ],
+      "clip": "logs"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 27  ·  Takeaway",
+      "headline": "Share carefully",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Read the lines you plan to share and remove any private details."
+        }
+      ]
+    }
+  ]
+}

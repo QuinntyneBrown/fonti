@@ -1,0 +1,67 @@
+{
+  "title": "Follow a campaign",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 24  ·  Fonti",
+      "headline": "Follow a campaign",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "How far has a campaign worked through its profile?"
+        }
+      ]
+    },
+    {
+      "id": "campaigns",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 24  ·  01",
+      "headline": "Find the campaign",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open Campaigns. The first run will appear here. Open its details to compare coverage across categories and municipalities."
+        }
+      ],
+      "clip": "campaigns"
+    },
+    {
+      "id": "status",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 24  ·  02",
+      "headline": "Check progress",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Campaign status lists the campaigns from a terminal. Add one identifier to inspect its progress before deciding whether to pause."
+        }
+      ],
+      "clip": "status"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 24  ·  Takeaway",
+      "headline": "Keep the checkpoint",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "A stopped campaign can resume from its saved checkpoint."
+        }
+      ]
+    }
+  ]
+}

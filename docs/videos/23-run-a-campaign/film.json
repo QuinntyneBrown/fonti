@@ -1,0 +1,67 @@
+{
+  "title": "Run a campaign",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 23  ·  Fonti",
+      "headline": "Run a campaign",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "A campaign can work through a whole profile while you are away."
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 23  ·  01",
+      "headline": "Check Tutti first",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Verify the queue and its connection. Choose Wait for Tutti if the work should stay remote during an interruption."
+        }
+      ],
+      "clip": "agent"
+    },
+    {
+      "id": "start",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 23  ·  02",
+      "headline": "Set the limits",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Choose the profile and duration. Check the request budget before starting. Each category and municipality adds work to the search."
+        }
+      ],
+      "clip": "start"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 23  ·  Takeaway",
+      "headline": "Start small",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Follow the first run before extending the campaign to several days."
+        }
+      ]
+    }
+  ]
+}

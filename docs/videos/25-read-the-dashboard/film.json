@@ -1,0 +1,67 @@
+{
+  "title": "Read the dashboard",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 25  ·  Fonti",
+      "headline": "Read the dashboard",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "What deserves your attention first when you open Fonti?"
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 25  ·  01",
+      "headline": "Read the totals",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Look at the source totals and recent activity. This recording catalog contains imported leads that still need a decision."
+        }
+      ],
+      "clip": "home"
+    },
+    {
+      "id": "sources",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 25  ·  02",
+      "headline": "Open the review list",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Go to Sources and compare awaiting review with failing. A source that has never run needs a different check from one that stopped working."
+        }
+      ],
+      "clip": "sources"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 25  ·  Takeaway",
+      "headline": "Choose one action",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Review one candidate or investigate one failure before adding more work."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "title": "Judge source quality",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 30  ·  Fonti",
+      "headline": "Judge source quality",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Two similar names can hide very different event listings."
+        }
+      ]
+    },
+    {
+      "id": "sources",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 30  ·  01",
+      "headline": "Check the scores",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Read the score ranges first. Here the entries have no run history, so an empty score range tells us very little about reliability."
+        }
+      ],
+      "clip": "sources"
+    },
+    {
+      "id": "duplicates",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 30  ·  02",
+      "headline": "Compare candidates",
+      "bars": 5,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open Possible duplicates. Compare addresses and coverage before treating two entries as the same source. Similar names alone are weak evidence."
+        }
+      ],
+      "clip": "duplicates"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 30  ·  Takeaway",
+      "headline": "Look for evidence",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Check a recent sample and run history before picking a favourite."
+        }
+      ]
+    }
+  ]
+}

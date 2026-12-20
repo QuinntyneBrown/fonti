@@ -1,0 +1,67 @@
+{
+  "title": "Install Fonti",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 08  ·  Fonti",
+      "headline": "Install Fonti",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Will the same Fonti open after you restart Windows?"
+        }
+      ]
+    },
+    {
+      "id": "install",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 08  ·  01",
+      "headline": "Check the command",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open a new terminal and check the installed version. The scheduled task starts the web interface when you sign in."
+        }
+      ],
+      "clip": "install"
+    },
+    {
+      "id": "agent",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 08  ·  02",
+      "headline": "Check both sites",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open Settings and scroll to Agent. Fonti and Tutti share this computer, each with its own secure address."
+        }
+      ],
+      "clip": "agent"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 08  ·  Takeaway",
+      "headline": "Ready at sign-in",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Keep the one-time sign-in link private. Your catalog stays in your data folder."
+        }
+      ]
+    }
+  ]
+}

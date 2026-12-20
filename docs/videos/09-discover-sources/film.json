@@ -1,0 +1,67 @@
+{
+  "title": "Discover sources",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 09  ·  Fonti",
+      "headline": "Discover sources",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "A good search starts with a place and a specific audience."
+        }
+      ]
+    },
+    {
+      "id": "profile",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 09  ·  01",
+      "headline": "Choose a scope",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Read the audience and area in the profile first. Here the search covers pregnancy through the early years in Greater Toronto."
+        }
+      ],
+      "clip": "profile"
+    },
+    {
+      "id": "discover",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 09  ·  02",
+      "headline": "Limit the search",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Use the profile option for a repeatable search, and set a small limit. With Tutti selected, keep the web service running."
+        }
+      ],
+      "clip": "discover"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 09  ·  Takeaway",
+      "headline": "Review the results",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Check candidates in Sources before you let an adapter run."
+        }
+      ]
+    }
+  ]
+}

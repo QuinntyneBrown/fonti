@@ -1,0 +1,67 @@
+{
+  "title": "Import a source list",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 11  ·  Fonti",
+      "headline": "Import a source list",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Bring existing leads into Fonti without starting a new search."
+        }
+      ]
+    },
+    {
+      "id": "import",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 11  ·  01",
+      "headline": "Give the list a topic",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Import the Oggio list with a topic name. The counts tell you what was added, what was already there, and what was skipped."
+        }
+      ],
+      "clip": "import"
+    },
+    {
+      "id": "sources",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 11  ·  02",
+      "headline": "Check the catalog",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open Sources. These sixty entries are waiting for review. Importing the list alone gives none of them permission to run."
+        }
+      ],
+      "clip": "sources"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 11  ·  Takeaway",
+      "headline": "Review before use",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Use the topic to find this group again as your catalog grows."
+        }
+      ]
+    }
+  ]
+}

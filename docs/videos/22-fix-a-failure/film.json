@@ -1,0 +1,67 @@
+{
+  "title": "Fix a failure",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 22  ·  Fonti",
+      "headline": "Fix a failure",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Start with the failed run before changing a working adapter."
+        }
+      ]
+    },
+    {
+      "id": "failed",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 22  ·  01",
+      "headline": "Narrow the history",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "List just the failed runs. If there is a failure, use its source identifier to inspect the history around the first error."
+        }
+      ],
+      "clip": "failed"
+    },
+    {
+      "id": "test",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 22  ·  02",
+      "headline": "Check the repair",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Replay the fixture after fixing the mapping. If the page changed, record a fresh sample and check the expected values first."
+        }
+      ],
+      "clip": "test"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 22  ·  Takeaway",
+      "headline": "Resume carefully",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Try one live run before clearing the source for batches."
+        }
+      ]
+    }
+  ]
+}

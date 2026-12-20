@@ -1,0 +1,67 @@
+{
+  "title": "Here or Tutti",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 34  ·  Fonti",
+      "headline": "Here or Tutti",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Choose where Fonti sends the next piece of agent work."
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 34  ·  01",
+      "headline": "Verify the route",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "In Settings, check the Tutti address and its Online badge. Here uses the local agent. Save your choice for new jobs."
+        }
+      ],
+      "clip": "agent"
+    },
+    {
+      "id": "recent",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 34  ·  02",
+      "headline": "Handle interruptions",
+      "bars": 5,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Wait for Tutti keeps the work remote. A local fallback needs a running agent. Check recent jobs before repeating a request with an uncertain receipt."
+        }
+      ],
+      "clip": "recent"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 34  ·  Takeaway",
+      "headline": "Follow the original",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "A submitted job stays with Tutti even if you change the queue."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "title": "Work with tags",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 33  ·  Fonti",
+      "headline": "Work with tags",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "One tag can connect a source, a job run and a campaign."
+        }
+      ]
+    },
+    {
+      "id": "tags",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 33  ·  01",
+      "headline": "Find tagged records",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open Find by tag. Select a tag to narrow the results. Choose all for an intersection, or any to include either tag."
+        }
+      ],
+      "clip": "tags"
+    },
+    {
+      "id": "manage",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 33  ·  02",
+      "headline": "Maintain the list",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Switch to Manage tags. Review the names before merging duplicates. A merge keeps the records together under the surviving tag."
+        }
+      ],
+      "clip": "manage"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 33  ·  Takeaway",
+      "headline": "Reuse the same tag",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Use one spelling across sources, jobs and campaigns."
+        }
+      ]
+    }
+  ]
+}

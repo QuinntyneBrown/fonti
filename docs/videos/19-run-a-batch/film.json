@@ -1,0 +1,67 @@
+{
+  "title": "Run a batch",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 19  ·  Fonti",
+      "headline": "Run a batch",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Which sources will run together when you collect a whole topic?"
+        }
+      ]
+    },
+    {
+      "id": "topics",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 19  ·  01",
+      "headline": "Choose the group",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Check the topic counts first. A proposed source still needs approval, even when you run the entire topic."
+        }
+      ],
+      "clip": "topics"
+    },
+    {
+      "id": "batch",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 19  ·  02",
+      "headline": "Choose what runs",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Use the topic option for one group, or due for schedules whose interval has passed. Fonti runs one source per site at a time."
+        }
+      ],
+      "clip": "batch"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 19  ·  Takeaway",
+      "headline": "Check failures",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Look at failed runs separately before starting another batch."
+        }
+      ]
+    }
+  ]
+}

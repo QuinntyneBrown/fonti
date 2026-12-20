@@ -1,0 +1,67 @@
+{
+  "title": "Troubleshoot sources",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 31  ·  Fonti",
+      "headline": "Troubleshoot sources",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Where do you keep a problem that still needs investigation?"
+        }
+      ]
+    },
+    {
+      "id": "trouble",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 31  ·  01",
+      "headline": "Open the work list",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Troubleshoot brings together sources needing attention and ones you flagged. An empty list means there is no current item to work through."
+        }
+      ],
+      "clip": "trouble"
+    },
+    {
+      "id": "drawer",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 31  ·  02",
+      "headline": "Inspect one source",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open the source and check its address and history. Record what you tried so the next investigation can start from that evidence."
+        }
+      ],
+      "clip": "drawer"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 31  ·  Takeaway",
+      "headline": "Return to the list",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Snooze a temporary issue and check it again when it returns."
+        }
+      ]
+    }
+  ]
+}

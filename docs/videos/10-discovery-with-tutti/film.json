@@ -1,0 +1,67 @@
+{
+  "title": "Discovery with Tutti",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 10  ·  Fonti",
+      "headline": "Discovery with Tutti",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Where does the work go when you start a campaign?"
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 10  ·  01",
+      "headline": "Check the queue",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Look beside Tutti for Online. The badge at the top describes the local agent, which can be offline when you use Tutti."
+        }
+      ],
+      "clip": "agent"
+    },
+    {
+      "id": "start",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 10  ·  02",
+      "headline": "Choose a profile",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open Start a campaign. Choose the profile and a short duration for the first run. Discovery sends its agent work to Tutti."
+        }
+      ],
+      "clip": "start"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 10  ·  Takeaway",
+      "headline": "Watch recent jobs",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Return to Agent to see where each job actually ran."
+        }
+      ]
+    }
+  ]
+}

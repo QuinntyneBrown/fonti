@@ -1,0 +1,67 @@
+{
+  "title": "Schedule a source",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 20  ·  Fonti",
+      "headline": "Schedule a source",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Give a reliable source a regular collection interval."
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 20  ·  01",
+      "headline": "Choose an interval",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Use the source identifier and the every option. Six hours works for a site that changes a few times a day."
+        }
+      ],
+      "clip": "schedule"
+    },
+    {
+      "id": "jobs",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 20  ·  02",
+      "headline": "Watch for runs",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Leave the web service running. Jobs shows runs as they arrive. Check the last result before tightening the interval."
+        }
+      ],
+      "clip": "jobs"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 20  ·  Takeaway",
+      "headline": "Pause the schedule",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Set every to off to stop future scheduled runs for that source."
+        }
+      ]
+    }
+  ]
+}

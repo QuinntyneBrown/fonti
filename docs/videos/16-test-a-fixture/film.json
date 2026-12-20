@@ -1,0 +1,67 @@
+{
+  "title": "Test a fixture",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 16  ·  Fonti",
+      "headline": "Test a fixture",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Can you test an adapter without fetching the same page again?"
+        }
+      ]
+    },
+    {
+      "id": "record",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 16  ·  01",
+      "headline": "Capture one response",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Record makes a live request for the source. Check the saved expected items against the original page while it is fresh."
+        }
+      ],
+      "clip": "record"
+    },
+    {
+      "id": "test",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 16  ·  02",
+      "headline": "Replay offline",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Test takes the same source identifier and reads the saved fixture offline. Run it again after changing a mapping."
+        }
+      ],
+      "clip": "test"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 16  ·  Takeaway",
+      "headline": "Keep a reference",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Update the expected items only after checking why the output changed."
+        }
+      ]
+    }
+  ]
+}

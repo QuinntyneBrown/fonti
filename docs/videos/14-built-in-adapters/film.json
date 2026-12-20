@@ -1,0 +1,67 @@
+{
+  "title": "Built-in adapters",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 14  ·  Fonti",
+      "headline": "Built-in adapters",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Check the format before you reach for a custom adapter."
+        }
+      ]
+    },
+    {
+      "id": "types",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 14  ·  01",
+      "headline": "Filter by format",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Ask for R S S sources first. An empty match means this catalog has no feed of that type. Check the page entries separately."
+        }
+      ],
+      "clip": "types"
+    },
+    {
+      "id": "mapping",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 14  ·  02",
+      "headline": "Map the fields",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "For a JSON service, use map to identify the item list and a stable key. Inspect a sample before choosing the paths."
+        }
+      ],
+      "clip": "mapping"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 14  ·  Takeaway",
+      "headline": "Test the mapping",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Record a fixture and test it before scheduling the source."
+        }
+      ]
+    }
+  ]
+}

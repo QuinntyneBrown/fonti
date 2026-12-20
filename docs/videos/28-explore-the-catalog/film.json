@@ -1,0 +1,67 @@
+{
+  "title": "Explore the catalog",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 28  ·  Fonti",
+      "headline": "Explore the catalog",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Find a small group of sources inside a much longer list."
+        }
+      ]
+    },
+    {
+      "id": "sources",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 28  ·  01",
+      "headline": "Read the overview",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Start with the counts. Here the sources are waiting for review. The score ranges and changes help you spot what needs another look."
+        }
+      ],
+      "clip": "sources"
+    },
+    {
+      "id": "filter",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 28  ·  02",
+      "headline": "Narrow by topic",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Combine a topic and a state. These first five results all belong to the imported list and still need a decision."
+        }
+      ],
+      "clip": "filter"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 28  ·  Takeaway",
+      "headline": "Save useful filters",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Save a view in Sources for a search you use often."
+        }
+      ]
+    }
+  ]
+}

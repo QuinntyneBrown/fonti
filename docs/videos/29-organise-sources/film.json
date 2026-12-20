@@ -1,0 +1,67 @@
+{
+  "title": "Organise sources",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 29  ·  Fonti",
+      "headline": "Organise sources",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Leave a useful trail for the next time you open a source."
+        }
+      ]
+    },
+    {
+      "id": "marks",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 29  ·  01",
+      "headline": "Add a reminder",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Mark one entry as a favourite and give it a short tag. A note can explain what you still need to check."
+        }
+      ],
+      "clip": "marks"
+    },
+    {
+      "id": "marked",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 29  ·  02",
+      "headline": "Check your marks",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open that source again. Check the saved marks beside the source details. Use Favourites when you want to return to the shortlist."
+        }
+      ],
+      "clip": "marked"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 29  ·  Takeaway",
+      "headline": "Keep notes specific",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Write down the next check while the reason is still fresh."
+        }
+      ]
+    }
+  ]
+}

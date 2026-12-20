@@ -1,0 +1,67 @@
+{
+  "title": "Oggio event files",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 21  ·  Fonti",
+      "headline": "Oggio event files",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "How does a second import recognise the same event?"
+        }
+      ]
+    },
+    {
+      "id": "schema",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 21  ·  01",
+      "headline": "Inspect the format",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open the event schema. The top level holds an events array. Each item can carry the title, venue and a start with an offset."
+        }
+      ],
+      "clip": "schema"
+    },
+    {
+      "id": "identity",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 21  ·  02",
+      "headline": "Follow the identifier",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Keep the external identifier stable within a source. Oggio can then update a matching event. Leave missing details out of the file."
+        }
+      ],
+      "clip": "identity"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 21  ·  Takeaway",
+      "headline": "Keep gaps visible",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Check incomplete drafts in Oggio before publishing them."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "title": "Review a source",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 12  ·  Fonti",
+      "headline": "Review a source",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "A familiar name is only the starting point for a review."
+        }
+      ]
+    },
+    {
+      "id": "drawer",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 12  ·  01",
+      "headline": "Inspect the address",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open the source. Check that the address belongs to the program you want and look for samples and evidence about its terms."
+        }
+      ],
+      "clip": "drawer"
+    },
+    {
+      "id": "reject",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 12  ·  02",
+      "headline": "Record the decision",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "If a page falls outside your topic, reject it with a specific reason. Here we leave the decision open for a reviewer."
+        }
+      ],
+      "clip": "reject"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 12  ·  Takeaway",
+      "headline": "Keep the evidence",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Approve only when you understand what access the publisher permits."
+        }
+      ]
+    }
+  ]
+}

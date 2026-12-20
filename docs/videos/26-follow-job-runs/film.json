@@ -1,0 +1,67 @@
+{
+  "title": "Follow job runs",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 26  ·  Fonti",
+      "headline": "Follow job runs",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Use the run history to answer what happened to one source."
+        }
+      ]
+    },
+    {
+      "id": "jobs",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 26  ·  01",
+      "headline": "Start in Jobs",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Open Jobs for current and past runs. A source needs approval and a passing adapter before its first collection can start."
+        }
+      ],
+      "clip": "jobs"
+    },
+    {
+      "id": "history",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 26  ·  02",
+      "headline": "Trace one source",
+      "bars": 5,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Filter runs by source identifier in the terminal. An empty history means no recorded run matched. For a completed run, inspect its output in Jobs."
+        }
+      ],
+      "clip": "history"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 26  ·  Takeaway",
+      "headline": "Check before retrying",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "If a job is still running, check its progress before starting another."
+        }
+      ]
+    }
+  ]
+}

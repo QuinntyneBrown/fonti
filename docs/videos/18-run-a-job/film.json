@@ -1,0 +1,67 @@
+{
+  "title": "Run a job",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 18  ·  Fonti",
+      "headline": "Run a job",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Preview a few events before you write the first output file."
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 18  ·  01",
+      "headline": "Preview the result",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Use dry run on a tested source. It still contacts the publisher, but shows the first events without saving an output file."
+        }
+      ],
+      "clip": "run"
+    },
+    {
+      "id": "jobs",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 18  ·  02",
+      "headline": "Check the run",
+      "bars": 5,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "After a normal run, open Jobs. This catalog starts empty. Select a completed run here to inspect its counts and download the file."
+        }
+      ],
+      "clip": "jobs"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 18  ·  Takeaway",
+      "headline": "Check the dates",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Compare a date and a venue with the original listing before import."
+        }
+      ]
+    }
+  ]
+}

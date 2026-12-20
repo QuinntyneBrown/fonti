@@ -1,0 +1,67 @@
+{
+  "title": "Approval rules",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 13  ·  Fonti",
+      "headline": "Approval rules",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "How much of your review can the profile handle for you?"
+        }
+      ]
+    },
+    {
+      "id": "profile",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 13  ·  01",
+      "headline": "Read the scope",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Start with the audience, area and dates. Automatic approval needs an upcoming event in scope, open access and permission to fetch."
+        }
+      ],
+      "clip": "profile"
+    },
+    {
+      "id": "rules",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 13  ·  02",
+      "headline": "Choose manual review",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Turn automatic approval off for this profile when you want to decide each case. Check the profile again to confirm the change."
+        }
+      ],
+      "clip": "rules"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 13  ·  Takeaway",
+      "headline": "Keep control",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Switch it back on only when you are happy with every rule."
+        }
+      ]
+    }
+  ]
+}

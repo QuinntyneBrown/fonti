@@ -1,0 +1,67 @@
+{
+  "title": "Fetch politely",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 17  ·  Fonti",
+      "headline": "Fetch politely",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Before contacting a publisher, make sure they can reach you."
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 17  ·  01",
+      "headline": "Identify requests",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Enter a contact address you can monitor. Fonti includes it in the user agent. Check the delay between requests to one site."
+        }
+      ],
+      "clip": "settings"
+    },
+    {
+      "id": "drawer",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 17  ·  02",
+      "headline": "Respect site limits",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Review access and terms for this address. A slower site limit takes priority, and a blocked path should stay blocked."
+        }
+      ],
+      "clip": "drawer"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 17  ·  Takeaway",
+      "headline": "Budget the work",
+      "bars": 3,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Cap daily requests so an unattended campaign can pause safely."
+        }
+      ]
+    }
+  ]
+}

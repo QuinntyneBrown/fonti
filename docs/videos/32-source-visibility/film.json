@@ -1,0 +1,67 @@
+{
+  "title": "Source visibility",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 32  ·  Fonti",
+      "headline": "Source visibility",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Decide what can leave your catalog before exporting a list."
+        }
+      ]
+    },
+    {
+      "id": "private",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 32  ·  01",
+      "headline": "Mark the source",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Set visibility to private for a source that should stay on this computer. Check the saved value on the same record."
+        }
+      ],
+      "clip": "private"
+    },
+    {
+      "id": "sources",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 32  ·  02",
+      "headline": "Review the counts",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Return to the overview. Public, private and undecided have separate counts. Private entries stay out of exports."
+        }
+      ],
+      "clip": "sources"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 32  ·  Takeaway",
+      "headline": "Check permission",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Only mark a source public after confirming it can be shared."
+        }
+      ]
+    }
+  ]
+}

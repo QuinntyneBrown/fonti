@@ -1,0 +1,67 @@
+{
+  "title": "Generate an adapter",
+  "voice": "af_heart",
+  "speed": 1,
+  "bpm": 92.99,
+  "musicStart": 0,
+  "scenes": [
+    {
+      "id": "title",
+      "type": "title",
+      "theme": "spring",
+      "kicker": "Journey 15  ·  Fonti",
+      "headline": "Generate an adapter",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "What happens when a page has no usable feed?"
+        }
+      ]
+    },
+    {
+      "id": "drawer",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 15  ·  01",
+      "headline": "Check the page",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Start with the page address and terms. Confirm that the source belongs in the catalog and that automated access is allowed."
+        }
+      ],
+      "clip": "drawer"
+    },
+    {
+      "id": "generate",
+      "type": "clip",
+      "theme": "night",
+      "kicker": "Journey 15  ·  02",
+      "headline": "Generate from a sample",
+      "bars": 4,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Use adapter generate with the approved source identifier. Tutti handles the model work. Review what the adapter extracts before trusting the result."
+        }
+      ],
+      "clip": "generate"
+    },
+    {
+      "id": "close",
+      "type": "close",
+      "theme": "spring",
+      "kicker": "Journey 15  ·  Takeaway",
+      "headline": "Verify the items",
+      "bars": 2,
+      "lines": [
+        {
+          "beat": 1,
+          "text": "Compare names and dates with the publisher before a live run."
+        }
+      ]
+    }
+  ]
+}
