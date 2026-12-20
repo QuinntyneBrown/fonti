@@ -78,7 +78,7 @@
   <div class="page-grid-2">
     <section class="sec" aria-labelledby="campaign-coverage">
       <h2 id="campaign-coverage">Coverage</h2>
-      <p>Sources and events found, by category and municipality. Mississauga and Toronto first.</p>
+      <p>Sources and events found, by category and municipality. {{ c.municipalities.slice(0, 2).join(' and ') }} first.</p>
       <fn-coverage-grid [municipalities]="c.municipalities" [rows]="coverage()" />
     </section>
     <section class="sec" aria-labelledby="campaign-now">

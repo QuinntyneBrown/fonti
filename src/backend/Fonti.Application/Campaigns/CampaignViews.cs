@@ -33,10 +33,13 @@ public sealed record CampaignLine(
     int CandidatesFound, int ApprovedByRule, int AwaitingReview, int WorkingAdapters, int JobsRun, int EventsWritten);
 
 /// <summary>A profile that a campaign can start for, with the size of its plan.</summary>
+/// <param name="AutoApprove">Sources that pass every rule are approved without the owner.</param>
+/// <param name="FirstMunicipalities">The first municipalities the campaign searches, in order.</param>
 /// <param name="FewestQueries">The fewest queries a category has in a municipality.</param>
 /// <param name="MostQueries">The most.</param>
 public sealed record ProfileChoice(
-    string Id, string Name, int DurationHours, int MaxRequestsPerDay, int Categories, int Municipalities, int FewestQueries, int MostQueries, int Steps);
+    string Id, string Name, int DurationHours, int MaxRequestsPerDay, int Categories, int Municipalities, int FewestQueries, int MostQueries, int Steps,
+    bool AutoApprove, IReadOnlyList<string> FirstMunicipalities);
 
 /// <param name="Campaigns">Newest first.</param>
 public sealed record CampaignList(IReadOnlyList<CampaignLine> Campaigns, IReadOnlyList<ProfileChoice> Profiles);
@@ -81,7 +84,7 @@ public sealed class CampaignViews(ICampaignStore campaigns, IProfileStore profil
             var cells = plan.GroupBy(s => (s.Municipality, s.Category)).Select(g => g.Count()).DefaultIfEmpty(0).ToList();
             return new ProfileChoice(
                 p.Id, p.Name, p.Campaign.DurationHours, p.Campaign.MaxRequestsPerDay, p.Categories.Count, p.Area.Municipalities.Count,
-                cells.Min(), cells.Max(), plan.Count);
+                cells.Min(), cells.Max(), plan.Count, p.AutoApprove, [.. p.Area.Municipalities.Take(2)]);
         });
         return new CampaignList(lines, [.. choices]);
     }

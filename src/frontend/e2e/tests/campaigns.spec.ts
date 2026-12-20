@@ -28,6 +28,16 @@ test('the Campaigns screen lists the running campaign and the earlier ones with 
   await expect(earlier).toContainText('finished in 66 h of 72');
 });
 
+test('the start dialog follows the profile: its first municipalities and whether sources are approved', async ({ page, api }) => {
+  api.json('GET', '/api/campaigns', list([], [{ ...GTA, autoApprove: false, firstMunicipalities: ['Toronto', 'Mississauga'] }]));
+  const screen = new CampaignsPage(page);
+  await screen.open();
+  await page.getByRole('button', { name: 'Start a campaign' }).first().click();
+  const dialog = screen.dialog('Start a campaign');
+  await expect(dialog).toContainText('Toronto and Mississauga first. Every source it finds waits for you to approve it.');
+  await expect(dialog).not.toContainText('pass every rule');
+});
+
 test('starting a campaign asks for 1 to 720 hours, then opens it', async ({ page, api }) => {
   api.json('GET', '/api/campaigns', list([]));
   const screen = new CampaignsPage(page);
