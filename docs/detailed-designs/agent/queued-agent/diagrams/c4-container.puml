@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+title Containers — The installed agent does the model's work
+
+Person(owner, "Owner", "Uses the browser on this computer")
+System_Boundary(fonti, "Fonti") {
+  Container(spa, "Fonti web interface", "Angular 22, @microsoft/signalr", "Campaigns, settings, live job status")
+  Container(serve, "fonti serve", "ASP.NET Core, Fonti.Worker; com.fonti.serve", "API, FontiHub at /api/hub, campaign worker, the agent queue")
+  Container(agent, "fonti agent", ".NET console; com.fonti.agent, Aqua session", "Takes jobs and runs Claude Code")
+  ContainerDb(db, "Catalog", "SQLite fonti.db", "Sources, campaigns, runs, AgentJobs")
+}
+System_Ext(claude, "Claude Code CLI", "claude -p, signed in through the login keychain")
+
+Rel(owner, spa, "Uses")
+Rel(spa, serve, "JSON and SignalR", "HTTPS on fonti.local, session cookie")
+Rel(agent, serve, "SignalR: ClaimNext, Progress, Complete, Fail, Heartbeat", "HTTPS on fonti.local, agent token")
+Rel(serve, db, "Reads and writes; the only writer")
+Rel(agent, claude, "Starts for each job", "process")
+@enduml

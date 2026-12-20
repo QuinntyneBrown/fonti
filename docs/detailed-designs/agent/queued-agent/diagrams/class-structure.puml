@@ -1,0 +1,95 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam class {
+  BorderColor #344054
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+title Class structure — The installed agent does the model's work
+
+enum AgentJobKind {
+  Search
+  Ask
+}
+enum AgentJobStatus {
+  Queued
+  Running
+  Succeeded
+  Failed
+}
+class AgentJob <<Fonti.Domain>> {
+  +long Id
+  +AgentJobKind Kind
+  +AgentJobStatus Status
+  +string Instructions
+  +string Data
+  +string? Schema
+  +string Tools
+  +string Hash
+  +int Attempts
+  +string? Result
+  +string? Reason
+  +DateTimeOffset Created
+  +DateTimeOffset? Started
+  +DateTimeOffset? Ended
+  +Claim(now)
+  +Succeed(result, now)
+  +Fail(reason, now)
+}
+interface IAgentQueue <<Fonti.Application>> {
+  +EnqueueAsync(request): AgentJob
+  +ClaimNextAsync(): AgentJob?
+  +CompleteAsync(id, result)
+  +FailAsync(id, reason)
+  +RecoverInterruptedAsync()
+  +StatusAsync(): AgentStatus
+  +ListAsync(page): AgentJobPage
+}
+class AgentHeartbeat {
+  +bool ClaudeFound
+  +string? Path
+  +string? Version
+  +long? Job
+  +DateTimeOffset Seen
+  +IsOnline(now): bool
+}
+interface ILanguageModel <<Fonti.Agent>> {
+  +SearchAsync(question, searches)
+  +AskAsync(question)
+}
+class QueuedAgentModel
+class FontiHub <<Fonti.Api>> {
+  +changed(kind) to pages
+  +job(id, status) to pages
+  +ClaimNext() agent only
+  +Complete(id, answer) agent only
+  +Fail(id, reason) agent only
+  +Heartbeat(report) agent only
+}
+interface IAgentCliRunner {
+  +ProbeAsync(): ClaudeProbe
+  +RunAsync(job, timeout): ClaudeAnswer
+}
+class ProcessClaudeRunner
+class AgentLoop <<Fonti.Cli>>
+class AgentToken {
+  +Ensure(dataFolder): string
+  +Accepts(token): bool
+}
+
+AgentJob --> AgentJobKind
+AgentJob --> AgentJobStatus
+IAgentQueue ..> AgentJob
+QueuedAgentModel ..|> ILanguageModel
+QueuedAgentModel --> IAgentQueue
+FontiHub --> IAgentQueue
+FontiHub --> AgentHeartbeat
+FontiHub --> AgentToken
+ProcessClaudeRunner ..|> IAgentCliRunner
+AgentLoop --> IAgentCliRunner
+AgentLoop ..> FontiHub : SignalR client
+@enduml

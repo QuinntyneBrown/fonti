@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+title Components — The installed agent does the model's work
+
+Container_Boundary(serve, "fonti serve") {
+  Component(runner, "CampaignRunner and DiscoveryAgent", "Fonti.Application, Fonti.Agent", "Ask the model through ILanguageModel; unchanged")
+  Component(model, "QueuedAgentModel", "ILanguageModel", "Turns each question into a job and waits for its answer")
+  Component(queue, "AgentQueue", "IAgentQueue", "Enqueue with deduplication, claim, complete, fail, recover")
+  Component(hub, "FontiHub", "SignalR hub /api/hub", "Pages: change notices and job status. Agent: job methods")
+  Component(live, "LiveChanges", "Hosted service", "Reads ChangeMarks each second and tells pages")
+  Component(endpoints, "AgentEndpoints", "Minimal API", "GET /api/agent/status, /jobs, /jobs/{id}")
+  Component(guard, "HostCheck and RequestGuard", "Middleware", "Host, session cookie or agent token, Origin")
+}
+Container_Boundary(agentc, "fonti agent") {
+  Component(loop, "AgentLoop", "Fonti.Cli", "Connects, heartbeats, takes jobs")
+  Component(cli, "ProcessClaudeRunner", "IAgentCliRunner", "Finds claude, runs claude -p with the job's tools and schema")
+}
+ContainerDb(db, "Catalog", "SQLite")
+
+Rel(runner, model, "SearchAsync, AskAsync")
+Rel(model, queue, "Enqueue, then wait")
+Rel(queue, db, "AgentJobs")
+Rel(queue, hub, "JobAvailable, job status")
+Rel(live, hub, "changed(kind), stopping")
+Rel(endpoints, queue, "Status, List")
+Rel(guard, hub, "Guards")
+Rel(loop, hub, "WebSocket")
+Rel(loop, cli, "RunAsync(job)")
+@enduml
