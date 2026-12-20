@@ -1,0 +1,18 @@
+@startuml
+box "Frontend · Angular" #E0F2FE
+actor Owner
+end box
+box "Backend · Fonti" #DCFCE7
+participant AgentQueue as Queue
+participant "fonti agent" as Local
+participant TuttiWorker as Worker
+end box
+participant Tutti
+Owner -> Queue: L2-098 save choice
+Queue -> Queue: Enqueue with route
+alt Here
+ Queue -> Local: Claim oldest local job
+else Tutti
+ Queue -> Worker: Remote row
+end
+@enduml

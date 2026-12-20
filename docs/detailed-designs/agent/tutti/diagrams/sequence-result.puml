@@ -1,0 +1,20 @@
+@startuml
+box "Frontend · Angular" #E0F2FE
+actor Owner
+end box
+box "Backend · Fonti" #DCFCE7
+participant AgentQueue as Queue
+participant "fonti agent" as Local
+participant TuttiWorker as Worker
+end box
+participant Tutti
+alt signed callback
+ Tutti -> Worker: L2-100 signed bytes
+ Worker -> Worker: Verify before parsing
+else missing
+ Worker -> Tutti: Resume status stream
+ Tutti -> Worker: Terminal event
+end
+Worker -> Queue: Validate ID and schema, finish once
+Queue -> Owner: L2-101 executor and status
+@enduml

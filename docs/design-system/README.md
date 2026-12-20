@@ -39,7 +39,7 @@ The mocks link these files directly, so a token change shows in every mock.
 |---|---|---|
 | [Fonti logo](components/fonti-logo.html) | The mark and the wordmark: three sources run into one channel and come out as one record. | pages/dashboard/default, pages/sign-in/default, pages/sources/default |
 | [Connection indicator](components/connection-indicator.html) | The address Fonti listens on, with a dot while this page is connected. | pages/dashboard/default, pages/sources/default |
-| [Agent banner](components/agent-banner.html) | What the Claude Code agent is doing, at the top of the Campaign and Sources screens (L2-097). | notifications/agent-banner/info, notifications/agent-banner/danger, notifications/agent-banner/warning |
+| [Agent banner](components/agent-banner.html) | Local and Tutti execution on Campaign and Sources screens (L2-097, L2-101). | notifications/agent-banner/info, notifications/agent-banner/danger, notifications/agent-banner/warning |
 | [Server line](components/server-line.html) | Where Fonti listens and which version it is, at the foot of the side rail. | pages/dashboard/default, pages/jobs/default |
 | [Stat row](components/stat-row.html) | The four numbers that matter, under a page heading, each with one line of context. | pages/dashboard/default, pages/run/default, pages/campaign/default |
 | [Filter menus](components/filter-menus.html) | A row of menus beside a list’s search, one for each way the list can be narrowed: Type, Topic, Category. | pages/sources/filtered, pages/sources/no-match, pages/jobs/filtered |
@@ -155,3 +155,7 @@ These pages come from the base design system, unchanged apart from navigation. T
 - 18 December 2026: added tags (L2-077, L2-078): the 3 components tag pill, colour swatches, tag list, and the twelve `--color-tag-*` tokens with their primitives, from the Tags design. Tags joined the sidebar and the More tab.
 - 18 December 2026: added Find by tag (L2-079): the 2 components tag finder, record list, the outline on a tag pill that a search asked for, and the link on a Manage tags pill that finds its records.
 - 18 December 2026: added merging and deleting a tag (L2-082): the component tag change summary, the Merge and Delete actions of a tag list row with the danger pair on Delete, and the icons for merge, delete and “into”.
+
+### Tutti (L2-101)
+
+Extended the agent banner examples for waiting, execution location and completion. Agent settings reuse existing fields, radios and status badges. Token values are unchanged.

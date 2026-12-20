@@ -352,7 +352,9 @@
         "L2-027",
         "L2-031",
         "L2-051",
-        "L2-097"
+        "L2-097",
+        "L2-098",
+        "L2-101"
       ],
       "states": [
         "default",
@@ -364,7 +366,14 @@
         "success",
         "agent-offline",
         "agent-missing",
-        "agent-empty"
+        "agent-empty",
+        "tutti-online",
+        "tutti-offline",
+        "tutti-refusing",
+        "tutti-missing",
+        "tutti-saving",
+        "tutti-saved",
+        "tutti-error"
       ],
       "not_applicable": {
         "empty": "Settings always have values; before a contact is set is the first-run state. The Agent section has agent-empty."
@@ -927,15 +936,21 @@
       "opens_from": "campaign",
       "requirements": [
         "L2-097",
-        "L2-091"
+        "L2-091",
+        "L2-101"
       ],
       "states": [
+        "tutti-waiting",
+        "tutti-running",
+        "tutti-fallback",
+        "tutti-failed",
+        "tutti-succeeded",
         "info",
         "danger",
         "warning"
       ],
       "not_applicable": {
-        "success": "A job that succeeds needs no banner: its result shows where it is used.",
+        "success": "See tutti-succeeded for the live result.",
         "stacked": "One banner at a time: offline, then a failure, then running."
       }
     }

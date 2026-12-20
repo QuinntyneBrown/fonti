@@ -1,0 +1,9 @@
+@startuml
+!include <C4/C4_Context>
+Person(owner, "Owner")
+System(a, "Fonti", "Keeps the local queue and routing choice")
+System(b, "Tutti", "Runs remote jobs")
+Rel(owner, a, "Chooses execution location")
+Rel(a,b,"Submits once per key")
+Rel(b,a,"Reports outcome")
+@enduml

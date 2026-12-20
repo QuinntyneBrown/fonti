@@ -1237,13 +1237,13 @@ AGENT_JOBS = [
 AGENT_PILL = {'running': ('src-status--good', 'Running'), 'queued': ('src-status--quiet', 'Queued'), 'succeeded': ('src-status--good', 'Succeeded'), 'failed': ('src-status--bad', 'Failed')}
 
 
-def agent_job_rows(rows):
+def agent_job_rows(rows, remote):
     out = ''
     for jid, kind, status, queued, took, summary in rows:
         cls, label = AGENT_PILL[status]
         dot = '<span class="spinner spinner--sm" aria-hidden="true"></span>' if status == 'running' else ''
         out += (f'<tr><td data-label="ID" class="mono">{jid}</td><td data-label="Kind">{kind}</td>'
-                f'<td data-label="Status"><span class="src-status {cls}">{dot}{label}</span></td><td data-label="Queued">{queued}</td><td data-label="Took">{took}</td>'
+                f'<td data-label="Status"><span class="src-status {cls}">{dot}{label}</span></td><td data-label="Ran on">{"—" if status == "queued" else "Tutti" if remote and status != "failed" else "Here"}</td><td data-label="Queued">{queued}</td><td data-label="Took">{took}</td>'
                 f'<td data-label="Summary"{" class=\"text-danger\"" if status == "failed" else ""}>{summary}</td></tr>')
     return out
 
@@ -1264,16 +1264,33 @@ def agent_section(state):
     if alert:
         note = f'<div class="alert alert--{alert[0]}" role="status">{I("triangle")}<div class="alert__body"><p class="alert__title">{alert[1]}</p><p>{alert[2]}</p></div></div>'
     queued, running = (('1', '1') if key == 'online' else ('3', '0'))
+    remote = state.startswith('tutti-')
+    fallback = state == 'tutti-offline'
+    feedback = {'tutti-saved': 'Saved. New jobs run on Tutti.', 'tutti-error': 'Enter an HTTPS address without a path or credentials.'}.get(state, '')
+    extra = ''
+    if remote:
+        reach = {'tutti-offline': 'Offline', 'tutti-refusing': 'Refusing Fonti', 'tutti-missing': 'Refusing Fonti'}.get(state, 'Online')
+        extra = f"""<label class="field">Tutti address<input class="input" type="url" value="{'http' if state == 'tutti-error' else 'https'}://tutti.local"></label>
+          <p role="status">Tutti · <span class="src-status {'src-status--good' if reach == 'Online' else 'src-status--bad'}">{reach}</span></p>
+          <p class="text-muted">{'Set' if state == 'tutti-missing' else 'Fonti reads'} <code>TUTTI_TOKEN</code> in the environment that runs Fonti.</p>
+          <fieldset class="form-col"><legend>When Tutti is unavailable</legend>
+          <label><input type="radio" name="policy"{'' if fallback else ' checked'}> Wait for Tutti</label>
+          <label><input type="radio" name="policy"{' checked' if fallback else ''}> Run here instead</label></fieldset>"""
     if state == 'agent-empty':
         jobs = empty('clock', 'No agent jobs yet', 'A campaign or discovery queues them. Each one shows here as it is queued, runs and ends.')
     else:
         rows = AGENT_JOBS if key == 'online' else [r for r in AGENT_JOBS if r[2] != 'running']
-        jobs = ('<div class="box" style="padding: 0; overflow-x: auto;"><table class="ev-table"><caption class="sr-only">Recent agent jobs, newest first</caption>'
-                '<thead><tr><th scope="col">ID</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col">Queued</th><th scope="col">Took</th><th scope="col">Summary</th></tr></thead>'
-                f'<tbody>{agent_job_rows(rows)}</tbody></table></div>' + pager('Showing 1–5 of 5'))
+        jobs = ('<div class="box" style="padding: 0; overflow-x: auto;"><table class="ev-table" style="min-width: 42rem;"><caption class="sr-only">Recent agent jobs, newest first</caption>'
+                '<thead><tr><th scope="col">ID</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col">Ran on</th><th scope="col">Queued</th><th scope="col">Took</th><th scope="col">Summary</th></tr></thead>'
+                f'<tbody>{agent_job_rows(rows, remote)}</tbody></table></div>' + pager('Showing 1–5 of 5'))
     return f'''<section class="form-col" aria-labelledby="agent-title" id="agent" style="margin-top: var(--space-8);">
       <div style="display: flex; align-items: center; gap: var(--space-3);"><h2 id="agent-title">Agent</h2><span class="src-status {cls}">{label}</span></div>
-      <p class="text-muted">Fonti’s questions to the language model are queued for the Claude Code agent on this computer, which <span class="mono">fonti agent</span> runs. It needs no API key.</p>
+      <form class="form-col">
+        <fieldset class="form-col"><legend>Run agent jobs</legend>
+        <label><input type="radio" name="queue"{'' if remote else ' checked'}> Here</label>
+        <label><input type="radio" name="queue"{' checked' if remote else ''}> Tutti</label></fieldset>
+        {extra}<div class="form-actions"><button class="btn btn--primary">{'Saving…' if state == 'tutti-saving' else 'Save agent settings'}</button></div>
+        <p role="status">{feedback}</p></form>
       {note}
       <dl class="facts" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-4);"><div><dt>Last seen</dt><dd>{seen}</dd></div>
         <div><dt>Claude Code</dt><dd>{claude}</dd></div><div><dt>Queued</dt><dd>{queued}</dd></div><div><dt>Running</dt><dd>{running}</dd></div><div><dt>Running now</dt><dd class="mono">{current}</dd></div></dl>
@@ -1919,8 +1936,8 @@ PAGES = {
     'profiles': ('Profiles', '/profiles', ['L2-038'], profiles_page, ['default', 'loading', 'empty', 'error'], {}),
     'profile': ('Profile', f'/profiles/{PROFILE_ID}', ['L2-038', 'L2-039', 'L2-040', 'L2-041', 'L2-042', 'L2-043', 'L2-048'], profile_page,
                 ['default', 'loading', 'error', 'invalid', 'submitting', 'success'], {'empty': 'A profile file always has its fields; a broken one is the invalid state.'}),
-    'settings': ('Settings', '/settings', ['L2-024', 'L2-046', 'L2-027', 'L2-031', 'L2-051', 'L2-097'], settings_page,
-                 ['default', 'loading', 'error', 'first-run', 'invalid', 'submitting', 'success', 'agent-offline', 'agent-missing', 'agent-empty'], {'empty': 'Settings always have values; before a contact is set is the first-run state. The Agent section has agent-empty.'}),
+    'settings': ('Settings', '/settings', ['L2-024', 'L2-046', 'L2-027', 'L2-031', 'L2-051', 'L2-097', 'L2-098', 'L2-101'], settings_page,
+                 ['default', 'loading', 'error', 'first-run', 'invalid', 'submitting', 'success', 'agent-offline', 'agent-missing', 'agent-empty', 'tutti-online', 'tutti-offline', 'tutti-refusing', 'tutti-missing', 'tutti-saving', 'tutti-saved', 'tutti-error'], {'empty': 'Settings always have values; before a contact is set is the first-run state. The Agent section has agent-empty.'}),
     'sign-in': ('Sign in', '/sign-in', ['L2-051', 'L2-052'], sign_in_page, ['default', 'used', 'missing', 'error'],
                 {'loading': 'The default state is the exchange in progress.', 'empty': 'There is no collection on this page.'}),
     'forbidden': ('Wrong address', '(any host other than 127.0.0.1, localhost or [::1])', ['L2-052'], forbidden_page, ['default'],
@@ -2281,11 +2298,16 @@ NOTES = {
         'warning': lambda: banner('warning', 'Lost connection to Fonti. Retrying…', 'Jobs and campaigns carry on if Fonti is still running. This page updates when it reconnects.', f'<button type="button" data-mock-href="{nt("connection-banner", "success")}">Retry now</button>', True),
         'danger': lambda: banner('danger', 'Fonti has stopped', 'Run fonti serve in your terminal to start it again. A running campaign resumes from its last checkpoint.', None, True),
     }, {'stacked': 'A banner, not a toast; only one shows at a time.'}),
-    'agent-banner': ('Agent jobs', 'campaign', 'default', ['L2-097', 'L2-091'], {
-        'info': lambda: banner('info', 'Claude Code is working on 2 jobs', 'agent_0014 Search: prenatal classes Toronto', f'<a href="{pg("settings")}#agent">See jobs</a>', True),
+    'agent-banner': ('Agent jobs', 'campaign', 'default', ['L2-097', 'L2-091', 'L2-101'], {
+        **{name: (lambda title=title, tone=tone: banner(tone, title, 'agent_0014', f'<a href="{pg("settings")}#agent">See jobs</a>', True))
+           for name, title, tone in [('tutti-waiting', 'Waiting for Tutti', 'info'), ('tutti-running', 'Running · Tutti', 'info'),
+                                     ('tutti-fallback', 'Running · Here', 'info'), ('tutti-failed', 'Failed · Tutti', 'danger'),
+                                     ('tutti-succeeded', 'Succeeded · Tutti', 'success')]},
+
+        'info': lambda: banner('info', 'Claude Code is working on 2 jobs', 'Running agent_0014 · Here', f'<a href="{pg("settings")}#agent">See jobs</a>', True),
         'danger': lambda: banner('danger', 'agent_0011 failed', 'Claude Code took longer than 300 seconds. The campaign pauses at its checkpoint and takes it up again.', f'<a href="{pg("settings", "agent-offline")}#agent">See jobs</a>'),
         'warning': lambda: banner('warning', 'The Claude Code agent is not running', 'Install it with node scripts/install.mjs. Campaigns pause at their next checkpoint until it is back.', f'<a href="{pg("settings", "agent-offline")}#agent">See the agent</a>', True),
-    }, {'success': 'A job that succeeds needs no banner: its result shows where it is used.', 'stacked': 'One banner at a time: offline, then a failure, then running.'}),
+    }, {'success': 'See tutti-succeeded for the live result.', 'stacked': 'One banner at a time: offline, then a failure, then running.'}),
 }
 
 

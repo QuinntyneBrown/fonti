@@ -1,0 +1,18 @@
+@startuml
+interface IAgentQueue {
+ +EnqueueAsync()
+ +FindAsync()
+}
+class AgentJob {
+ +string TuttiAddress
+ +string RemoteId
+ +Claim()
+}
+class TuttiWorker
+class TuttiClient
+QueuedAgentModel --> IAgentQueue
+IAgentQueue <|.. AgentQueue
+AgentQueue --> AgentJob
+TuttiWorker --> AgentQueue
+TuttiWorker --> TuttiClient
+@enduml
