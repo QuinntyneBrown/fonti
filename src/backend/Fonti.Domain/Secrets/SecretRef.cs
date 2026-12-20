@@ -9,7 +9,7 @@ namespace Fonti.Domain.Secrets;
 public sealed partial record SecretRef
 {
     public const string Rule =
-        "Enter the name of an environment variable, in capitals, digits and underscores, like ANTHROPIC_API_KEY. Never enter the key itself.";
+        "Enter the name of an environment variable, in capitals, digits and underscores, like TPL_API_KEY. Never enter the key itself.";
 
     public SecretRef(string name)
     {

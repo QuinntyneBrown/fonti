@@ -39,7 +39,7 @@ public sealed class SettingsTests : IAsyncLifetime
         Assert.Equal(1, settings.GetProperty("delaySeconds").GetDouble());
         Assert.Equal(20_000, settings.GetProperty("maxRequestsPerDay").GetInt32());
         Assert.Equal("claude-sonnet-5-5", settings.GetProperty("model").GetString());
-        Assert.Equal("ANTHROPIC_API_KEY", settings.GetProperty("modelKeyEnv").GetString());
+        Assert.False(settings.TryGetProperty("modelKeyEnv", out _));
         Assert.Equal("Fonti/0.1", settings.GetProperty("userAgent").GetString());
         Assert.EndsWith("config.json", settings.GetProperty("file").GetString());
         Assert.Equal("127.0.0.1:4590", settings.GetProperty("address").GetString());
@@ -59,8 +59,9 @@ public sealed class SettingsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Saving_keeps_the_settings_the_screen_does_not_show()
+    public async Task Saving_keeps_the_settings_the_screen_does_not_show_and_drops_the_old_model_key_name()
     {
+        // From before Fonti asked the Claude Code agent: the name of the key's variable is ignored (L2-096).
         await File.WriteAllTextAsync(Config, """{ "modelKeyEnv": "FONTI_MODEL_KEY", "targets": [] }""");
 
         var (status, saved) = await SaveAsync(contact: "you@example.com", delay: "1.5", requests: "500", tokens: "1000");
@@ -71,7 +72,8 @@ public sealed class SettingsTests : IAsyncLifetime
         Assert.Equal(1.5, json.GetProperty("delaySeconds").GetDouble());
         Assert.Equal(500, json.GetProperty("maxRequestsPerDay").GetInt32());
         Assert.Equal(1000, json.GetProperty("maxTokensPerDay").GetInt32());
-        Assert.Equal("FONTI_MODEL_KEY", json.GetProperty("modelKeyEnv").GetString());
+        Assert.False(json.TryGetProperty("modelKeyEnv", out _));
+        Assert.Equal(JsonValueKind.Array, json.GetProperty("targets").ValueKind);
     }
 
     [Fact]

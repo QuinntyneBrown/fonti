@@ -8,7 +8,7 @@ Container_Boundary(b, "Fonti.Application, Fonti.Agent and Fonti.Infrastructure")
   Component(agent, "DiscoveryAgent", "Fonti.Agent", "Searches, checks, builds findings")
   Component(guard, "AddressGuard", "Fonti.Infrastructure", "Refuses non-public addresses")
   Component(http, "PoliteHttpClient", "Fonti.Infrastructure", "robots.txt, delays, limits")
-  Component(model, "ClaudeModel", "Fonti.Agent", "Calls the language model")
+  Component(model, "QueuedAgentModel", "Fonti.Agent", "Queues each question for the Claude Code agent")
   ComponentDb(db, "Catalog", "SQLite", "Sources and topics")
 }
 System_Ext(llm, "Claude", "Language model and web search")

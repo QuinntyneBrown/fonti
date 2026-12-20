@@ -14,7 +14,6 @@ public sealed record FontiSettings
 
     public string Model { get; init; } = "claude-sonnet-5-5";
 
-    public string ModelKeyEnv { get; init; } = "ANTHROPIC_API_KEY";
 
     /// <summary>The most language-model tokens used in one local day.</summary>
     public int MaxTokensPerDay { get; init; } = 2_000_000;

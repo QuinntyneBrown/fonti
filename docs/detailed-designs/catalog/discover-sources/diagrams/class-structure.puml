@@ -99,7 +99,7 @@ interface ILanguageModel {
   +SearchAsync(question: ModelQuestion, searches: int): Task<List<SearchHit>>
   +AskAsync(question: ModelQuestion): Task<JsonElement?>
 }
-class ClaudeModel
+class QueuedAgentModel
 class PageReader {
   +{static} ReadAsync(result: FetchResult): Task<Page>
 }
@@ -124,5 +124,5 @@ IDiscoveryAgent ..> Finding : yields
 Finding --> Source
 DiscoveryAgent --> ILanguageModel
 DiscoveryAgent ..> PageReader : uses
-ClaudeModel ..|> ILanguageModel
+QueuedAgentModel ..|> ILanguageModel
 @enduml

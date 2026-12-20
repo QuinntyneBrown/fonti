@@ -16,7 +16,7 @@ public sealed class RunJobTests : IDisposable
 
     private readonly TemporaryHome home = new();
 
-    public RunJobTests() => home.Variables["ANTHROPIC_API_KEY"] = "sk-secret-123";
+    public RunJobTests() => home.Variables["LIBRARY_API_KEY"] = "sk-secret-123";
 
     private string Output => Path.Combine(home.Path, "output");
 
@@ -202,6 +202,7 @@ public sealed class RunJobTests : IDisposable
         using (var catalog = home.Catalog.CreateDbContext())
         {
             var source = new Source("Library", new Uri(Feed), SourceType.Rss);
+            source.UseApiKey(new Fonti.Domain.Secrets.SecretRef("LIBRARY_API_KEY"));
             if (topic)
             {
                 source.AddTo(new Topic("gta-early-years", "GTA early years"));

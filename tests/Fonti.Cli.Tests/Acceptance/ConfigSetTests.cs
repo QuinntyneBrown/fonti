@@ -13,7 +13,6 @@ public class ConfigSetTests
     [InlineData("contact", "you@example.com", "contact")]
     [InlineData("contact", "https://example.com/about", "contact")]
     [InlineData("model", "claude-haiku-5-5", "model")]
-    [InlineData("model-key-env", "ANTHROPIC_API_KEY", "modelKeyEnv")]
     public void A_text_setting_is_saved(string key, string value, string property)
     {
         using var home = new TemporaryHome();
@@ -71,14 +70,14 @@ public class ConfigSetTests
     }
 
     [Fact]
-    public void A_key_is_refused_where_the_name_of_its_variable_belongs_and_is_not_repeated()
+    public void The_model_needs_no_key_so_there_is_no_setting_for_one_and_a_key_given_is_not_repeated()
     {
         using var home = new TemporaryHome();
 
         var result = CliRunner.Run(home, "config", "set", "model-key-env", "sk-ant-not-a-real-key");
 
         Assert.Equal(2, result.ExitCode);
-        Assert.Contains("name of an environment variable", result.Error);
+        Assert.Contains("model-key-env", result.Error);
         Assert.DoesNotContain("sk-ant", result.Error + result.Output);
         Assert.False(File.Exists(home.Config));
     }
