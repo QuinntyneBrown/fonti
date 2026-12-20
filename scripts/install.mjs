@@ -191,6 +191,10 @@ async function status() {
 
   console.log(`Data folder: ${record.home}`);
   console.log(`Version: ${record.version ?? 'unknown'} (${record.revision?.slice(0, 7) ?? record.commit ?? 'unknown commit'})`);
+  const deployed = text(join(record.home, 'logs', 'deploy.log')).trimEnd().split('\n').filter((line) => / (Deployed|FAILED)/.test(line)).pop();
+  if (record.deployFrom && deployed) {
+    console.log(`Last deploy: ${deployed}`);
+  }
   return checks.every(([, ok]) => ok) ? 0 : 1;
 }
 
