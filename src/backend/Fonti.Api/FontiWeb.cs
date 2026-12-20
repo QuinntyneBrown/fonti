@@ -35,6 +35,8 @@ public static class FontiWeb
         builder.Services.AddSingleton(options);
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<WebSession>();
+        builder.Services.AddSingleton<AgentToken>();
+        builder.Services.AddHostedService(provider => provider.GetRequiredService<AgentToken>());
         builder.Services.AddSingleton<AppPages>();
         builder.Services.AddProblemDetails();
         builder.Services.AddSingleton<AdapterGenerations>();

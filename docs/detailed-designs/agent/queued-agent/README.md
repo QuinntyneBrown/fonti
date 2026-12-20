@@ -25,7 +25,7 @@ Fonti asks a language model to search the web for sources, judge pages and terms
   - `DiscoveryAgent`, `TermsReader`, `AdapterWriter` and `EventSorter` do not change.
 - **`FontiHub`** in `Fonti.Api/Live`, mapped at `/api/hub` (L2-091):
   - Pages connect with the session cookie and an `Origin` of this server. They are told `changed(kind)`, `stopping` and `job(id, kind, status, summary)`.
-  - The agent connects with the agent token, in the `X-Fonti-Agent` header, and may call only `ClaimNext`, `Progress`, `Complete`, `Fail` and `Heartbeat`.
+  - The agent connects with the agent token, in the `X-Fonti-Agent` header, and may call only `ClaimNext`, `Complete`, `Fail` and `Heartbeat`, and is told `jobAvailable` when a job is queued.
   - `LiveChanges`, a hosted service, does what `/api/stream` did: it reads `ChangeMarks` every second and tells pages what changed. `/api/stream` is removed.
 - **`AgentToken`** — `agent-token` in the data folder, 32 random bytes, owner-only, made by `fonti serve` the first time it starts and kept (L2-094). Comparisons take constant time.
 - **`AgentEndpoints`** — `GET /api/agent/status`, `/api/agent/jobs` and `/api/agent/jobs/{id}`, behind `RequestGuard`. They never return a job's data.

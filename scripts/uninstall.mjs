@@ -11,7 +11,7 @@ import { createInterface } from 'node:readline/promises';
 import {
   DEFAULT_SERVICE, InstallError, agentFile, distrust, forwardFiles, hostsName, performAll, places, readRecord, stopInstalled,
 } from './installing.mjs';
-import { cliFile, deployLabel, isOurCli } from './deploying.mjs';
+import { cliFile, deployLabel, isOurCli, workerLabel } from './deploying.mjs';
 import { sleep, windows } from './serving.mjs';
 
 const USAGE = `Usage: node scripts/uninstall.mjs [--purge]
@@ -99,8 +99,10 @@ try {
     if (!windows) {
       rmSync(agentFile(where, service), { force: true });
       // Nothing deploys to it any more (L2-088), and the fonti command it put on the PATH goes with it (L2-089).
-      spawnSync('launchctl', ['bootout', `gui/${process.getuid()}/${deployLabel(service)}`], { stdio: 'ignore' });
-      rmSync(join(where.agents, `${deployLabel(service)}.plist`), { force: true });
+      for (const label of [deployLabel(service), workerLabel(service)]) {
+        spawnSync('launchctl', ['bootout', `gui/${process.getuid()}/${label}`], { stdio: 'ignore' });
+        rmSync(join(where.agents, `${label}.plist`), { force: true });
+      }
       const cli = cliFile(homedir());
       if (existsSync(cli) && isOurCli(readFileSync(cli, 'utf8'))) {
         rmSync(cli, { force: true });

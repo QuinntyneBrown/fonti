@@ -40,6 +40,7 @@ public static class ApplicationServices
         services.TryAddSingleton<Agents.AgentQueue>();
         services.TryAddSingleton<Agents.AgentHeartbeats>();
         services.TryAddScoped<Agents.AgentStatusQuery>();
+        services.TryAddTransient<Agents.AgentLoop>();
         services.TryAddSingleton<ICampaignRunner, CampaignRunner>();
         services.TryAddScoped<CampaignViews>();
         services.TryAddScoped<ProfileViews>();

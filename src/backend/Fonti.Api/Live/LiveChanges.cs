@@ -85,8 +85,14 @@ public sealed partial class LiveChanges(
         }
     }
 
-    private void Tell(AgentJob job) =>
+    private void Tell(AgentJob job)
+    {
         _ = hub.Clients.Group(FontiHub.Pages).SendAsync("job", AgentJobView.Of(job));
+        if (job.Status == AgentJobStatus.Queued)
+        {
+            _ = hub.Clients.Group(FontiHub.Agents).SendAsync("jobAvailable");
+        }
+    }
 
     private async Task<Marks?> ReadAsync(CancellationToken cancellationToken)
     {

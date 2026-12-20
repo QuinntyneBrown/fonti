@@ -44,6 +44,7 @@ public static class InfrastructureServices
         services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         services.AddSingleton<IRunStore, CatalogRunStore>();
         services.AddSingleton<Fonti.Application.Agents.IAgentJobStore, CatalogAgentJobStore>();
+        services.AddSingleton<Fonti.Application.Agents.IAgentCliRunner>(provider => new Agents.ProcessClaudeRunner(environment, provider.GetRequiredService<DataFolder>()));
         services.AddSingleton<IRunLog, Logging.RunLogFiles>();
         services.AddSingleton<RunRecorder>();
         services.AddSingleton<ISourceStore, CatalogSourceStore>();

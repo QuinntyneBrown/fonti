@@ -8,7 +8,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { cliFile, cliScript, deployLabel, deployPlist, isOurCli, shellQuote, watchedPaths } from '../deploying.mjs';
+import { cliFile, cliScript, deployLabel, deployPlist, isOurCli, shellQuote, watchedPaths, workerLabel, workerPlist } from '../deploying.mjs';
 import { ADMIN_PROMPT, adminCommand } from '../installing.mjs';
 
 const unix = process.platform !== 'win32';
@@ -53,6 +53,22 @@ test('L2-088 the deploy agent runs at login, when the remote branches move, and 
   assert.match(plist, /<key>StartInterval<\/key>\n {2}<integer>300<\/integer>/);
   assert.match(plist, /<key>RunAtLoad<\/key>\n {2}<true\/>/);
   assert.ok(!plist.includes('KeepAlive'), 'a deploy ends when it is done');
+});
+
+test('L2-095 fonti agent runs in the login session at login and whenever it ends, through the login shell, against the installed address', () => {
+  const plist = workerPlist({
+    service: 'Fonti', shell: '/bin/zsh', command: '/Users/ada/Library/Application Support/Fonti/app/fonti',
+    home: '/Users/ada/.fonti', server: 'https://fonti.local', log: '/Users/ada/.fonti/logs/agent.log',
+  });
+  assert.equal(workerLabel('Fonti'), 'com.fonti.agent');
+  assert.match(plist, /<string>com\.fonti\.agent<\/string>/);
+  assert.match(plist, /<string>\/bin\/zsh<\/string>\n {4}<string>-lc<\/string>/);
+  assert.match(plist, /<string>agent<\/string>\n {4}<string>--server<\/string>\n {4}<string>https:\/\/fonti\.local<\/string>/);
+  assert.match(plist, /<key>LimitLoadToSessionType<\/key>\n {2}<string>Aqua<\/string>/);
+  assert.match(plist, /<key>KeepAlive<\/key>\n {2}<true\/>/);
+  assert.match(plist, /<key>FONTI_HOME<\/key>\n {4}<string>\/Users\/ada\/\.fonti<\/string>/);
+  assert.match(plist, /<key>StandardErrorPath<\/key>\n {2}<string>\/Users\/ada\/\.fonti\/logs\/agent\.log<\/string>/);
+  assert.ok(!/ANTHROPIC/.test(plist), 'it needs no API key');
 });
 
 test('L2-083 without a terminal, macOS asks for the password in its own window, for install.mjs and the steps file only', { skip: !unix }, () => {

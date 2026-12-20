@@ -69,5 +69,46 @@ ${strings(watchedPaths(checkout))}
 `;
 }
 
+/** The label launchd knows fonti agent by (L2-095). */
+export const workerLabel = (service) => `com.${service.toLowerCase()}.agent`;
+
+/**
+ * fonti agent, which answers Fonti's agent jobs with the installed Claude Code (L2-092, L2-095): in
+ * the owner's login session only (Aqua), where Claude Code finds its sign-in in the keychain, at
+ * login and again whenever it ends. Through the login shell, so that claude is found as in a terminal.
+ */
+export function workerPlist({ service, shell, command, home, server, log }) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${xml(workerLabel(service))}</string>
+  <key>ProgramArguments</key>
+${strings([shell, '-lc', 'exec "$0" "$@"', command, 'agent', '--server', server])}
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>FONTI_HOME</key>
+    <string>${xml(home)}</string>
+  </dict>
+  <key>LimitLoadToSessionType</key>
+  <string>Aqua</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>ProcessType</key>
+  <string>Standard</string>
+  <key>StandardOutPath</key>
+  <string>${xml(log)}</string>
+  <key>StandardErrorPath</key>
+  <string>${xml(log)}</string>
+</dict>
+</plist>
+`;
+}
+
 /** The scripts copied beside the installed build, so that the deploy agent does not depend on what the checkout has checked out. */
 export const DEPLOY_SCRIPTS = ['deploy.mjs', 'deploying.mjs', 'installing.mjs', 'serving.mjs', 'versioning.mjs'];
