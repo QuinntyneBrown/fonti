@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+title System Context — The installed agent does the model's work
+
+Person(owner, "Owner", "Starts campaigns and watches them in the browser")
+System(fonti, "Fonti", "Local data mining tool: queues model work and runs campaigns")
+System_Ext(claude, "Claude Code", "Installed on this computer, signed in with the owner's Claude account")
+System_Ext(web, "The web", "Search results and the pages Fonti fetches itself")
+Rel(owner, fonti, "Starts a campaign, watches jobs", "HTTPS + SignalR on fonti.local")
+Rel(fonti, claude, "claude -p for each queued job", "process, in the owner's session")
+Rel(claude, web, "Web search, search jobs only")
+Rel(fonti, web, "Fetches pages through its polite client (L2-011)")
+@enduml

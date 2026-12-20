@@ -67,6 +67,14 @@ The local web interface and its security.
 | [Serve the web interface locally](web/serve-locally/README.md) | `L2-027`, `L2-051`, `L2-052`, `L2-057`, `L2-085`, `L2-086` |
 | [Browse and act in the web interface](web/browse-and-act/README.md) | `L2-053`, `L2-054`, `L2-055`, `L2-056`, `L2-058`, `L2-059`, `L2-060` |
 
+## Agent
+
+The model's work, queued for the Claude Code agent installed on the owner's computer.
+
+| Feature | L2 requirements |
+|---------|-----------------|
+| [The installed agent does the model's work](agent/queued-agent/README.md) | `L2-057`, `L2-090`, `L2-091`, `L2-092`, `L2-093`, `L2-094`, `L2-095`, `L2-096`, `L2-097` |
+
 ## Platform
 
 The CLI, catalog set-up, secrets, logs, performance and the install.

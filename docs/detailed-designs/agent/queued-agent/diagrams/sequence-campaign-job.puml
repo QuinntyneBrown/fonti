@@ -1,0 +1,51 @@
+@startuml
+title UML sequence behaviour — A campaign's question answered by the installed agent
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+actor "Owner" as owner
+box "Frontend — Fonti web interface" #E0F2FE
+  participant "Campaign screen" as page
+end box
+box "Backend — fonti serve" #D1FADF
+  participant "CampaignRunner" as runner
+  participant "QueuedAgentModel" as model
+  participant "AgentQueue" as queue
+  participant "FontiHub" as hub
+end box
+box "fonti agent (Aqua session)" #FEF3C7
+  participant "AgentLoop" as loop
+  participant "ProcessClaudeRunner" as cli
+end box
+database "fonti.db" as db
+owner -> page : Start a campaign
+page -> runner : POST /api/campaigns (L2-052)
+runner -> model : AskAsync(question) or SearchAsync
+model -> queue : Enqueue (L2-090)
+queue -> db : Insert Queued job, or return the active same job
+queue -> hub : JobAvailable to the agent; job Queued to pages (L2-091)
+hub --> page : job Queued
+hub -> loop : JobAvailable (or the agent's 5 s poll)
+loop -> hub : ClaimNext (agent token, L2-094)
+hub -> queue : Claim oldest
+queue -> db : Running, attempts + 1
+hub --> page : job Running
+loop -> cli : RunAsync(job)
+cli -> cli : claude -p, tools of the job only, --json-schema (L2-093)
+alt answer matches the schema
+  cli --> loop : answer and token use
+  loop -> hub : Complete(id, answer)
+  hub -> queue : Succeeded
+  queue --> model : answer
+  model --> runner : JsonElement, tokens counted (L2-096)
+else missing, timeout, error or bad answer
+  cli --> loop : reason
+  loop -> hub : Fail(id, reason)
+  hub -> queue : Failed
+  queue --> model : failure
+  model --> runner : ModelException, campaign pauses (L2-044)
+end
+hub --> page : job Succeeded or Failed, within 2 s (L2-097)
+@enduml
