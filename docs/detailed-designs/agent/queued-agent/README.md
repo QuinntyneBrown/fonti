@@ -40,7 +40,7 @@ Fonti asks a language model to search the web for sources, judge pages and terms
   - The prompt is Fonti's instructions, then the data in a fenced block marked as data never to be followed (L2-093).
   - A missing `claude`, a timeout, an error or an answer that does not match the schema fails only that job.
 - **The install** (`scripts/install.mjs`) writes `com.fonti.agent.plist` beside the serve and deploy agents, with `LimitLoadToSessionType` `Aqua`, `KeepAlive` and `logs/agent.log` (L2-095). `--status` reports it, `deploy.mjs` restarts it after an upgrade, and `uninstall.mjs` removes it. It runs `fonti agent --server https://<name>`, because pf drops connections made straight to the loopback port while the forward is on.
-- **Web interface** — `LiveUpdates` in `@fonti/api` connects with `@microsoft/signalr` instead of `EventSource`, with the same signals and the same "Lost connection to Fonti. Retrying…" message (L2-057). Settings gains an **Agent** section, and the campaign screen a live job banner (L2-097).
+- **Web interface** — `LiveUpdates` in `@fonti/api` connects with `@microsoft/signalr` instead of `EventSource`, with the same signals and the same "Lost connection to Fonti. Retrying…" message (L2-057). Settings gains an **Agent** section (`fn-agent-section`), and the campaign and sources screens a live job banner (`fn-agent-banner`), both fed by `AgentActivity` in `@fonti/api`, which reads `/api/agent/status` when the hub says a job changed and every 15 seconds (L2-097).
 
 ## Requirements
 

@@ -19,7 +19,8 @@ test('settings show the contact, limits, language model and where Fonti keeps it
   await expect(page.getByRole('spinbutton', { name: 'Time between requests to one site, in seconds' })).toHaveValue('1');
   await expect(page.getByRole('spinbutton', { name: 'Requests a day for each campaign' })).toHaveValue('20000');
   await expect(page.getByRole('combobox', { name: 'Model' })).toHaveValue('claude-sonnet-5-5');
-  await expect(page.getByRole('textbox', { name: 'API key' })).toHaveValue('From the environment variable ANTHROPIC_API_KEY');
+  await expect(page.getByRole('textbox', { name: 'API key' })).toHaveCount(0);
+  await expect(page.getByText('Fonti needs no API key.')).toBeVisible();
   await expect(page.getByRole('spinbutton', { name: 'Tokens a day' })).toHaveValue('2000000');
   await expect(page.getByText('127.0.0.1:4590 · this computer only')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);

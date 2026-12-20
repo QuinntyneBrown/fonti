@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, ParamMap, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -21,6 +21,7 @@ import {
   SourceType,
   ViewDto,
   TAG_NAME_RULE,
+  AgentActivity,
 } from '@fonti/api';
 import {
   AttentionItem,
@@ -44,6 +45,7 @@ import {
   Toasts,
   count,
   plural,
+  AgentBanner,
 } from '@fonti/components';
 import { CHIP_KEYS, Choice, FILTER_FIELDS, FILTER_PARAMS, RANGES, VISIBILITY, describe, marks, valueLabel } from './filters';
 import { SourceResults } from './results';
@@ -166,6 +168,7 @@ function stored<T>(key: string, fallback: T): T {
 @Component({
   selector: 'fn-sources-page',
   imports: [
+    AgentBanner,
     ButtonDirective,
     ButtonLinkDirective,
     Dialog,
@@ -189,6 +192,8 @@ function stored<T>(key: string, fallback: T): T {
 export class SourcesPage {
   private readonly api = inject(SourcesApi);
   private readonly live = inject(LiveUpdates);
+  /** The Claude Code agent's jobs, for the live job banner (L2-097). */
+  protected readonly agent = inject(AgentActivity);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly toasts = inject(Toasts);
@@ -440,6 +445,7 @@ export class SourcesPage {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(this.agent.watch());
     // Reload when the address changes, and when the live stream says a source or a job changed.
     effect(() => {
       const query = this.sourceQuery();

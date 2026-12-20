@@ -70,15 +70,17 @@
     </fieldset>
     <fieldset>
       <legend>Language model</legend>
-      <fn-form-field controlId="settings-model" label="Model" [error]="error('model')">
+      <fn-form-field
+        controlId="settings-model"
+        label="Model"
+        help="The Claude Code agent on this computer answers with it, signed in with your own Claude account. Fonti needs no API key."
+        [error]="error('model')"
+      >
         <select fnSelect [value]="form().model" [disabled]="saving()" (change)="set('model', $event)">
           @for (m of s.models; track m) {
             <option [value]="m">Anthropic · {{ m }}</option>
           }
         </select>
-      </fn-form-field>
-      <fn-form-field controlId="settings-key" label="API key" help="Fonti never stores keys. Set the variable before running fonti serve.">
-        <input fnTextField type="text" readonly [value]="'From the environment variable ' + s.modelKeyEnv" />
       </fn-form-field>
       <fn-form-field
         controlId="settings-tokens"
@@ -103,3 +105,5 @@
     </fieldset>
   </fn-settings-form>
 }
+
+<fn-agent-section />

@@ -1,5 +1,13 @@
 @let l = list();
 @let o = overview();
+<fn-agent-banner
+  [online]="agent.status()?.online ?? null"
+  [queued]="agent.status()?.queued ?? 0"
+  [running]="agent.status()?.running ?? 0"
+  [current]="agent.status()?.currentJob ?? null"
+  [failure]="agent.failed()"
+  (dismissed)="agent.dismissFailure()"
+/>
 <fn-page-header heading="Sources" [subtitle]="subtitle()">
   <a fnButton href="/sources/troubleshoot"><fn-icon name="alert" />Troubleshoot</a>
   <button fnButton type="button" (click)="openNaming({ kind: 'view' })"><fn-icon name="plus" />Save view</button>

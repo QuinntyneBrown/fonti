@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { HubConnection } from '@microsoft/signalr';
+import type { AgentJobDto } from './agent';
 import { API_BASE_URL } from './api-base-url';
 import { SessionService } from './session';
 
@@ -31,6 +32,10 @@ export class LiveUpdates {
   readonly sources = signal(0);
   readonly jobs = signal(0);
   readonly campaigns = signal(0);
+  /** The last agent job that was queued, started or ended, as the hub said (L2-091). */
+  readonly agentJob = signal<AgentJobDto | null>(null);
+  /** Counts up each time an agent job changes, or the connection comes back. */
+  readonly agentJobs = signal(0);
 
   /**
    * Connects, once, when the browser is next idle, so that loading the hub's code never slows the
@@ -90,6 +95,10 @@ export class LiveUpdates {
       else if (kind === 'job') this.jobs.update((n) => n + 1);
       else if (kind === 'campaign') this.campaigns.update((n) => n + 1);
     });
+    hub.on('job', (job: AgentJobDto) => {
+      this.agentJob.set(job);
+      this.agentJobs.update((n) => n + 1);
+    });
     hub.on('stopping', () => this.connection.set('stopping'));
     hub.onclose(() => this.dropped(hub));
     hub.start().then(
@@ -134,5 +143,6 @@ export class LiveUpdates {
     this.sources.update((n) => n + 1);
     this.jobs.update((n) => n + 1);
     this.campaigns.update((n) => n + 1);
+    this.agentJobs.update((n) => n + 1);
   }
 }

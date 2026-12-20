@@ -25,6 +25,7 @@ import {
   Toasts,
   clockTime,
 } from '@fonti/components';
+import { AgentSection } from './agent-section';
 
 /** Each setting the screen changes: its key in the server's errors, its field's ID and its name in the error summary. */
 const FIELDS = [
@@ -42,6 +43,7 @@ const FIELDS = [
 @Component({
   selector: 'fn-settings-page',
   imports: [
+    AgentSection,
     Alert,
     ButtonDirective,
     DescriptionList,
