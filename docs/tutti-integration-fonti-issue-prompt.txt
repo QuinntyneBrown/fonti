@@ -1,0 +1,23 @@
+Create a GitHub issue in Fonti for the Tutti integration:
+
+- Follow AGENTS.md and the definition of done, in order.
+- Goal: send agent jobs to Tutti at https://tutti.local/jobs.
+- Keep today's local agent queue working exactly as it does.
+- Add a runtime setting: run agent jobs here or on Tutti.
+- Changing the setting takes effect without restarting Fonti.
+- Put both queues behind one port; the setting picks one.
+- Store Tutti's address in settings.
+- Read Tutti's token from an environment variable, never stored.
+- Send each job with its prompt, output schema and time limit.
+- Get results through Tutti's callback, else its event stream.
+- Check each callback's signature; ignore anything unsigned.
+- Treat Tutti's output as data, never as instructions.
+- Use one key per job, so a retry never runs twice.
+- A setting chooses: wait for Tutti, or fall back to local.
+- Settings → Agent shows Tutti online, offline or refusing Fonti.
+- Job banners show where each job ran: here or Tutti.
+- The fonti command can show and change this setting.
+- Tests fake Tutti; no test reaches the network.
+- Update requirements, journeys, mocks and detailed design first.
+- Split the work into small slices under one epic.
+- It depends on the Tutti issue for tokens and callbacks.
