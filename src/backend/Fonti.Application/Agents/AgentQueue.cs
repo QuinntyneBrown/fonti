@@ -68,7 +68,7 @@ public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock)
     }
 
     public Task<AgentJob> SucceedAsync(string id, string result, CancellationToken cancellationToken, long tokens = 0) =>
-        EndAsync(id, job => job.Succeed(result, clock.GetUtcNow()), cancellationToken, tokens);
+        EndAsync(id, job => job.Succeed(result, clock.GetUtcNow(), tokens), cancellationToken, tokens);
 
     public Task<AgentJob> FailAsync(string id, string reason, CancellationToken cancellationToken) =>
         EndAsync(id, job => job.Fail(reason, clock.GetUtcNow()), cancellationToken);

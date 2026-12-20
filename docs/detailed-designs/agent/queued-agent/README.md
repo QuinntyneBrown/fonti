@@ -20,8 +20,8 @@ Fonti asks a language model to search the web for sources, judge pages and terms
 - **`QueuedAgentModel : ILanguageModel`** in `Fonti.Agent/ClaudeCode` replaces `ClaudeModel` (L2-096):
   - `SearchAsync` queues a `Search` job whose answer is `{ hits: [{ url, title }] }`.
   - `AskAsync` queues an `Ask` job with the question's schema.
-  - Each call waits for its job through a completion source that the hub completes. A failure becomes `ModelException`, so a campaign pauses at its checkpoint (L2-044).
-  - With no agent online, it fails at once.
+  - Each call waits for its job: told by the queue's `Changed` event in `fonti serve`, or by reading the catalog every second in another process, such as `fonti discover`, for at most 15 minutes. A failure becomes `ModelException`, so a campaign pauses at its checkpoint (L2-044). The tokens the job used, kept on `AgentJob.Tokens`, count against the day's limit through `UsageMeter`.
+  - With no agent online, it fails at once. `fonti serve` writes each heartbeat to `agent-heartbeat.json` in the data folder (`IAgentHeartbeatStore`), so another process can tell.
   - `DiscoveryAgent`, `TermsReader`, `AdapterWriter` and `EventSorter` do not change.
 - **`FontiHub`** in `Fonti.Api/Live`, mapped at `/api/hub` (L2-091):
   - Pages connect with the session cookie and an `Origin` of this server. They are told `changed(kind)`, `stopping` and `job(id, kind, status, summary)`.
