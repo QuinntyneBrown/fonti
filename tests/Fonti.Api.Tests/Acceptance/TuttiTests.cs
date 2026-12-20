@@ -103,12 +103,23 @@ public sealed class TuttiTests : IAsyncLifetime
     public async Task The_model_receives_a_validated_remote_answer_without_local_Claude()
     {
         var model = ActivatorUtilities.CreateInstance<Fonti.Agent.ClaudeCode.QueuedAgentModel>(host.Services);
-        var answer = model.AskAsync(new Fonti.Agent.ModelQuestion("Judge", "page", """{"type":"object","required":["answer"]}"""), default);
+        // Deliver the model's own question only after it is durably queued. The fixture's
+        // earlier job can finish before the model has even read the current settings.
+        var queued = new TaskCompletionSource<AgentJob>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Queue.Changed += OnQueued;
+        var answer = model.AskAsync(new Fonti.Agent.ModelQuestion("Count", "page", """{"type":"object","required":["answer"]}"""), default);
+        job = await queued.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Queue.Changed -= OnQueued;
         await Process();
         tutti.Events = $"event: status\ndata: {{\"jobId\":\"{tutti.Id}\",\"status\":\"Succeeded\",\"result\":{{\"output\":{{\"answer\":42}}}}}}\n\n";
         await Process();
         var result = await answer.WaitAsync(TimeSpan.FromSeconds(3));
         Assert.Equal(42, result!.Value.GetProperty("answer").GetInt32());
+
+        void OnQueued(AgentJob change)
+        {
+            if (change.Status == AgentJobStatus.Queued) queued.TrySetResult(change);
+        }
     }
 
     private Task Process() => host.Services.GetRequiredService<TuttiProcessor>().ProcessAsync(job.Id, default);
