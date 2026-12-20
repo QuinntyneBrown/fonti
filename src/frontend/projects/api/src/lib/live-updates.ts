@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import type { HubConnection } from '@microsoft/signalr';
 import { API_BASE_URL } from './api-base-url';
 import { SessionService } from './session';
 
@@ -13,15 +14,15 @@ export const RETRY_AFTER_MS = 2000;
 export const RECONNECTED_FOR_MS = 4000;
 
 /**
- * Reads /api/stream, and tells screens when sources, jobs or campaigns change, so that they show it
- * within 2 seconds without a reload (L2-057). After a lost connection it tries again until fonti
- * serve answers, and then every screen reloads what it shows.
+ * Listens on /api/hub, and tells screens when sources, jobs or campaigns change, so that they show it
+ * within 2 seconds without a reload (L2-057, L2-091). After a lost connection it tries again until
+ * fonti serve answers, and then every screen reloads what it shows.
  */
 @Injectable({ providedIn: 'root' })
 export class LiveUpdates {
   private readonly base = inject(API_BASE_URL);
   private readonly session = inject(SessionService);
-  private stream?: EventSource;
+  private hub?: HubConnection;
   private retry?: ReturnType<typeof setTimeout>;
   private settle?: ReturnType<typeof setTimeout>;
 
@@ -33,7 +34,7 @@ export class LiveUpdates {
 
   /** Opens the stream, once. */
   start(): void {
-    if (!this.stream && !this.retry) this.open();
+    if (!this.hub && !this.retry && !this.opening) this.open();
   }
 
   /** Tries again now, rather than at the next retry. */
@@ -43,29 +44,60 @@ export class LiveUpdates {
     void this.reconnect();
   }
 
+  private opening = false;
+
   private open(): void {
-    const stream = new EventSource(`${this.base}/stream`);
-    this.stream = stream;
-    stream.onopen = () => {
-      const back = this.connection() !== 'connecting';
-      this.connection.set(back ? 'reconnected' : 'live');
-      if (back) {
-        this.changed();
-        clearTimeout(this.settle);
-        this.settle = setTimeout(() => this.connection.set('live'), RECONNECTED_FOR_MS);
-      }
-    };
-    stream.addEventListener('source', () => this.sources.update((n) => n + 1));
-    stream.addEventListener('job', () => this.jobs.update((n) => n + 1));
-    stream.addEventListener('campaign', () => this.campaigns.update((n) => n + 1));
-    stream.addEventListener('stopping', () => this.connection.set('stopping'));
-    stream.onerror = () => {
-      stream.close();
-      this.stream = undefined;
-      const was = this.connection();
-      this.connection.set(was === 'stopping' || was === 'stopped' ? 'stopped' : 'lost');
-      this.later();
-    };
+    if (this.opening) return;
+    this.opening = true;
+    // Loaded apart from the first page's code, which stays within its budget.
+    void import('@microsoft/signalr').then(
+      (signalr) => {
+        this.opening = false;
+        this.connect(signalr);
+      },
+      () => {
+        this.opening = false;
+        this.connection.set('lost');
+        this.later();
+      },
+    );
+  }
+
+  private connect(signalr: typeof import('@microsoft/signalr')): void {
+    const { HubConnectionBuilder, HttpTransportType, LogLevel } = signalr;
+    // WebSockets only, with no negotiation: one request, which the session cookie and Origin guard.
+    const hub = new HubConnectionBuilder()
+      .withUrl(`${this.base}/hub`, { transport: HttpTransportType.WebSockets, skipNegotiation: true })
+      .configureLogging(LogLevel.None)
+      .build();
+    this.hub = hub;
+    hub.on('changed', (kind: string) => {
+      if (kind === 'source') this.sources.update((n) => n + 1);
+      else if (kind === 'job') this.jobs.update((n) => n + 1);
+      else if (kind === 'campaign') this.campaigns.update((n) => n + 1);
+    });
+    hub.on('stopping', () => this.connection.set('stopping'));
+    hub.onclose(() => this.dropped(hub));
+    hub.start().then(
+      () => {
+        const back = this.connection() !== 'connecting';
+        this.connection.set(back ? 'reconnected' : 'live');
+        if (back) {
+          this.changed();
+          clearTimeout(this.settle);
+          this.settle = setTimeout(() => this.connection.set('live'), RECONNECTED_FOR_MS);
+        }
+      },
+      () => this.dropped(hub),
+    );
+  }
+
+  private dropped(hub: HubConnection): void {
+    if (this.hub !== hub) return;
+    this.hub = undefined;
+    const was = this.connection();
+    this.connection.set(was === 'stopping' || was === 'stopped' ? 'stopped' : 'lost');
+    this.later();
   }
 
   private later(): void {

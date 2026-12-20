@@ -29,7 +29,7 @@ There is no web server, no port and no backend. [`e2e/fixtures/app.ts`](../src/f
 - The fixture serves each page with the Content Security Policy that `fonti serve` sends, so a screen that needs inline script or style fails as it would for real.
 - Every test starts signed in: `GET /api/session` answers with the address and version. A test of signing in, or of an error, answers it differently.
 - `GET /api/dashboard` answers `EMPTY_DASHBOARD` and `GET /api/sources` answers `NO_SOURCES`, so a test that only passes through those screens need not fake them. Typed fake sources are in `fixtures/sources.ts`.
-- `/api/stream` is a stand-in `EventSource`: `api.push('job', {})` sends a change, as `fonti serve` does when it sees one, and `api.disconnect()` drops the connection. A screen that shows live data reloads on `push`.
+- `/api/hub` is answered by the fixture over Playwright's `routeWebSocket`, which speaks SignalR's handshake and pings. `api.push('job', {})` sends a change, as `fonti serve` does when it sees one, `api.push('stopping', {})` says it is stopping, and `api.disconnect()` drops the connection. Both wait until the page has connected. A screen that shows live data reloads on `push`.
 - Import `test` and `expect` from `../fixtures/api`, never from `@playwright/test`. Lint enforces it.
 - Fake every API request the screen makes: `api.json('GET', '/api/sources', [...])`. A request that is not faked, or that goes to any other address, fails the test.
 - Test behaviour: what a person sees and does. Find elements by role, label or text. Do not assert on CSS classes, component internals or signals.
@@ -52,7 +52,7 @@ Each screen has a page object in `e2e/pages/<screen>.page.ts`, which finds thing
 | Losing the connection | `await api.disconnect()` |
 | A retry, delay or anything else on a timer | `await page.clock.install({ time: new Date('2026-12-17T10:00:00') })` before `page.goto`, then `await page.clock.pauseAt(new Date('2026-12-17T10:00:05'))`. The clock runs in real time until it is paused. Then `await page.clock.runFor(2_000)` moves the page's time on at once. Never wait for real time: CI is slower than your computer, and a 2-second retry can use up a 10-second test |
 
-`push` and `disconnect` drive `/api/stream` through a stand-in for `EventSource`, because a faked response can only be sent whole. The app must read the stream with `EventSource`.
+`push` and `disconnect` drive `/api/hub` through `page.routeWebSocket`, so no server runs. The app must connect with WebSockets and no negotiation, as `LiveUpdates` does.
 
 ## Why the tests take turns
 

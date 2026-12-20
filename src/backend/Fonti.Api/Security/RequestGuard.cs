@@ -25,6 +25,13 @@ public sealed class RequestGuard(RequestDelegate next, WebSession sessions)
             return;
         }
 
+        // A WebSocket is not bound by the browser's same-origin rules, so the hub checks the page's origin itself (L2-091).
+        if (request.Path.StartsWithSegments(Live.FontiHub.Path) && !FromThisOrigin(request))
+        {
+            await RefuseAsync(context, StatusCodes.Status403Forbidden, "The request did not come from a Fonti page.");
+            return;
+        }
+
         await next(context);
     }
 
@@ -36,7 +43,7 @@ public sealed class RequestGuard(RequestDelegate next, WebSession sessions)
             return "Fonti changes things only with POST, PUT or DELETE.";
         }
 
-        if (!string.Equals(request.Headers.Origin, $"{request.Scheme}://{request.Host.Value}", StringComparison.OrdinalIgnoreCase))
+        if (!FromThisOrigin(request))
         {
             return "The request did not come from a Fonti page.";
         }
@@ -49,6 +56,9 @@ public sealed class RequestGuard(RequestDelegate next, WebSession sessions)
 
         return null;
     }
+
+    private static bool FromThisOrigin(HttpRequest request) =>
+        string.Equals(request.Headers.Origin, $"{request.Scheme}://{request.Host.Value}", StringComparison.OrdinalIgnoreCase);
 
     private static bool SignsIn(HttpRequest request) => HttpMethods.IsPost(request.Method) && request.Path == SessionEndpoints.Path;
 

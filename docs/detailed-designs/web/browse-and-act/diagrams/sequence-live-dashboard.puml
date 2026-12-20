@@ -24,7 +24,7 @@ client -> ep : GET /api/dashboard
 ep -> handler : Counts, running campaigns, last 10 runs
 handler -> db : Read sources, runs and campaigns
 ep --> page : Sources by state, jobs, events today, last runs (L2-053)
-live -> ep : GET /api/stream
+live -> ep : Connect to /api/hub over WebSockets (L2-091)
 ep -> marks : Read the first marks
 loop every second
   ep -> marks : Read marks for sources, jobs and campaigns
@@ -40,7 +40,7 @@ ep --> page : The run shows Succeeded within 2 seconds (L2-057)
 == fonti serve stops or the connection drops ==
 ep --> live : event stopping, then the stream ends
 live -> page : Banner "Fonti is stopping", then "Fonti has stopped"
-live -> ep : Every 2 seconds: GET /api/session, then GET /api/stream
+live -> ep : Every 2 seconds: GET /api/session, then connect to /api/hub again
 note right of live
   A dropped connection shows
   "Lost connection to Fonti. Retrying…"
