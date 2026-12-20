@@ -11,7 +11,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, 
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
-  DEFAULT_NAME, DEFAULT_SERVICE, HTTPS_PORT, HTTP_PORT, InstallError, agentFile, answersSecurely, asAdministrator, distrust, fingerprint, forwardFiles,
+  DEFAULT_NAME, DEFAULT_SERVICE, HTTPS_PORT, HTTP_PORT, InstallError, OWN_V4, OWN_V6, withHostsBlock, agentFile, answersSecurely, asAdministrator, distrust, fingerprint, forwardFiles,
   forwardRules, hostsConflict, hostsName, performAll, places, plan, readRecord, startInstalled, stopInstalled, taskXml, trust, trusted, validName,
   windowsUser, writeRecord,
 } from './installing.mjs';
@@ -151,7 +151,7 @@ const taskExists = () => spawnSync('schtasks', ['/query', '/tn', service], { std
 async function pointsHere(name) {
   try {
     const found = await lookup(name, { all: true });
-    return found.length > 0 && found.every(({ address }) => address === '::1' || address.startsWith('127.'));
+    return found.length > 0 && found.every(({ address }) => address === '::1' || address === OWN_V6 || address.startsWith('127.'));
   } catch {
     return false;
   }
@@ -318,12 +318,14 @@ async function install(chosen) {
     fail(`Port ${planned.securePort}, which https uses, is in use by another program. ${elsewhere}`);
   }
 
-  if (planned.secure && planned.forward && !(previous?.forward && previous.secure) && (await listening(HTTPS_PORT))) {
-    fail(`Port ${HTTPS_PORT}, which https uses, is in use by another program. ${elsewhere}`);
-  }
-
-  if (planned.forward && !(previous?.forward && previous.port === port) && (await listening(port))) {
-    fail(`Port ${port} is in use by another program. ${elsewhere}`);
+  // Ports 80 and 443 held by another program, as a web server for another app holds them on every
+  // address: Fonti then has loopback addresses of its own, and only those are forwarded to it.
+  const taken = async (wanted) => !(previous?.forward && (wanted === HTTPS_PORT ? previous.secure : previous.port === port)) && (await listening(wanted));
+  const own = planned.forward && (previous?.forward && previous.port === port
+    ? previous.own === true
+    : (await taken(port)) || (planned.secure && (await taken(HTTPS_PORT))));
+  if (own) {
+    console.log(`Another program has port ${port}${planned.secure ? ` or ${HTTPS_PORT}` : ''} on this computer, so ${name} leads to loopback addresses of Fonti's own, ${OWN_V4} and ${OWN_V6}, and only those are forwarded to Fonti.`);
   }
 
   const hosts = text(where.hosts);
@@ -337,21 +339,21 @@ async function install(chosen) {
   // What may need an administrator comes first: if it is refused, nothing has changed.
   const task = windows ? hash(taskXml(planned)) : null;
   const files = forwardFiles(service);
-  const forwardIsThere = !windows && existsSync(files.daemon) && text(files.rules) === forwardRules(port, planned.listenPort, planned.securePort);
+  const forwardIsThere = !windows && existsSync(files.daemon) && text(files.rules) === forwardRules(port, planned.listenPort, planned.securePort, own);
   const hadTask = windows && taskExists();
   const hadForward = !windows && existsSync(files.daemon);
   const wanted = [
-    hostsName(hosts) !== name && { step: 'hosts-add', name },
+    withHostsBlock(hosts, name, own) !== hosts && { step: 'hosts-add', name, own },
     windows && !(hadTask && previous?.task === task) && {
       step: 'task-create', service, user: planned.user, name, port, listenPort: planned.listenPort,
       home: planned.home, command: planned.command, linkFile: planned.linkFile, log: planned.log,
     },
-    planned.forward && !forwardIsThere && { step: 'forward-install', service, from: port, to: planned.listenPort, secureTo: planned.securePort },
+    planned.forward && !forwardIsThere && { step: 'forward-install', service, from: port, to: planned.listenPort, secureTo: planned.securePort, own },
     !windows && !planned.forward && hadForward && { step: 'forward-remove', service },
   ].filter(Boolean);
   const before = hostsName(hosts);
   const undo = (step) => ({
-    'hosts-add': before ? { step: 'hosts-add', name: before } : { step: 'hosts-remove' },
+    'hosts-add': before ? { step: 'hosts-add', name: before, own: hosts.includes(`${OWN_V4} ${before}`) } : { step: 'hosts-remove' },
     'task-create': hadTask ? null : { step: 'task-delete', service },
     'forward-install': hadForward ? null : { step: 'forward-remove', service },
   })[step.step] ?? null;
@@ -380,7 +382,7 @@ async function install(chosen) {
   const deployFrom = deploy ? (previous?.deployFrom && process.env.FONTI_DEPLOYING ? previous.deployFrom : mainCheckout()) : null;
 
   const record = {
-    name, port, listenPort: planned.listenPort, forward: planned.forward, secure: planned.secure, securePort: planned.securePort,
+    name, port, own, listenPort: planned.listenPort, forward: planned.forward, secure: planned.secure, securePort: planned.securePort,
     address: planned.address, service, home: planned.home, certificate: previous?.certificate ?? null,
     task, commit, revision, version, deploy, deployFrom, installed: new Date().toISOString(),
   };

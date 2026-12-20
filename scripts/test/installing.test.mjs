@@ -264,3 +264,27 @@ test('the scripts say how they are used, and refuse what they do not know', () =
   assert.equal(name.status, 2);
   assert.match(name.stderr, /^The name must be a host name with a dot, such as www\.fonti\.com\./);
 });
+
+test('L2-083 with ports 80 and 443 held by another program, the name leads to loopback addresses of its own, and only they are forwarded', () => {
+  const hosts = withHostsBlock('127.0.0.1 localhost\n', 'fonti.local', true);
+  assert.match(hosts, /^127\.0\.0\.70 fonti\.local$/m);
+  assert.match(hosts, /^fd66:6f6e:7469::1 fonti\.local$/m);
+  assert.equal(hostsName(hosts), 'fonti.local');
+  assert.equal(hostsConflict(hosts, 'fonti.local'), null);
+  assert.equal(withHostsBlock(hosts, 'fonti.local', true), hosts);
+  assert.notEqual(withHostsBlock(hosts, 'fonti.local', false), hosts);
+
+  const rules = forwardRules(80, 4590, 4591, true);
+  assert.equal(rules, [
+    'rdr pass on lo0 inet proto tcp from any to 127.0.0.70 port 80 -> 127.0.0.1 port 4590',
+    'rdr pass on lo0 inet6 proto tcp from any to fd66:6f6e:7469::1 port 80 -> ::1 port 4590',
+    'rdr pass on lo0 inet proto tcp from any to 127.0.0.70 port 443 -> 127.0.0.1 port 4591',
+    'rdr pass on lo0 inet6 proto tcp from any to fd66:6f6e:7469::1 port 443 -> ::1 port 4591',
+    '',
+  ].join('\n'));
+  assert.match(forwardPlist('Fonti', true), /ifconfig lo0 alias 127\.0\.0\.70 up; \/sbin\/ifconfig lo0 inet6 fd66:6f6e:7469::1 prefixlen 128 alias; \/sbin\/pfctl/);
+  assert.ok(!forwardPlist('Fonti').includes('ifconfig'));
+  checkStep({ step: 'hosts-add', name: 'fonti.local', own: true });
+  checkStep({ step: 'forward-install', service: 'Fonti', from: 80, to: 4590, secureTo: 4591, own: true });
+  assert.throws(() => checkStep({ step: 'hosts-add', name: 'fonti.local', own: 'yes' }));
+});
