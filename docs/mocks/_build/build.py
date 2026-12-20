@@ -1291,7 +1291,7 @@ def agent_section(state):
         <label><input type="radio" name="queue"{' checked' if remote else ''}> Tutti</label></fieldset>
         {extra}<div class="form-actions"><button class="btn btn--primary">{'Saving…' if state == 'tutti-saving' else 'Save agent settings'}</button></div>
         <p role="status">{feedback}</p></form>
-      {note}
+      <h3>Local agent</h3>{note}
       <dl class="facts" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-4);"><div><dt>Last seen</dt><dd>{seen}</dd></div>
         <div><dt>Claude Code</dt><dd>{claude}</dd></div><div><dt>Queued</dt><dd>{queued}</dd></div><div><dt>Running</dt><dd>{running}</dd></div><div><dt>Running now</dt><dd class="mono">{current}</dd></div></dl>
       <h3>Recent jobs</h3>{jobs}</section>'''

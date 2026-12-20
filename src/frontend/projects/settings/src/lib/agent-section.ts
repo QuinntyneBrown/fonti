@@ -292,8 +292,7 @@ export class AgentSection {
     if (this.saving()) return;
     this.saving.set(true);
     try {
-      const saved = await this.api.saveSettings(this.form());
-      this.status.set(saved);
+      const saved = await this.activity.save(this.form());
       this.draft.set(null);
       this.feedback.set(
         saved.agentQueue === 'tutti'

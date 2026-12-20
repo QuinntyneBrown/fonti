@@ -1,6 +1,6 @@
 # Fonti User Journeys
 
-**Overall: 91%** by effort · 8 of 34 journeys complete. A complete journey links to its [video](videos/README.md).
+**Overall: 96%** by effort · 8 of 34 journeys complete. A complete journey links to its [video](videos/README.md).
 
 | Name | Description | Effort (days) | Complete |
 |---|---|---:|---:|
@@ -37,4 +37,4 @@
 | Troubleshoot sources | Flag, log and work through broken sources one at a time | 3 | 95% |
 | Mark sources public or private | Record each source's visibility and keep private ones out of exports | 1 | 95% |
 | Tag sources, jobs and campaigns | Keep one set of tags, put them on sources, job runs and campaigns, find records by them in Find by tag, with the pills or a typed query, and change a record’s tags there, list, create and edit them in Manage tags, and merge or delete them without losing a record (L2-077, L2-078, L2-079, L2-080, L2-081, L2-082) | 6 | 95% |
-| Choose Here or Tutti | Switch queues, follow execution and recover safely (L2-098 to L2-101, 0 of 4 implemented) | 5 | 0% |
+| Choose Here or Tutti | Switch queues, follow execution and recover safely (L2-098 to L2-101, 4 of 4 implemented, video outstanding) | 5 | 95% |

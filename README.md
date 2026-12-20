@@ -103,7 +103,7 @@ Fonti collects dated events only. It gives no medical advice and builds no direc
 - [Git](https://git-scm.com/).
 - The [.NET 10 SDK](https://dotnet.microsoft.com/download) to build the `fonti` command.
 - [Node.js 22](https://nodejs.org/) to build the web interface.
-- [Claude Code](https://claude.com/claude-code), installed and signed in once with `claude`. Fonti queues its language-model work for the Claude Code agent on this computer, which uses your own Claude account. Fonti needs no API key.
+- [Claude Code](https://claude.com/claude-code), installed and signed in once with `claude`. By default, Fonti queues its language-model work for the Claude Code agent on this computer, which uses your own Claude account. Fonti needs no API key.
 
 ### Installation
 
@@ -146,6 +146,27 @@ The first command you run creates the data folder and the catalog (`fonti.db`).
 | Language model | `fonti config set model <name>` and `fonti config set max-tokens-per-day <number>` | A Claude model, version 4.6 or later. `claude-sonnet-5-5` by default. The Claude Code agent (`fonti agent`) answers with it, signed in with your own Claude account; discovery uses Claude Code’s web search. No API key is needed. |
 | Source API keys | Environment variables, or `dotnet user-secrets set <NAME> <value> --id fonti` | The catalog stores only the name, never the key. |
 | Import targets | `fonti target add <name> --kind sqlite --path <file>` | Connection strings for PostgreSQL and SQL Server come from environment variables. |
+
+### Run agent jobs on Tutti
+
+**Here** is the default. To use [Tutti Jobs](https://tutti.local/jobs), create a client in Tutti and set `TUTTI_TOKEN` in the environment of the process running `fonti serve`. Make sure that computer trusts Tutti’s HTTPS certificate. Never paste a token into Settings or pass it as a CLI argument. If you change the process environment, relaunch that process so it inherits the variable.
+
+In **Settings → Agent**, choose **Tutti**, verify the address and save. Only use an origin you trust with the token, prompts and job data. The connection check reports Online, Offline or Refusing Fonti. When Tutti is unavailable, choose **Wait for Tutti** or **Run here instead**. The latter needs the local agent.
+
+The CLI shares those settings with the running server.
+
+```sh
+fonti config show
+fonti config set tutti-address https://tutti.local
+fonti config set tutti-fallback wait
+fonti config set agent-queue tutti
+# Allow local fallback for new jobs
+fonti config set tutti-fallback here
+# Route new jobs back to the local agent
+fonti config set agent-queue here
+```
+
+Keep `fonti serve` running to deliver jobs. Changes apply to new jobs immediately. Work already submitted stays on Tutti, even after a lost response. If Fonti cannot safely recover a receipt, check Tutti before starting the work again. Fonti accepts signed callbacks on loopback and follows the event stream when callbacks cannot reach it. Recent jobs and live banners show where each job actually ran.
 
 ## Usage
 

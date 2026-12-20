@@ -55,6 +55,11 @@ public sealed class TuttiProcessor(AgentQueue queue, ITuttiClient client, TimePr
                 job = updated;
             }
         }
+        catch (HttpRequestException e) when (route.RemoteId == null && e.StatusCode is
+            System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.RequestEntityTooLarge or System.Net.HttpStatusCode.UnprocessableEntity)
+        {
+            await queue.UpdateRemoteAsync(job, j => j.Fail("Tutti rejected the job draft.", clock.GetUtcNow()), cancellationToken);
+        }
         catch (Exception e) when (!cancellationToken.IsCancellationRequested && e is HttpRequestException or IOException or OperationCanceledException or JsonException)
         {
             // Keep the last durable checkpoint. The next pass uses the same key or resumes the stream.
@@ -69,7 +74,8 @@ public sealed class TuttiProcessor(AgentQueue queue, ITuttiClient client, TimePr
 
         using var buffer = new MemoryStream();
         var chunk = new byte[8192];
-        while (await request.Body.ReadAsync(chunk, cancellationToken) is var count && count > 0)
+        int count;
+        while ((count = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
         {
             if (buffer.Length + count > 4 * 1024 * 1024) return Results.StatusCode(413);
             buffer.Write(chunk, 0, count);
@@ -80,7 +86,8 @@ public sealed class TuttiProcessor(AgentQueue queue, ITuttiClient client, TimePr
         try
         {
             var data = JsonSerializer.Deserialize<JsonElement>(body, new JsonSerializerOptions { AllowDuplicateProperties = false });
-            if (job.IsActive && Terminal(Status(data))) await ApplyAsync(job, data, null, cancellationToken);
+            if (job.IsActive && Terminal(Status(data)) && await ApplyAsync(job, data, null, cancellationToken) == null)
+                return Results.Conflict();
             return Results.NoContent();
         }
         catch (JsonException)
@@ -105,7 +112,7 @@ public sealed class TuttiProcessor(AgentQueue queue, ITuttiClient client, TimePr
             && client.ValidOutput(job.Schema, output);
         return await queue.UpdateRemoteAsync(job, j =>
         {
-            if (j.Status == AgentJobStatus.Queued && status is "Running" or "Succeeded" or "Failed") j.Claim(now);
+            if (j.Status == AgentJobStatus.Queued && status is ("Running" or "Succeeded" or "Failed")) j.Claim(now);
             if (valid) j.Succeed(data.GetProperty("result").GetProperty("output").GetRawText(), now);
             else if (Terminal(status)) j.Fail(status == "Succeeded" ? "Tutti output did not match the schema." : $"Tutti job {status}.", now);
             else j.Route(j.Delivery! with { Cursor = cursor });
@@ -121,6 +128,7 @@ public sealed class TuttiWorker(IAgentJobStore store, TuttiProcessor processor, 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         Dictionary<string, Task> active = [];
+        var last = 0;
         try
         {
             while (await timer.WaitForNextTickAsync(stoppingToken))
@@ -128,10 +136,26 @@ public sealed class TuttiWorker(IAgentJobStore store, TuttiProcessor processor, 
                 foreach (var id in active.Keys.Where(id => active[id].IsCompleted).ToArray())
                     active.Remove(id);
 
-                foreach (var job in await store.PendingRemoteAsync(stoppingToken))
+                // Rotate after the last dispatch so long-running streams never starve later jobs.
+                if (active.Count >= 16) continue;
+                IReadOnlyList<AgentJob> pending;
+                try
+                {
+                    pending = await store.PendingRemoteAsync(stoppingToken);
+                }
+                catch (Exception) when (!stoppingToken.IsCancellationRequested)
+                {
+                    log.LogWarning("Could not read pending Tutti jobs. Will check again on the next pass.");
+                    continue;
+                }
+
+                var after = last;
+                foreach (var job in pending.OrderBy(j => j.Number <= after))
                 {
                     if (active.Count >= 16) break;
-                    if (!active.ContainsKey(job.Id)) active.Add(job.Id, RunAsync(job.Id, stoppingToken));
+                    if (active.ContainsKey(job.Id)) continue;
+                    last = job.Number;
+                    active.Add(job.Id, RunAsync(job.Id, stoppingToken));
                 }
             }
         }

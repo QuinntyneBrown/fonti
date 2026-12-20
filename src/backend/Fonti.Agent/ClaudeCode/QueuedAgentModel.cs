@@ -108,11 +108,15 @@ public sealed partial class QueuedAgentModel(IAgentQueue queue, AgentHeartbeats 
         var deadline = clock.GetUtcNow() + MostWait;
         while (true)
         {
-            if (await queue.FindAsync(id, cancellationToken) is { IsActive: false } found)
+            var found = await queue.FindAsync(id, cancellationToken);
+            if (found is { IsActive: false })
             {
                 return found;
             }
 
+            // Tutti enforces execution time separately. Time spent waiting for a remote
+            // computer must not abandon an accepted job or cause a second submission.
+            if (found?.Delivery != null) deadline = clock.GetUtcNow() + MostWait;
             if (clock.GetUtcNow() >= deadline)
             {
                 await FailQuietlyAsync(id, $"Fonti waited {MostWait.TotalMinutes:0} minutes for an answer.");
@@ -142,7 +146,7 @@ public sealed partial class QueuedAgentModel(IAgentQueue queue, AgentHeartbeats 
     {
         try
         {
-            if (await queue.FindAsync(id, CancellationToken.None) is { Status: AgentJobStatus.Queued })
+            if (await queue.FindAsync(id, CancellationToken.None) is { Status: AgentJobStatus.Queued, Delivery: null })
             {
                 await queue.FailAsync(id, reason, CancellationToken.None);
             }

@@ -91,8 +91,10 @@ export class AgentActivity {
 
   /** Null until it is first read, or while Fonti doesn't answer. */
   readonly status = signal<AgentStatusDto | null>(null);
-  /** The last job that failed, until it is dismissed. */
   readonly latest = signal<AgentJobDto | null>(null);
+  private clearSuccess?: ReturnType<typeof setTimeout>;
+  private request = 0;
+  /** The last job that failed, until it is dismissed. */
   readonly failed = signal<AgentJobDto | null>(null);
 
   constructor() {
@@ -101,7 +103,11 @@ export class AgentActivity {
       const job = untracked(() => this.live.agentJob());
       if (changes === this.seen) return;
       this.seen = changes;
+      clearTimeout(this.clearSuccess);
       this.latest.set(job);
+      if (job?.status === 'succeeded') {
+        this.clearSuccess = setTimeout(() => this.latest.set(null), 5000);
+      }
       if (job?.status === 'failed') this.failed.set(job);
       if (this.watchers > 0) void this.read();
     });
@@ -122,13 +128,22 @@ export class AgentActivity {
   }
 
   dismissFailure(): void {
-    this.failed.set(null);
-    this.latest.set(null);
+    if (this.failed()) this.failed.set(null);
+    else this.latest.set(null);
+  }
+
+  async save(settings: AgentSettingsDto): Promise<AgentStatusDto> {
+    const saved = await this.api.saveSettings(settings);
+    this.request++;
+    this.status.set(saved);
+    return saved;
   }
 
   private async read(): Promise<void> {
+    const request = ++this.request;
     try {
-      this.status.set(await this.api.status());
+      const status = await this.api.status();
+      if (this.request === request) this.status.set(status);
     } catch {
       // The connection banner says when Fonti doesn't answer.
     }

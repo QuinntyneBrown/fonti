@@ -151,6 +151,7 @@ public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock, Setting
         try
         {
             job = await FindAsync(id, cancellationToken) ?? throw new AgentJobNotFoundException();
+            if (job.Delivery != null) throw new InvalidOperationException("Only Tutti can answer this job.");
             end(job);
             await store.UpdateAsync(job, cancellationToken);
         }

@@ -67,6 +67,50 @@ public sealed class TuttiTests : IAsyncLifetime
         Assert.Single(tutti.Posts);
     }
 
+    [Fact]
+    public async Task Reopening_a_page_reports_the_running_executor_even_after_switching_back()
+    {
+        await Process();
+        tutti.Events = $"id: 100-0-0\nevent: status\ndata: {{\"jobId\":\"{tutti.Id}\",\"status\":\"Running\"}}\n\n";
+        await Process();
+        await File.WriteAllTextAsync(Path.Combine(host.Home, "config.json"), "{}");
+        using var browser = host.Browser();
+        await host.SignInAsync(browser);
+        var status = await browser.Http.GetFromJsonAsync<JsonElement>("/api/agent/status");
+        Assert.Equal("Tutti", status.GetProperty("remoteJob").GetProperty("executor").GetString());
+    }
+
+    [Fact]
+    public async Task A_permanent_draft_rejection_fails_without_retrying_or_running_here()
+    {
+        tutti.Reject = true;
+        await Process();
+        await Process();
+        Assert.Single(tutti.Posts);
+        Assert.Equal(AgentJobStatus.Failed, (await Queue.FindAsync(job.Id, default))?.Status);
+        Assert.Null(await Queue.ClaimNextAsync(default));
+    }
+
+    [Fact]
+    public async Task Local_agent_reports_cannot_complete_remote_jobs()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Queue.SucceedAsync(job.Id, "{}", default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Queue.FailAsync(job.Id, "offline", default));
+        Assert.True((await Queue.FindAsync(job.Id, default))!.IsActive);
+    }
+
+    [Fact]
+    public async Task The_model_receives_a_validated_remote_answer_without_local_Claude()
+    {
+        var model = ActivatorUtilities.CreateInstance<Fonti.Agent.ClaudeCode.QueuedAgentModel>(host.Services);
+        var answer = model.AskAsync(new Fonti.Agent.ModelQuestion("Judge", "page", """{"type":"object","required":["answer"]}"""), default);
+        await Process();
+        tutti.Events = $"event: status\ndata: {{\"jobId\":\"{tutti.Id}\",\"status\":\"Succeeded\",\"result\":{{\"output\":{{\"answer\":42}}}}}}\n\n";
+        await Process();
+        var result = await answer.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal(42, result!.Value.GetProperty("answer").GetInt32());
+    }
+
     private Task Process() => host.Services.GetRequiredService<TuttiProcessor>().ProcessAsync(job.Id, default);
 
     [Fact]
@@ -167,6 +211,7 @@ public sealed class TuttiTests : IAsyncLifetime
         public TaskCompletionSource? Submitted { get; set; }
         public int Code { get; set; } = 200;
         public List<(string Key, string Body)> Posts { get; } = [];
+        public bool Reject { get; set; }
         public bool LoseResponse { get; set; }
         public Guid Id { get; } = Guid.NewGuid();
         public string Events { get; set; } = "";
@@ -183,6 +228,7 @@ public sealed class TuttiTests : IAsyncLifetime
                 case "/api/jobs":
                     Posts.Add((request.Headers.GetValues("Idempotency-Key").Single(), await request.Content!.ReadAsStringAsync(cancellationToken)));
                     Submitted?.TrySetResult();
+                    if (Reject) return new(HttpStatusCode.BadRequest);
                     if (LoseResponse) throw new HttpRequestException();
                     return new(HttpStatusCode.Accepted) { Content = JsonContent.Create(new { jobId = Id }) };
                 default:

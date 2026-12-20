@@ -184,13 +184,22 @@ test('Tutti settings save the policy and show refusal without accepting a token'
   api.json('POST', '/api/agent/settings', saved);
   const agent = new AgentPage(page);
   await agent.openSettings();
-  await agent.section.getByRole('radio', { name: 'Tutti', exact: true }).check();
+  await agent.section.getByRole('radio', { name: 'Here', exact: true }).press('ArrowRight');
+  await expect(agent.section.getByRole('radio', { name: 'Tutti', exact: true })).toBeChecked();
   await agent.section.getByRole('radio', { name: 'Run here instead' }).check();
   await agent.section.getByRole('button', { name: 'Save agent settings' }).click();
   await expect(agent.section).toContainText('Refusing Fonti');
   await expect(agent.section).toContainText('TUTTI_TOKEN');
   expect(api.sent('POST', '/api/agent/settings')[0].body).toEqual(settings);
   await expect(agent.section.locator('input[type=password]')).toHaveCount(0);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect(agent.section.getByLabel('Tutti address')).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(320);
+  }
 });
 
 test('Tutti banners show execution location through fallback and completion', async ({
