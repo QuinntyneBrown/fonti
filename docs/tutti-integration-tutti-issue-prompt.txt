@@ -1,24 +1,25 @@
-Create a GitHub issue in Tutti for the Fonti integration:
+Create a GitHub issue in Tutti to let client programs send it jobs:
 
 - Follow Tutti's own rules for issues, requirements and epics.
-- Goal: Fonti sends its language-model jobs to Tutti's computers.
-- Fonti chooses Tutti or its local agent in its settings.
-- Let a program like Fonti sign in with a token.
-- The owner creates, names and revokes these tokens in Settings.
-- Fonti submits jobs through Tutti's existing jobs endpoint.
+- Goal: any client program can run jobs on Tutti's computers.
+- A client is any outside program; Tutti knows none by name.
+- Let a client sign in with a token.
+- The owner creates, names and revokes client tokens in Settings.
+- Clients submit jobs through Tutti's existing jobs endpoint.
 - A job carries a prompt, an output format and a time limit.
 - A job can ask for JSON output matching a given schema.
 - Tutti checks the output against that schema before finishing.
-- Fonti can give a callback address for each job's result.
+- A client can give a callback address for each job's result.
 - Tutti calls back when a job finishes, fails or is cancelled.
-- Callbacks are signed, so Fonti can trust where they came from.
-- Fonti can also follow a job's live event stream.
-- Fonti can read a job's output and cancel a job.
-- Each job records which program sent it.
-- The Jobs page shows the jobs Fonti sent, marked as Fonti's.
+- Callbacks are signed, so clients can trust where they came from.
+- A client can also follow a job's live event stream.
+- A client can read a job's output and cancel its jobs.
+- A client sees and changes only the jobs it sent.
+- Each job records which client sent it.
+- The Jobs page shows each job's client.
 - Sending the same job twice, with one key, makes one job.
 - Say plainly when no computer can take a job.
-- Accept these calls from this computer only, never the network.
-- Document the API for outside programs, with examples.
+- Accept client calls from this computer only, never the network.
+- Document the client API, with examples.
 - Write acceptance tests for every item above.
 - Split the work into small slices under one epic.
