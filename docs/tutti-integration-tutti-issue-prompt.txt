@@ -3,7 +3,12 @@ Create a GitHub issue in Tutti to let client programs send it jobs:
 - Follow Tutti's own rules for issues, requirements and epics.
 - Goal: any client program can run jobs on Tutti's computers.
 - A client is any outside program; Tutti knows none by name.
-- Clients include web apps on a tablet, phone or computer.
+- Clients are command-line tools or web apps.
+- Web-app clients run on a tablet, phone or computer.
+- Command-line clients send the token in a header.
+- Command-line clients read the token from an environment variable.
+- Add a tutti command to submit, follow and cancel jobs.
+- That command can wait for a job, then print its output.
 - Let a client sign in with a token.
 - The owner creates, names and revokes client tokens in Settings.
 - Clients submit jobs through Tutti's existing jobs endpoint.
