@@ -200,6 +200,7 @@ node scripts/uninstall.mjs   # removes it, and keeps your data
 - If another program has port 80 or 443, `--port 8080` puts Fonti at `http://www.fonti.com:8080`. That address is `http`, and a browser may warn about it.
 - A browser stays signed in when Fonti restarts or is upgraded, until you sign out: the data folder keeps a hash of each session in `sessions`. Opening the address alone shows the sign-in page: `node scripts/install.mjs --open` opens Fonti with a new sign-in link at any time, and `--status` says what is in place.
 - On macOS Fonti starts through your login shell, so export the language model's key in a file that shell reads, such as `~/.zprofile`.
+- On macOS the install also starts `fonti agent` in your login session (`com.fonti.agent`, L2-095). It takes Fonti's agent jobs and has the Claude Code installed on this computer answer them, signed in with your own Claude account, with no API key. Install Claude Code and run `claude` once to sign in. Its log is `logs/agent.log` in the data folder.
 - `node scripts/uninstall.mjs --purge` also deletes the data folder, after asking.
 - On macOS the install also puts the `fonti` command in `~/.local/bin`, so any new terminal runs the installed build (L2-089).
 - On macOS each change that reaches main is deployed here (L2-088): a push to main, or a pull request merged with `ship.mjs` or on GitHub. A `launchd` agent fetches, builds `origin/main` in a worktree of its own in the install folder and upgrades Fonti. Its log is `logs/deploy.log` in the data folder. `--no-deploy` turns it off.

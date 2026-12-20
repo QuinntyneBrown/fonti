@@ -4,6 +4,7 @@ using Fonti.Adapters;
 using Fonti.Agent;
 using Fonti.Application;
 using Fonti.Application.Adapters;
+using Fonti.Application.Agents;
 using Fonti.Application.Events;
 using Fonti.Application.Runs;
 using Fonti.Application.Discovery;
@@ -62,6 +63,7 @@ internal sealed class CliContext(
             .AddFontiAgent(InfrastructureServices.CreateServiceTransport)
             .AddFontiAdapters()
             .AddFontiApplication();
+        registered.AddSingleton<IAgentHubFactory, Agent.SignalRAgentHubFactory>();
         more?.Invoke(registered);
         replace?.Invoke(registered);
     }

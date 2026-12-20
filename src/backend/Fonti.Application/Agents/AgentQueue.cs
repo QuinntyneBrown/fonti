@@ -15,6 +15,9 @@ public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock)
     /// <summary>A job was queued, or changed status.</summary>
     public event Action<AgentJob>? Changed;
 
+    /// <summary>A job succeeded or failed, with the tokens its answer used.</summary>
+    public event Action<AgentJob, long>? Ended;
+
     public async Task<AgentJob> EnqueueAsync(AgentRequest request, CancellationToken cancellationToken)
     {
         var hash = request.Hash();
@@ -64,8 +67,8 @@ public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock)
         return job;
     }
 
-    public Task<AgentJob> SucceedAsync(string id, string result, CancellationToken cancellationToken) =>
-        EndAsync(id, job => job.Succeed(result, clock.GetUtcNow()), cancellationToken);
+    public Task<AgentJob> SucceedAsync(string id, string result, CancellationToken cancellationToken, long tokens = 0) =>
+        EndAsync(id, job => job.Succeed(result, clock.GetUtcNow()), cancellationToken, tokens);
 
     public Task<AgentJob> FailAsync(string id, string reason, CancellationToken cancellationToken) =>
         EndAsync(id, job => job.Fail(reason, clock.GetUtcNow()), cancellationToken);
@@ -96,7 +99,7 @@ public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock)
     public async Task<(int Queued, int Running)> CountAsync(CancellationToken cancellationToken) =>
         (await store.CountAsync(AgentJobStatus.Queued, cancellationToken), await store.CountAsync(AgentJobStatus.Running, cancellationToken));
 
-    private async Task<AgentJob> EndAsync(string id, Action<AgentJob> end, CancellationToken cancellationToken)
+    private async Task<AgentJob> EndAsync(string id, Action<AgentJob> end, CancellationToken cancellationToken, long tokens = 0)
     {
         await gate.WaitAsync(cancellationToken);
         AgentJob job;
@@ -112,6 +115,7 @@ public sealed class AgentQueue(IAgentJobStore store, TimeProvider clock)
         }
 
         Changed?.Invoke(job);
+        Ended?.Invoke(job, tokens);
         return job;
     }
 

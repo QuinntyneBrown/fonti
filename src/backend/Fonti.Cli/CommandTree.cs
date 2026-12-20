@@ -48,6 +48,7 @@ internal static class CommandTree
         root.Subcommands.Add(Group("config", "Change Fonti's settings",
             ConfigSetCommand.Build(context)));
         root.Subcommands.Add(ServeCommand.Build(context));
+        root.Subcommands.Add(AgentCommand.Build(context));
 
         return root;
     }

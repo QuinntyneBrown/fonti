@@ -15,7 +15,7 @@ import {
   forwardRules, hostsConflict, hostsName, performAll, places, plan, readRecord, startInstalled, stopInstalled, taskXml, trust, trusted, validName,
   windowsUser, writeRecord,
 } from './installing.mjs';
-import { DEPLOY_SCRIPTS, cliFile, cliScript, deployLabel, deployPlist, isOurCli } from './deploying.mjs';
+import { DEPLOY_SCRIPTS, cliFile, cliScript, deployLabel, deployPlist, isOurCli, workerLabel, workerPlist } from './deploying.mjs';
 import { DEFAULT_PORT, alive, buildInterface, dist, isFonti, readState, root, run, sleep, windows } from './serving.mjs';
 
 const USAGE = `Usage: node scripts/install.mjs [--name <name>] [--port <n>] [--deploy | --no-deploy]
@@ -137,6 +137,34 @@ function installDeploy(record, planned) {
   }
 }
 
+/**
+ * Starts fonti agent in this login session, which answers Fonti's agent jobs with the installed Claude
+ * Code (L2-095). It is started again each time, so that it runs the build just installed.
+ */
+function installWorker(record, planned) {
+  const label = workerLabel(record.service);
+  const file = join(where.agents, `${label}.plist`);
+  mkdirSync(where.agents, { recursive: true });
+  writeFileSync(file, workerPlist({
+    service: record.service, shell: planned.shell, command: planned.command, home: record.home,
+    server: record.address, log: join(record.home, 'logs', 'agent.log'),
+  }));
+  const domain = `gui/${process.getuid()}`;
+  spawnSync('launchctl', ['bootout', `${domain}/${label}`], { stdio: 'ignore' });
+  if (spawnSync('launchctl', ['bootstrap', domain, file], { stdio: 'ignore' }).status !== 0) {
+    return `fonti agent did not start. Start it with: launchctl bootstrap ${domain} '${file}'`;
+  }
+
+  return claudeFound() ? null : 'Claude Code was not found, so agent jobs fail until it is installed. Install it, sign in once with claude, and fonti agent finds it.';
+}
+
+/** True if Claude Code is where fonti agent looks for it (L2-092). */
+function claudeFound() {
+  const places = [process.env.FONTI_CLAUDE_BIN, join(homedir(), '.local', 'bin', 'claude'), '/opt/homebrew/bin/claude', '/usr/local/bin/claude',
+    ...(process.env.PATH ?? '').split(':').filter(Boolean).map((folder) => join(folder, 'claude'))];
+  return places.some((place) => place && existsSync(place));
+}
+
 function removeDeploy(service) {
   const label = deployLabel(service);
   spawnSync('launchctl', ['bootout', `gui/${process.getuid()}/${label}`], { stdio: 'ignore' });
@@ -180,6 +208,11 @@ async function status() {
       : [[`Answers at ${record.address}`, await isFonti(record.listenPort, address), 'through the name']]),
     ...(windows ? [] : [
       ['The fonti command is on the PATH', onPath(), cli]
+    ]),
+    ...(windows ? [] : [
+      ['fonti agent runs, to answer agent jobs with Claude Code', existsSync(join(where.agents, `${workerLabel(record.service)}.plist`))
+        && spawnSync('launchctl', ['print', `gui/${process.getuid()}/${workerLabel(record.service)}`], { stdio: 'ignore' }).status === 0,
+      `log ${join(record.home, 'logs', 'agent.log')}`],
     ]),
     ...(windows || !record.deployFrom ? [] : [
       ['Deploys each change to main', existsSync(join(where.agents, `${deployLabel(record.service)}.plist`)), `from ${record.deployFrom}, log ${join(record.home, 'logs', 'deploy.log')}`],
@@ -419,6 +452,7 @@ It is ${certificate}. It vouches for that name only, and only your account trust
   const notes = [];
   if (!windows) {
     notes.push(installCli(planned));
+    notes.push(installWorker(record, planned));
     if (deployFrom) {
       installDeploy(record, planned);
     } else {
@@ -441,7 +475,7 @@ Version ${version ?? 'unknown'} (${commit ?? 'unknown commit'})`);
 
   notes.filter(Boolean).forEach((note) => console.log(note));
   if (!windows) {
-    console.log(`Fonti starts through ${planned.shell} -l, so the language model's key must be exported in a file a login shell reads, such as ~/.zprofile.`);
+    console.log('Fonti asks the Claude Code installed on this computer, signed in with your own Claude account. It needs no API key.');
   }
 
   if (!(planned.secure ? await answersSecurely(name, certificate) : await isFonti(planned.listenPort, planned.address.replace('http://', '')))) {

@@ -90,8 +90,11 @@ internal sealed class WebHost : IAsyncDisposable
         return new Browser(new HttpClient(jar) { BaseAddress = new Uri($"http://{host}/") }, jar);
     }
 
+    /// <summary>A connection to /api/hub, as fonti agent makes it, with the agent token and no cookie or Origin.</summary>
+    public HubConnection AgentHub(string token) => Hub(new Dictionary<string, string>(), origin: null, agentToken: token);
+
     /// <summary>A connection to /api/hub over WebSockets, as a page makes it, with the cookies and the Origin given.</summary>
-    public HubConnection Hub(IReadOnlyDictionary<string, string> cookies, string? origin = Origin, string address = "127.0.0.1:4590")
+    public HubConnection Hub(IReadOnlyDictionary<string, string> cookies, string? origin = Origin, string address = "127.0.0.1:4590", string? agentToken = null)
     {
         var server = (TestServer)app.Services.GetRequiredService<IServer>();
         return new HubConnectionBuilder()
@@ -113,6 +116,11 @@ internal sealed class WebHost : IAsyncDisposable
                         if (origin is not null)
                         {
                             request.Headers.Origin = origin;
+                        }
+
+                        if (agentToken is not null)
+                        {
+                            request.Headers["X-Fonti-Agent"] = agentToken;
                         }
                     };
                     return await client.ConnectAsync(context.Uri, cancellationToken);
