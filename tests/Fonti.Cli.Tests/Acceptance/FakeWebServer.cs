@@ -73,5 +73,13 @@ internal sealed class FakeBrowser : IBrowser
 {
     public List<Uri> Opened { get; } = [];
 
-    public void Open(Uri link) => Opened.Add(link);
+    private readonly TaskCompletionSource<Uri> firstLink = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task<Uri> FirstLink => firstLink.Task;
+
+    public void Open(Uri link)
+    {
+        Opened.Add(link);
+        firstLink.TrySetResult(link);
+    }
 }
