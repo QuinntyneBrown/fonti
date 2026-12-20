@@ -32,10 +32,24 @@ export class LiveUpdates {
   readonly jobs = signal(0);
   readonly campaigns = signal(0);
 
-  /** Opens the stream, once. */
+  /**
+   * Connects, once, when the browser is next idle, so that loading the hub's code never slows the
+   * first screen (L2-060). A change in the meantime is not lost: the screen has just loaded it.
+   */
   start(): void {
-    if (!this.hub && !this.retry && !this.opening) this.open();
+    if (this.hub || this.retry || this.opening || this.waiting) return;
+    this.waiting = true;
+    const whenIdle = (window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 1))).bind(window);
+    whenIdle(
+      () => {
+        this.waiting = false;
+        if (!this.hub && !this.retry && !this.opening) this.open();
+      },
+      { timeout: 1000 },
+    );
   }
+
+  private waiting = false;
 
   /** Tries again now, rather than at the next retry. */
   retryNow(): void {
