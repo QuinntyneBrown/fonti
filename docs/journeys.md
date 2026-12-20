@@ -11,7 +11,7 @@
 | [Load a topic profile](videos/06-load-a-topic-profile/06-load-a-topic-profile.mp4) | Read, validate and list profiles from the profiles folder | 2 | 100% |
 | [Set up the first profile](videos/02-set-up-the-first-profile/02-set-up-the-first-profile.mp4) | Ship the GTA pregnancy and early years profile | 2 | 100% |
 | Discover sources for a topic | Agent searches, checks and proposes sources into the catalog | 5 | 95% |
-| Run discovery with the installed Claude Code agent | Start a campaign in the web interface; its model work is queued for the Claude Code agent installed and signed in on this computer, with no API key, and each job shows live (L2-090 to L2-097) | 5 | 70% |
+| Run discovery with the installed Claude Code agent | Start a campaign in the web interface; its model work is queued for the Claude Code agent installed and signed in on this computer, with no API key, and each job shows live (L2-090 to L2-097) | 5 | 85% |
 | Import a list of sources | Add sources found elsewhere, such as Oggio’s, to a topic (L2-062) | 1 | 95% |
 | Review a source | Inspect a candidate, then approve, reject or retire it | 3 | 95% |
 | Approve sources by rule | Approve candidates automatically when every rule passes | 2 | 95% |

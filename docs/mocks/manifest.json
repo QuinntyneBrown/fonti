@@ -351,7 +351,8 @@
         "L2-046",
         "L2-027",
         "L2-031",
-        "L2-051"
+        "L2-051",
+        "L2-097"
       ],
       "states": [
         "default",
@@ -360,10 +361,13 @@
         "first-run",
         "invalid",
         "submitting",
-        "success"
+        "success",
+        "agent-offline",
+        "agent-missing",
+        "agent-empty"
       ],
       "not_applicable": {
-        "empty": "Settings always have values; before a contact is set is the first-run state."
+        "empty": "Settings always have values; before a contact is set is the first-run state. The Agent section has agent-empty."
       }
     },
     {
@@ -914,6 +918,25 @@
       ],
       "not_applicable": {
         "stacked": "A banner, not a toast; only one shows at a time."
+      }
+    },
+    {
+      "id": "agent-banner",
+      "kind": "notification",
+      "title": "Agent jobs",
+      "opens_from": "campaign",
+      "requirements": [
+        "L2-097",
+        "L2-091"
+      ],
+      "states": [
+        "info",
+        "danger",
+        "warning"
+      ],
+      "not_applicable": {
+        "success": "A job that succeeds needs no banner: its result shows where it is used.",
+        "stacked": "One banner at a time: offline, then a failure, then running."
       }
     }
   ]

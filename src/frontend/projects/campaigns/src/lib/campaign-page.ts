@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { CampaignDetailsDto, CampaignRefused, CampaignsApi, LiveUpdates, ProfileChoiceDto } from '@fonti/api';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { CampaignDetailsDto, CampaignRefused, CampaignsApi, LiveUpdates, ProfileChoiceDto, AgentActivity } from '@fonti/api';
 import {
   Alert,
   BackLinkAdmin,
@@ -22,6 +22,7 @@ import {
   dayAndTime,
   dayRange,
   timeLeft,
+  AgentBanner,
 } from '@fonti/components';
 import { CampaignToasts } from './campaign-toasts';
 import { StartCampaign } from './start-campaign';
@@ -35,6 +36,7 @@ import { active, named, ran, state } from './words';
 @Component({
   selector: 'fn-campaign-page',
   imports: [
+    AgentBanner,
     Alert,
     BackLinkAdmin,
     ButtonDirective,
@@ -65,6 +67,8 @@ import { active, named, ran, state } from './words';
 export class CampaignPage {
   private readonly api = inject(CampaignsApi);
   private readonly live = inject(LiveUpdates);
+  /** The Claude Code agent's jobs, for the live job banner (L2-097). */
+  protected readonly agent = inject(AgentActivity);
   private readonly toasts = inject(Toasts);
   private readonly campaignToasts = inject(CampaignToasts);
 
@@ -160,6 +164,7 @@ export class CampaignPage {
   protected readonly municipalitiesWord = computed(() => count(this.campaign()?.municipalities.length ?? 0));
 
   constructor() {
+    inject(DestroyRef).onDestroy(this.agent.watch());
     effect(() => {
       const id = this.id();
       this.live.campaigns();

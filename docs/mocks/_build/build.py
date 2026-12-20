@@ -1219,11 +1219,65 @@ def settings_page(state):
         <div class="field"><label class="field__label" for="max-day">Requests a day for each campaign</label><input class="input" id="max-day" type="number" min="1" max="100000" value="20000" aria-describedby="max-help"{ro}>
           <p class="field__help" id="max-help">Up to 100,000. A campaign waits for the next day when it runs out.</p></div></fieldset>
       <fieldset><legend>Language model</legend>
-        <div class="field"><label class="field__label" for="model">Model</label><select class="select" id="model"{" disabled" if ro else ""}><option>Anthropic · claude-sonnet-5-5</option><option>Anthropic · claude-haiku-5-5</option></select></div>
-        <div class="field"><label class="field__label" for="key">API key</label><input class="input" id="key" type="text" value="From the environment variable ANTHROPIC_API_KEY" readonly aria-describedby="key-help"><p class="field__help" id="key-help">Fonti never stores keys. Set the variable before running fonti serve.</p></div>
+        <div class="field"><label class="field__label" for="model">Model</label><select class="select" id="model" aria-describedby="model-help"{" disabled" if ro else ""}><option>Anthropic · claude-sonnet-5-5</option><option>Anthropic · claude-haiku-5-5</option></select>
+          <p class="field__help" id="model-help">The Claude Code agent on this computer answers with it, signed in with your own Claude account. Fonti needs no API key.</p></div>
         <div class="field"><label class="field__label" for="tokens">Tokens a day</label><input class="input" id="tokens" type="number" value="2000000"{ro}></div></fieldset>
       <fieldset><legend>This computer</legend><dl class="facts"><div><dt>Data folder</dt><dd><span class="mono">~/.fonti</span> (set <span class="mono">FONTI_HOME</span> to change it)</dd></div><div><dt>Web interface</dt><dd><span class="mono">127.0.0.1:4590</span> · this computer only</dd></div></dl></fieldset>
-      <div class="form-actions">{save}</div></form>'''
+      <div class="form-actions">{save}</div></form>''' + agent_section(state)
+
+
+# ── The agent (L2-097) ──────────────────────────────────────────────────────
+AGENT_JOBS = [
+    ('agent_0014', 'Search', 'running', 'Queued 10:52 a.m.', '—', 'prenatal classes Toronto'),
+    ('agent_0013', 'Ask', 'queued', 'Queued 10:52 a.m.', '—', 'Waiting for the agent'),
+    ('agent_0012', 'Ask', 'succeeded', 'Queued 10:51 a.m.', '18 s', '{"events":true,"reason":"Lists dated drop-in classes"}'),
+    ('agent_0011', 'Search', 'failed', 'Queued 10:44 a.m.', '5 min', 'Claude Code took longer than 300 seconds.'),
+    ('agent_0010', 'Search', 'succeeded', 'Queued 10:41 a.m.', '41 s', '{"hits":[{"url":"https://www.toronto.ca/…","title":"Prenatal classes"}…'),
+]
+AGENT_PILL = {'running': ('src-status--good', 'Running'), 'queued': ('src-status--quiet', 'Queued'), 'succeeded': ('src-status--good', 'Succeeded'), 'failed': ('src-status--bad', 'Failed')}
+
+
+def agent_job_rows(rows):
+    out = ''
+    for jid, kind, status, queued, took, summary in rows:
+        cls, label = AGENT_PILL[status]
+        dot = '<span class="spinner spinner--sm" aria-hidden="true"></span>' if status == 'running' else ''
+        out += (f'<tr><td data-label="ID" class="mono">{jid}</td><td data-label="Kind">{kind}</td>'
+                f'<td data-label="Status"><span class="src-status {cls}">{dot}{label}</span></td><td data-label="Queued">{queued}</td><td data-label="Took">{took}</td>'
+                f'<td data-label="Summary"{" class=\"text-danger\"" if status == "failed" else ""}>{summary}</td></tr>')
+    return out
+
+
+def agent_section(state):
+    if state in ('loading', 'error'):
+        return ''
+    facts = {
+        'online': ('src-status--good', 'Online', 'Last seen 4 seconds ago', 'Claude Code 2.1.353 at <span class="mono">~/.local/bin/claude</span>', 'agent_0014', None),
+        'offline': ('src-status--quiet', 'Offline', 'Last seen 3 minutes ago', 'Claude Code 2.1.353 at <span class="mono">~/.local/bin/claude</span>', 'None',
+                    ('warning', 'The Claude Code agent is not running. Install it with node scripts/install.mjs.', 'Campaigns pause at their next checkpoint until it is back.')),
+        'missing': ('src-status--bad', 'Claude Code not found', 'Last seen 2 seconds ago', 'Not found in FONTI_CLAUDE_BIN, ~/.local/bin, /opt/homebrew/bin, /usr/local/bin or PATH', 'None',
+                    ('warning', 'Install Claude Code and sign in once with claude.', 'Until then each job fails. fonti agent finds it without a restart of Fonti.')),
+    }
+    key = {'agent-offline': 'offline', 'agent-missing': 'missing'}.get(state, 'online')
+    cls, label, seen, claude, current, alert = facts[key]
+    note = ''
+    if alert:
+        note = f'<div class="alert alert--{alert[0]}" role="status">{I("triangle")}<div class="alert__body"><p class="alert__title">{alert[1]}</p><p>{alert[2]}</p></div></div>'
+    queued, running = (('1', '1') if key == 'online' else ('3', '0'))
+    if state == 'agent-empty':
+        jobs = empty('clock', 'No agent jobs yet', 'A campaign or discovery queues them. Each one shows here as it is queued, runs and ends.')
+    else:
+        rows = AGENT_JOBS if key == 'online' else [r for r in AGENT_JOBS if r[2] != 'running']
+        jobs = ('<div class="box" style="padding: 0; overflow-x: auto;"><table class="ev-table"><caption class="sr-only">Recent agent jobs, newest first</caption>'
+                '<thead><tr><th scope="col">ID</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col">Queued</th><th scope="col">Took</th><th scope="col">Summary</th></tr></thead>'
+                f'<tbody>{agent_job_rows(rows)}</tbody></table></div>' + pager('Showing 1–5 of 5'))
+    return f'''<section class="form-col" aria-labelledby="agent-title" id="agent" style="margin-top: var(--space-8);">
+      <div style="display: flex; align-items: center; gap: var(--space-3);"><h2 id="agent-title">Agent</h2><span class="src-status {cls}">{label}</span></div>
+      <p class="text-muted">Fonti’s questions to the language model are queued for the Claude Code agent on this computer, which <span class="mono">fonti agent</span> runs. It needs no API key.</p>
+      {note}
+      <dl class="facts" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-4);"><div><dt>Last seen</dt><dd>{seen}</dd></div>
+        <div><dt>Claude Code</dt><dd>{claude}</dd></div><div><dt>Queued</dt><dd>{queued}</dd></div><div><dt>Running</dt><dd>{running}</dd></div><div><dt>Running now</dt><dd class="mono">{current}</dd></div></dl>
+      <h3>Recent jobs</h3>{jobs}</section>'''
 
 
 # ── Pages outside the shell and error pages ────────────────────────────────
@@ -1865,8 +1919,8 @@ PAGES = {
     'profiles': ('Profiles', '/profiles', ['L2-038'], profiles_page, ['default', 'loading', 'empty', 'error'], {}),
     'profile': ('Profile', f'/profiles/{PROFILE_ID}', ['L2-038', 'L2-039', 'L2-040', 'L2-041', 'L2-042', 'L2-043', 'L2-048'], profile_page,
                 ['default', 'loading', 'error', 'invalid', 'submitting', 'success'], {'empty': 'A profile file always has its fields; a broken one is the invalid state.'}),
-    'settings': ('Settings', '/settings', ['L2-024', 'L2-046', 'L2-027', 'L2-031', 'L2-051'], settings_page,
-                 ['default', 'loading', 'error', 'first-run', 'invalid', 'submitting', 'success'], {'empty': 'Settings always have values; before a contact is set is the first-run state.'}),
+    'settings': ('Settings', '/settings', ['L2-024', 'L2-046', 'L2-027', 'L2-031', 'L2-051', 'L2-097'], settings_page,
+                 ['default', 'loading', 'error', 'first-run', 'invalid', 'submitting', 'success', 'agent-offline', 'agent-missing', 'agent-empty'], {'empty': 'Settings always have values; before a contact is set is the first-run state. The Agent section has agent-empty.'}),
     'sign-in': ('Sign in', '/sign-in', ['L2-051', 'L2-052'], sign_in_page, ['default', 'used', 'missing', 'error'],
                 {'loading': 'The default state is the exchange in progress.', 'empty': 'There is no collection on this page.'}),
     'forbidden': ('Wrong address', '(any host other than 127.0.0.1, localhost or [::1])', ['L2-052'], forbidden_page, ['default'],
@@ -2227,6 +2281,11 @@ NOTES = {
         'warning': lambda: banner('warning', 'Lost connection to Fonti. Retrying…', 'Jobs and campaigns carry on if Fonti is still running. This page updates when it reconnects.', f'<button type="button" data-mock-href="{nt("connection-banner", "success")}">Retry now</button>', True),
         'danger': lambda: banner('danger', 'Fonti has stopped', 'Run fonti serve in your terminal to start it again. A running campaign resumes from its last checkpoint.', None, True),
     }, {'stacked': 'A banner, not a toast; only one shows at a time.'}),
+    'agent-banner': ('Agent jobs', 'campaign', 'default', ['L2-097', 'L2-091'], {
+        'info': lambda: banner('info', 'Claude Code is working on 2 jobs', 'agent_0014 Search: prenatal classes Toronto', f'<a href="{pg("settings")}#agent">See jobs</a>', True),
+        'danger': lambda: banner('danger', 'agent_0011 failed', 'Claude Code took longer than 300 seconds. The campaign pauses at its checkpoint and takes it up again.', f'<a href="{pg("settings", "agent-offline")}#agent">See jobs</a>'),
+        'warning': lambda: banner('warning', 'The Claude Code agent is not running', 'Install it with node scripts/install.mjs. Campaigns pause at their next checkpoint until it is back.', f'<a href="{pg("settings", "agent-offline")}#agent">See the agent</a>', True),
+    }, {'success': 'A job that succeeds needs no banner: its result shows where it is used.', 'stacked': 'One banner at a time: offline, then a failure, then running.'}),
 }
 
 

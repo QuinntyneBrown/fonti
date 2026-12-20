@@ -57,6 +57,13 @@ WORDMARK = M.logo()
 WORDMARK_SM = M.logo(False)
 CONN = M.connection()
 CONN_OFF = M.connection(False)
+def agent_banner(kind, title, text, link="See jobs"):
+    icon = "triangle" if kind == "warning" else "alert"
+    return (f'<div class="alert alert--{kind} banner" role="{"alert" if kind == "danger" else "status"}"><span class="icon" aria-hidden="true"></span>'
+            f'<div class="alert__body"><p class="alert__title">{title}</p><p>{text}</p><p><a href="#">{link}</a></p></div></div>')
+AGENT_WORKING = agent_banner("info", "Claude Code is working on 2 jobs", "Running agent_0014")
+AGENT_FAILED = agent_banner("danger", "agent_0011 failed", "Claude Code took longer than 300 seconds.")
+AGENT_OFFLINE = agent_banner("warning", "The Claude Code agent is not running", "Install it with node scripts/install.mjs. Campaigns pause at their next checkpoint until it is back.", "See the agent")
 SERVER = M.server_line()
 SERVER_OFF = M.server_line(False)
 STATS = M.dashboard_page("default")
@@ -167,6 +174,21 @@ COMPONENTS = [
      "code": '<span class="conn" data-state="live">\n  <span class="conn__dot" aria-hidden="true"></span>\n  <span class="sr-only">Live at </span><span class="conn__address">127.0.0.1:4590</span>\n</span>',
      "classes": [(".conn", "The pill."), ('[data-state="live"]', "The filled dot."), ('[data-state="reconnecting"]', "The hollow dot."), (".conn__dot", "The dot."), (".conn__address", "The address.")],
      "sources": ["pages/dashboard/default", "pages/sources/default"]},
+
+    {"slug": "agent-banner", "name": "Agent banner", "native": "<code>&lt;fn-agent-banner&gt;</code>",
+     "lead": "What the Claude Code agent is doing, at the top of the Campaign and Sources screens (L2-097).",
+     "overview": '<p>Use on screens whose work the agent does. It shows one thing at a time, in this order: the agent is offline, a job failed, or Claude Code is working on jobs. When the agent is idle it shows nothing. Built from the <a href="alert.html">alert</a> in its banner form.</p>',
+     "anatomy": (block(AGENT_WORKING), [("Title", "How many jobs, or which job failed."), ("Text", "The job running now, or why it failed."), ("Link", "“See jobs” goes to the Agent section of Settings.")]),
+     "variants": [("Working", block(AGENT_WORKING), "Jobs are queued or running."), ("Failed", block(AGENT_FAILED), "A job failed while this page was open. It can be dismissed."), ("Offline", block(AGENT_OFFLINE), "No heartbeat for 35 seconds. It stays until the agent is back.")],
+     "sizes": None, "states": None, "responsive": ["Full width of the content column.", "The link wraps below the text on narrow screens."],
+     "theming": "The alert’s info, danger and warning tones, in both themes.", "themes": block(AGENT_WORKING),
+     "a11y": a11y("A status region; a failure is an alert, so it is announced at once.", "The title says what happened in words; the colour only repeats it.", [MUTED]),
+     "content": ["Name the job by its ID, such as agent_0014.", "Say how to fix it: “Install it with node scripts/install.mjs.”", "Never show a job’s data: it can hold text from the web."],
+     "dos": [(block(AGENT_OFFLINE), "Say how to start the agent.", block(agent_banner("warning", "Agent error", "Something went wrong.")), "The owner can’t act on it.")],
+     "tokens": ["--color-info-subtle", "--color-danger-subtle", "--color-warning-subtle", "--color-fg-default"],
+     "code": '<fn-agent-banner [online]="status.online" [queued]="status.queued" [running]="status.running"\n  [current]="status.currentJob" [failure]="failed" (dismissed)="dismiss()" />',
+     "classes": [(".alert.banner", "The banner form of the alert."), (".alert--info / --danger / --warning", "Working, failed and offline.")],
+     "sources": ["notifications/agent-banner/info", "notifications/agent-banner/danger", "notifications/agent-banner/warning"]},
 
     {"slug": "server-line", "name": "Server line", "native": "<code>&lt;div&gt;</code>",
      "lead": "Where Fonti listens and which version it is, at the foot of the side rail.",

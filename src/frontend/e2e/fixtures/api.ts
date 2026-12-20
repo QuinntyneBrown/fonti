@@ -1,4 +1,4 @@
-import type { CampaignListDto, DashboardDto, JobPageDto, ProfileListDto, SettingsDto, SourceOverviewDto, SourcePageDto, TaggedPageDto } from '@fonti/api';
+import type { AgentJobPageDto, AgentStatusDto, CampaignListDto, DashboardDto, JobPageDto, ProfileListDto, SettingsDto, SourceOverviewDto, SourcePageDto, TaggedPageDto } from '@fonti/api';
 import { test as base, expect, type Page, type Route, type WebSocketRoute } from '@playwright/test';
 import { serveApp } from './app';
 
@@ -82,6 +82,21 @@ export const DEFAULT_SETTINGS: SettingsDto = {
   address: '127.0.0.1:4590',
 };
 
+/** The Claude Code agent online, with Claude Code found and nothing to do. */
+export const ONLINE_AGENT: AgentStatusDto = {
+  online: true,
+  lastSeen: '2026-12-17T15:52:00Z',
+  claudeFound: true,
+  claudePath: '/Users/owner/.local/bin/claude',
+  claudeVersion: '2.1.353 (Claude Code)',
+  currentJob: null,
+  queued: 0,
+  running: 0,
+};
+
+/** No agent job yet. */
+export const NO_AGENT_JOBS: AgentJobPageDto = { total: 0, page: 1, pages: 1, rows: [] };
+
 /** What Fonti answers when it refuses a request: a status and why, in `title`, with anything more it says, such as a `position`. */
 export class Refused {
   constructor(
@@ -119,6 +134,8 @@ export class FakeApi {
     this.json('GET', '/api/tagged', NOTHING_TAGGED);
     this.json('GET', '/api/profiles', NO_PROFILES);
     this.json('GET', '/api/settings', DEFAULT_SETTINGS);
+    this.json('GET', '/api/agent/status', ONLINE_AGENT);
+    this.json('GET', '/api/agent/jobs', NO_AGENT_JOBS);
   }
 
   async install(): Promise<void> {

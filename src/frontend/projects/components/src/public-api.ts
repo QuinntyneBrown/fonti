@@ -1,6 +1,7 @@
 export * from './lib/badge/badge';
 export * from './lib/status-flag/status-flag';
 export * from './lib/status-pill/status-pill';
+export * from './lib/agent-banner/agent-banner';
 export * from './lib/alert/alert';
 export * from './lib/inline-message/inline-message';
 export * from './lib/announcer/announcer';

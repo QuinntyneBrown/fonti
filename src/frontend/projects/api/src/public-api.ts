@@ -2,6 +2,7 @@
  * Public API of @fonti/api: typed services and DTOs, the only code that calls the API.
  */
 
+export * from './lib/agent';
 export * from './lib/api-base-url';
 export * from './lib/campaigns';
 export * from './lib/dashboard';
