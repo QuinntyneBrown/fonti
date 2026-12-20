@@ -9,6 +9,8 @@ Create a GitHub issue in Tutti to let client programs send it jobs:
 - Command-line clients read the token from an environment variable.
 - Add a tutti command to submit, follow and cancel jobs.
 - That command can wait for a job, then print its output.
+- The tutti command accepts a certificate file option.
+- Document trusting the certificate in curl, Node and Python.
 - Let a client sign in with a token.
 - The owner creates, names and revokes client tokens in Settings.
 - Clients submit jobs through Tutti's existing jobs endpoint.
