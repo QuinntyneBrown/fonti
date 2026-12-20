@@ -9,6 +9,7 @@ using Fonti.Application.Agents;
 using Fonti.Domain.Agents;
 using Fonti.Domain.Runs;
 using Fonti.Domain.Sources;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,6 +34,11 @@ public sealed class LiveHubTests : IAsyncLifetime
         hub.On("stopping", () => heard.Writer.TryWrite("stopping"));
         hub.On<AgentJobView>("job", job => heard.Writer.TryWrite($"job {job.Id} {job.Status}"));
         await hub.StartAsync().WaitAsync(Patience);
+
+        // StartAsync completes at the handshake. Wait for a round trip after the page has
+        // joined its group before changing the catalog or stopping the server. A page
+        // cannot claim work, so this also checks its permissions without creating a job.
+        await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync("ClaimNext").WaitAsync(Patience));
     }
 
     public async Task DisposeAsync()
