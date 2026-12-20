@@ -23,6 +23,14 @@ public sealed class Setting
 
     public static IReadOnlyList<Setting> All { get; } =
     [
+        new("agent-queue", "Choose here or tutti.",
+            (s, text) => s with { AgentQueue = text }, s => s.AgentQueue is "here" or "tutti"),
+        new("tutti-fallback", "Choose wait or here.",
+            (s, text) => s with { TuttiFallback = text }, s => s.TuttiFallback is "wait" or "here"),
+        new("tutti-address", "Enter an HTTPS address without a path or credentials.",
+            (s, text) => s with { TuttiAddress = text.TrimEnd('/') },
+            s => Uri.TryCreate(s.TuttiAddress, UriKind.Absolute, out var uri) && uri.Scheme == "https"
+                && uri.UserInfo.Length == 0 && uri.GetLeftPart(UriPartial.Authority).Equals(s.TuttiAddress.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)),
         new("contact",
             "Enter an email address or a web address, like you@example.com or https://example.com.",
             (s, text) => s with { Contact = text },

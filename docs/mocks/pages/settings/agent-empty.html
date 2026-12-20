@@ -7,7 +7,7 @@
 <meta name="mock:kind" content="page">
 <meta name="mock:screen" content="settings">
 <meta name="mock:state" content="agent-empty">
-<meta name="mock:requirements" content="L2-024 L2-046 L2-027 L2-031 L2-051 L2-097">
+<meta name="mock:requirements" content="L2-024 L2-046 L2-027 L2-031 L2-051 L2-097 L2-098 L2-101">
 <meta name="description" content="Fonti · Settings · agent-empty">
 <link rel="icon" type="image/svg+xml" href="../../../design-system/assets/app-icon.svg">
 <link rel="stylesheet" href="../../../design-system/tokens/tokens.css">
@@ -43,8 +43,13 @@
       <fieldset><legend>This computer</legend><dl class="facts"><div><dt>Data folder</dt><dd><span class="mono">~/.fonti</span> (set <span class="mono">FONTI_HOME</span> to change it)</dd></div><div><dt>Web interface</dt><dd><span class="mono">127.0.0.1:4590</span> · this computer only</dd></div></dl></fieldset>
       <div class="form-actions"><button type="submit" class="btn btn--primary">Save settings</button></div></form><section class="form-col" aria-labelledby="agent-title" id="agent" style="margin-top: var(--space-8);">
       <div style="display: flex; align-items: center; gap: var(--space-3);"><h2 id="agent-title">Agent</h2><span class="src-status src-status--good">Online</span></div>
-      <p class="text-muted">Fonti’s questions to the language model are queued for the Claude Code agent on this computer, which <span class="mono">fonti agent</span> runs. It needs no API key.</p>
-      
+      <form class="form-col">
+        <fieldset class="form-col"><legend>Run agent jobs</legend>
+        <label><input type="radio" name="queue" checked> Here</label>
+        <label><input type="radio" name="queue"> Tutti</label></fieldset>
+        <div class="form-actions"><button class="btn btn--primary">Save agent settings</button></div>
+        <p role="status"></p></form>
+      <h3>Local agent</h3>
       <dl class="facts" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-4);"><div><dt>Last seen</dt><dd>Last seen 4 seconds ago</dd></div>
         <div><dt>Claude Code</dt><dd>Claude Code 2.1.353 at <span class="mono">~/.local/bin/claude</span></dd></div><div><dt>Queued</dt><dd>1</dd></div><div><dt>Running</dt><dd>1</dd></div><div><dt>Running now</dt><dd class="mono">agent_0014</dd></div></dl>
       <h3>Recent jobs</h3><div class="empty"><span class="empty__icon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><h2 class="empty__title">No agent jobs yet</h2><p class="text-muted">A campaign or discovery queues them. Each one shows here as it is queued, runs and ends.</p></div></section></main>
@@ -54,7 +59,7 @@
 <nav class="mock-bar" aria-label="Mock navigation">
   <a class="mock-bar__home" href="../../index.html" aria-label="All mocks">⌂</a>
   <span class="mock-bar__screen">Settings</span>
-  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="loading.html">loading</a></li><li><a href="error.html">error</a></li><li><a href="first-run.html">first-run</a></li><li><a href="invalid.html">invalid</a></li><li><a href="submitting.html">submitting</a></li><li><a href="success.html">success</a></li><li><a href="agent-offline.html">agent-offline</a></li><li><a href="agent-missing.html">agent-missing</a></li><li><a href="agent-empty.html" aria-current="page">agent-empty</a></li></ul>
+  <ul class="mock-bar__states"><li><a href="default.html">default</a></li><li><a href="loading.html">loading</a></li><li><a href="error.html">error</a></li><li><a href="first-run.html">first-run</a></li><li><a href="invalid.html">invalid</a></li><li><a href="submitting.html">submitting</a></li><li><a href="success.html">success</a></li><li><a href="agent-offline.html">agent-offline</a></li><li><a href="agent-missing.html">agent-missing</a></li><li><a href="agent-empty.html" aria-current="page">agent-empty</a></li><li><a href="tutti-online.html">tutti-online</a></li><li><a href="tutti-offline.html">tutti-offline</a></li><li><a href="tutti-refusing.html">tutti-refusing</a></li><li><a href="tutti-missing.html">tutti-missing</a></li><li><a href="tutti-saving.html">tutti-saving</a></li><li><a href="tutti-saved.html">tutti-saved</a></li><li><a href="tutti-error.html">tutti-error</a></li></ul>
   <button type="button" data-theme-toggle aria-pressed="false">☾ Dark</button>
   <button type="button" data-chrome-toggle aria-label="Hide mock chrome">×</button>
 </nav>

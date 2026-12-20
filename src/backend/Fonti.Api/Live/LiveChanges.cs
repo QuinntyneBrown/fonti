@@ -106,7 +106,7 @@ public sealed partial class LiveChanges(
             try
             {
                 await hub.Clients.Group(FontiHub.Pages).SendAsync("job", AgentJobView.Of(job));
-                if (job.Status == AgentJobStatus.Queued)
+                if (job.Status == AgentJobStatus.Queued && job.Delivery == null)
                 {
                     await hub.Clients.Group(FontiHub.Agents).SendAsync("jobAvailable");
                 }

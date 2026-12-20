@@ -31,7 +31,7 @@ public sealed class CatalogAgentJobStore(IDbContextFactory<CatalogContext> catal
     public async Task<AgentJob?> OldestQueuedAsync(CancellationToken cancellationToken)
     {
         await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
-        return await catalog.AgentJobs.AsNoTracking().Where(j => j.Status == AgentJobStatus.Queued)
+        return await catalog.AgentJobs.AsNoTracking().Where(j => j.Status == AgentJobStatus.Queued && j.Delivery == null)
             .OrderBy(j => j.Number).FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -39,6 +39,14 @@ public sealed class CatalogAgentJobStore(IDbContextFactory<CatalogContext> catal
     {
         await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
         return await catalog.AgentJobs.AsNoTracking().Where(j => j.Status == AgentJobStatus.Running).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<AgentJob>> PendingRemoteAsync(CancellationToken cancellationToken)
+    {
+        await using var catalog = await catalogs.CreateDbContextAsync(cancellationToken);
+        return await catalog.AgentJobs.AsNoTracking()
+            .Where(j => j.Delivery != null && (j.Status == AgentJobStatus.Queued || j.Status == AgentJobStatus.Running))
+            .OrderBy(j => j.Number).ToListAsync(cancellationToken);
     }
 
     public async Task UpdateAsync(AgentJob job, CancellationToken cancellationToken)

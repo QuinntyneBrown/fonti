@@ -61,7 +61,7 @@ def agent_banner(kind, title, text, link="See jobs"):
     icon = "triangle" if kind == "warning" else "alert"
     return (f'<div class="alert alert--{kind} banner" role="{"alert" if kind == "danger" else "status"}"><span class="icon" aria-hidden="true"></span>'
             f'<div class="alert__body"><p class="alert__title">{title}</p><p>{text}</p><p><a href="#">{link}</a></p></div></div>')
-AGENT_WORKING = agent_banner("info", "Claude Code is working on 2 jobs", "Running agent_0014")
+AGENT_WORKING = agent_banner("info", "Claude Code is working on 2 jobs", "Running agent_0014 · Here")
 AGENT_FAILED = agent_banner("danger", "agent_0011 failed", "Claude Code took longer than 300 seconds.")
 AGENT_OFFLINE = agent_banner("warning", "The Claude Code agent is not running", "Install it with node scripts/install.mjs. Campaigns pause at their next checkpoint until it is back.", "See the agent")
 SERVER = M.server_line()
@@ -176,10 +176,10 @@ COMPONENTS = [
      "sources": ["pages/dashboard/default", "pages/sources/default"]},
 
     {"slug": "agent-banner", "name": "Agent banner", "native": "<code>&lt;fn-agent-banner&gt;</code>",
-     "lead": "What the Claude Code agent is doing, at the top of the Campaign and Sources screens (L2-097).",
-     "overview": '<p>Use on screens whose work the agent does. It shows one thing at a time, in this order: the agent is offline, a job failed, or Claude Code is working on jobs. When the agent is idle it shows nothing. Built from the <a href="alert.html">alert</a> in its banner form.</p>',
+     "lead": "Local and Tutti execution on Campaign and Sources screens (L2-097, L2-101).",
+     "overview": '<p>Use on screens whose work the agent does. It shows one thing at a time, in this order: the agent is offline, a job failed, or Claude Code is working on jobs. Label results with Here or Tutti. In Settings use labelled radio groups for destination and outage policy, a URL field and a text status badge. Keep credentials out of the form. Built from the <a href="alert.html">alert</a> in its banner form.</p>',
      "anatomy": (block(AGENT_WORKING), [("Title", "How many jobs, or which job failed."), ("Text", "The job running now, or why it failed."), ("Link", "“See jobs” goes to the Agent section of Settings.")]),
-     "variants": [("Working", block(AGENT_WORKING), "Jobs are queued or running."), ("Failed", block(AGENT_FAILED), "A job failed while this page was open. It can be dismissed."), ("Offline", block(AGENT_OFFLINE), "No heartbeat for 35 seconds. It stays until the agent is back.")],
+     "variants": [("Waiting", block(agent_banner("info", "Waiting for Tutti", "agent_0014")), "No executor yet."), ("Tutti", block(agent_banner("info", "Running · Tutti", "agent_0014")), "Use the executor recorded on the job, including Here after fallback."), ("Complete", block(agent_banner("success", "Succeeded · Tutti", "agent_0014")), "Show the executor with the outcome."), ("Working", block(AGENT_WORKING), "Jobs are queued or running."), ("Failed", block(AGENT_FAILED), "A job failed while this page was open. It can be dismissed."), ("Offline", block(AGENT_OFFLINE), "No heartbeat for 35 seconds. It stays until the agent is back.")],
      "sizes": None, "states": None, "responsive": ["Full width of the content column.", "The link wraps below the text on narrow screens."],
      "theming": "The alert’s info, danger and warning tones, in both themes.", "themes": block(AGENT_WORKING),
      "a11y": a11y("A status region; a failure is an alert, so it is announced at once.", "The title says what happened in words; the colour only repeats it.", [MUTED]),

@@ -38,6 +38,7 @@ public static class ApplicationServices
         services.TryAddSingleton<IJobRunner, ScopedJobRunner>();
         services.TryAddSingleton<JobQueue>();
         services.TryAddSingleton<Agents.AgentQueue>();
+        services.TryAddSingleton<Agents.IAgentQueue>(p => p.GetRequiredService<Agents.AgentQueue>());
         services.TryAddSingleton<Agents.AgentHeartbeats>();
         services.TryAddScoped<Agents.AgentStatusQuery>();
         services.TryAddTransient<Agents.AgentLoop>();

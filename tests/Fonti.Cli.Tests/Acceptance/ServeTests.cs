@@ -107,7 +107,7 @@ public sealed partial class ServeTests : IDisposable
     {
         await ServeAsync(async () =>
         {
-            var token = home.Browser.Opened.Single().Query["?token=".Length..];
+            var token = LinkIn(await home.Browser.FirstLink.WaitAsync(Patience));
             using var browser = home.Server.Client();
 
             using var first = await browser.SendAsync(SignIn(token));
@@ -395,7 +395,7 @@ public sealed partial class ServeTests : IDisposable
         var (first, _) = await ServeAsync(async () =>
         {
             using var browser = home.Server.Client();
-            var link = home.Browser.Opened.Single();
+            var link = await home.Browser.FirstLink.WaitAsync(Patience);
             using var signedIn = await browser.SendAsync(SignIn(LinkIn(link)));
             cookies = [.. signedIn.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0])];
         });

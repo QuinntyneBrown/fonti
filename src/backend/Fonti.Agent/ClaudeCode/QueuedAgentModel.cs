@@ -13,7 +13,7 @@ namespace Fonti.Agent.ClaudeCode;
 /// It waits for the job to end, told by the queue in this process or reading the catalog every second
 /// from another, such as fonti discover in a terminal.
 /// </summary>
-public sealed partial class QueuedAgentModel(AgentQueue queue, AgentHeartbeats heartbeats, TimeProvider clock, ILogger<QueuedAgentModel> log) : ILanguageModel
+public sealed partial class QueuedAgentModel(IAgentQueue queue, AgentHeartbeats heartbeats, TimeProvider clock, ILogger<QueuedAgentModel> log) : ILanguageModel
 {
     public const string NotRunning = "The Claude Code agent is not running. Install it with node scripts/install.mjs.";
 
@@ -57,7 +57,7 @@ public sealed partial class QueuedAgentModel(AgentQueue queue, AgentHeartbeats h
 
     private async Task<JsonElement> AnswerAsync(AgentRequest request, CancellationToken cancellationToken)
     {
-        if (!heartbeats.IsOnline)
+        if (!heartbeats.IsOnline && !await queue.UsesTuttiAsync(cancellationToken))
         {
             throw new ModelException(NotRunning);
         }
@@ -108,11 +108,15 @@ public sealed partial class QueuedAgentModel(AgentQueue queue, AgentHeartbeats h
         var deadline = clock.GetUtcNow() + MostWait;
         while (true)
         {
-            if (await queue.FindAsync(id, cancellationToken) is { IsActive: false } found)
+            var found = await queue.FindAsync(id, cancellationToken);
+            if (found is { IsActive: false })
             {
                 return found;
             }
 
+            // Tutti enforces execution time separately. Time spent waiting for a remote
+            // computer must not abandon an accepted job or cause a second submission.
+            if (found?.Delivery != null) deadline = clock.GetUtcNow() + MostWait;
             if (clock.GetUtcNow() >= deadline)
             {
                 await FailQuietlyAsync(id, $"Fonti waited {MostWait.TotalMinutes:0} minutes for an answer.");
@@ -142,7 +146,7 @@ public sealed partial class QueuedAgentModel(AgentQueue queue, AgentHeartbeats h
     {
         try
         {
-            if (await queue.FindAsync(id, CancellationToken.None) is { Status: AgentJobStatus.Queued })
+            if (await queue.FindAsync(id, CancellationToken.None) is { Status: AgentJobStatus.Queued, Delivery: null })
             {
                 await queue.FailAsync(id, reason, CancellationToken.None);
             }

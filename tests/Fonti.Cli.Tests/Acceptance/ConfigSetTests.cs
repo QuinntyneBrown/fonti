@@ -9,6 +9,21 @@ namespace Fonti.Cli.Tests.Acceptance;
 
 public class ConfigSetTests
 {
+    // L2-098
+    [Fact]
+    public void Show_and_set_the_runtime_agent_destination()
+    {
+        using var home = new TemporaryHome();
+        Assert.Contains("here", CliRunner.Run(home, "config", "show").Output);
+        Assert.Equal(0, CliRunner.Run(home, "config", "set", "agent-queue", "tutti").ExitCode);
+        Assert.Equal(2, CliRunner.Run(home, "config", "set", "tutti-address", "https://user:secret@host").ExitCode);
+        Assert.Equal(2, CliRunner.Run(home, "config", "set", "agent-queue", "other").ExitCode);
+        var shown = CliRunner.Run(home, "config", "show");
+        Assert.Contains("agent-queue: tutti", shown.Output);
+        Assert.Contains("https://tutti.local", shown.Output);
+        Assert.DoesNotContain("secret", shown.Output);
+    }
+
     [Theory]
     [InlineData("contact", "you@example.com", "contact")]
     [InlineData("contact", "https://example.com/about", "contact")]

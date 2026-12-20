@@ -25,11 +25,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          # The films are large, and nothing here reads them.
-          sparse-checkout-cone-mode: false
+          # Cone mode includes root build files. The backend only reads the schemas from docs.
+          persist-credentials: false
           sparse-checkout: |
-            /*
-            !/docs/videos/
+            docs/schema
+            profiles
+            scripts
+            src/backend
+            tests
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json

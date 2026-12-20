@@ -31,7 +31,13 @@ namespace Fonti.Infrastructure.Catalog.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Delivery")
+                        .HasColumnType("TEXT");
+
                     b.Property<long?>("EndedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("FellBack")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Hash")

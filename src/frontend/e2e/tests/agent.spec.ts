@@ -169,3 +169,54 @@ test('the sources screen shows the banner too, and nothing when the agent is idl
   await api.push('job', job('agent_0016'));
   await expect(agent.banner).toContainText('Claude Code is working on 1 job');
 });
+
+// L2-098, L2-101
+test('Tutti settings save the policy and show refusal without accepting a token', async ({
+  page,
+  api,
+}) => {
+  const settings = {
+    agentQueue: 'tutti',
+    tuttiAddress: 'https://tutti.local',
+    tuttiFallback: 'here',
+  };
+  const saved = { ...status({}), ...settings, tuttiStatus: 'Refusing Fonti' };
+  api.json('POST', '/api/agent/settings', saved);
+  const agent = new AgentPage(page);
+  await agent.openSettings();
+  await agent.section.getByRole('radio', { name: 'Here', exact: true }).press('ArrowRight');
+  await expect(agent.section.getByRole('radio', { name: 'Tutti', exact: true })).toBeChecked();
+  await agent.section.getByRole('radio', { name: 'Run here instead' }).check();
+  await agent.section.getByRole('button', { name: 'Save agent settings' }).click();
+  await expect(agent.section).toContainText('Refusing Fonti');
+  await expect(agent.section).toContainText('TUTTI_TOKEN');
+  expect(api.sent('POST', '/api/agent/settings')[0].body).toEqual(settings);
+  await expect(agent.section.locator('input[type=password]')).toHaveCount(0);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect(agent.section.getByLabel('Tutti address')).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(320);
+  }
+});
+
+test('Tutti banners show execution location through fallback and completion', async ({
+  page,
+  api,
+}) => {
+  const agent = new AgentPage(page);
+  await page.goto('/sources');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sources');
+  await api.push('job', { ...job('agent_0020'), destination: 'Tutti' });
+  await expect(agent.banner).toContainText('Waiting for Tutti');
+  await api.push('job', {
+    ...job('agent_0020', { status: 'running' }),
+    executor: 'Here',
+    fellBack: true,
+  });
+  await expect(agent.banner).toContainText('Running agent_0020 · Here');
+  await api.push('job', { ...job('agent_0021', { status: 'succeeded' }), executor: 'Tutti' });
+  await expect(agent.banner).toContainText('agent_0021 succeeded · Tutti');
+});

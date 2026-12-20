@@ -1,7 +1,8 @@
 @let l = list();
 @let o = overview();
 <fn-agent-banner
-  [online]="agent.status()?.online ?? null"
+  [online]="agent.status()?.agentQueue === 'tutti' ? true : agent.status()?.online ?? null"
+  [latest]="agent.latest() ?? agent.status()?.remoteJob ?? null"
   [queued]="agent.status()?.queued ?? 0"
   [running]="agent.status()?.running ?? 0"
   [current]="agent.status()?.currentJob ?? null"

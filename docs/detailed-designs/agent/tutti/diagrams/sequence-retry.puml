@@ -1,0 +1,22 @@
+@startuml
+box "Frontend · Angular" #E0F2FE
+actor Owner
+end box
+box "Backend · Fonti" #DCFCE7
+participant AgentQueue as Queue
+participant "fonti agent" as Local
+participant TuttiWorker as Worker
+end box
+participant Tutti
+Worker -> Tutti: L2-099 GET client
+alt unavailable before first POST
+ Worker -> Queue: Wait or release to Here
+else ready
+ Worker -> Queue: Checkpoint identity and key
+ Worker -> Tutti: POST draft
+ opt Lost acknowledgement
+ Worker -> Tutti: Replay same key within window
+ end
+ Worker -> Queue: Store job ID
+end
+@enduml

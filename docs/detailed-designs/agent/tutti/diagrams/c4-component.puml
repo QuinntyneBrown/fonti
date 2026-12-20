@@ -1,0 +1,9 @@
+@startuml
+!include <C4/C4_Component>
+Person(owner, "Owner")
+Component(a, "AgentQueue", "C#", "Keeps the local queue and routing choice")
+Component(b, "Tutti worker", "C#", "Runs remote jobs")
+Rel(owner, a, "Chooses execution location")
+Rel(a,b,"Submits once per key")
+Rel(b,a,"Reports outcome")
+@enduml

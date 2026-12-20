@@ -17,6 +17,8 @@ public interface IAgentJobStore
 
     Task<IReadOnlyList<AgentJob>> RunningAsync(CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<AgentJob>> PendingRemoteAsync(CancellationToken cancellationToken);
+
     Task UpdateAsync(AgentJob job, CancellationToken cancellationToken);
 
     /// <summary>Newest first.</summary>

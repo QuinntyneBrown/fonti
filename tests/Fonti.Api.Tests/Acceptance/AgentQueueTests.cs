@@ -34,6 +34,22 @@ public sealed class AgentQueueTests : IAsyncLifetime
         await host.DisposeAsync();
     }
 
+    // L2-098. A running server reads the same configuration as the terminal.
+    [Fact]
+    public async Task Switching_routes_only_new_jobs_and_preserves_local_claim_order()
+    {
+        var first = await Queue.EnqueueAsync(Ask("First", "{}"), default);
+        var file = Path.Combine(host.Home, "config.json");
+        await File.WriteAllTextAsync(file, """{"agentQueue":"tutti"}""");
+        var remote = await Queue.EnqueueAsync(Ask("Second", "{}"), default);
+        await File.WriteAllTextAsync(file, """{"agentQueue":"here"}""");
+        Assert.Equal(remote.Id, (await Queue.EnqueueAsync(Ask("Second", "{}"), default)).Id);
+        var last = await Queue.EnqueueAsync(Ask("Third", "{}"), default);
+        Assert.Equal(first.Id, (await Queue.ClaimNextAsync(default))?.Id);
+        Assert.Equal(last.Id, (await Queue.ClaimNextAsync(default))?.Id);
+        Assert.Null(await Queue.ClaimNextAsync(default));
+    }
+
     [Fact]
     public async Task A_question_is_kept_as_a_queued_job_and_asking_it_again_gives_the_same_job()
     {

@@ -35,6 +35,13 @@ public static class InfrastructureServices
         this IServiceCollection services, Func<string, string?> environment, TextWriter? verbose = null)
     {
         services.AddSingleton<SecretMasker>();
+        services.AddSingleton<Fonti.Application.Agents.ITuttiClient>(provider => new Agents.TuttiClient(
+            provider.GetService<HttpMessageHandler>() ?? new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            }, () => environment("TUTTI_TOKEN")));
         services.AddSingleton(provider => new SecretResolver(environment, provider.GetRequiredService<SecretMasker>()));
         services.AddSingleton<ISecretResolver>(provider => provider.GetRequiredService<SecretResolver>());
         services.AddSingleton<KnownSecrets>();

@@ -74,6 +74,7 @@ The model's work, queued for the Claude Code agent installed on the owner's comp
 | Feature | L2 requirements |
 |---------|-----------------|
 | [The installed agent does the model's work](agent/queued-agent/README.md) | `L2-057`, `L2-090`, `L2-091`, `L2-092`, `L2-093`, `L2-094`, `L2-095`, `L2-096`, `L2-097` |
+| [Run jobs here or on Tutti](agent/tutti/README.md) | `L2-098` to `L2-101` |
 
 ## Platform
 
