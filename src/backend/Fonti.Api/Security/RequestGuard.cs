@@ -12,7 +12,9 @@ public sealed class RequestGuard(RequestDelegate next, WebSession sessions)
     public async Task InvokeAsync(HttpContext context)
     {
         var request = context.Request;
-        var safe = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method);
+        // Over HTTP/2 a browser opens the hub's WebSocket with CONNECT rather than GET (RFC 8441). It reads, like GET.
+        var opensHub = HttpMethods.IsConnect(request.Method) && request.Path.StartsWithSegments(Live.FontiHub.Path);
+        var safe = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method) || opensHub;
         if (!safe && Refusal(context) is { } why)
         {
             await RefuseAsync(context, StatusCodes.Status403Forbidden, why);
