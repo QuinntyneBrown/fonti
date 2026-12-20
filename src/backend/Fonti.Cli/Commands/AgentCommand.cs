@@ -57,13 +57,37 @@ internal static class AgentCommand
             }
 
             await using var hub = context.Get<IAgentHubFactory>().Create(new Uri(address, "/api/hub"), token);
-            try
+            // fonti serve may be starting, or restarting for a deploy: try again every 5 seconds, and say why once.
+            string? said = null;
+            while (true)
             {
-                await hub.StartAsync(cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                return ExitCodes.Success;
+                try
+                {
+                    await hub.StartAsync(cancellationToken);
+                    break;
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return ExitCodes.Success;
+                }
+                catch (Exception problem)
+                {
+                    var why = problem.GetBaseException().Message;
+                    if (why != said)
+                    {
+                        context.WriteError($"fonti: fonti serve could not be reached at {address}: {why} Trying again every 5 seconds.");
+                        said = why;
+                    }
+
+                    try
+                    {
+                        await Task.Delay(AgentLoop.LookEvery, context.Get<TimeProvider>(), cancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return ExitCodes.Success;
+                    }
+                }
             }
 
             context.WriteMessage(json, $"fonti agent is connected to {address.GetLeftPart(UriPartial.Authority)}" +

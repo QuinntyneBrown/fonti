@@ -68,8 +68,7 @@ public sealed class AgentCommandTests : IDisposable
             await hub.Beat.Task.WaitAsync(Patience);
             hub.Queue(Work("agent_0001"), tell: false);
             await hub.Claims.Task.WaitAsync(Patience);
-            home.Clock.Advance(TimeSpan.FromSeconds(5));
-            await hub.Reported.Task.WaitAsync(Patience);
+            await Every5SecondsUntil(hub.Reported.Task);
         });
 
         Assert.Equal("agent_0001", hub.Completed.Single().Id);
@@ -133,6 +132,22 @@ public sealed class AgentCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Until_fonti_serve_answers_it_says_why_once_and_tries_again_every_5_seconds()
+    {
+        hub.Refusals = 2;
+
+        var result = await AgentAsync(async () =>
+        {
+            await Every5SecondsUntil(hub.Beat.Task);
+        }, "--server", "https://fonti.local");
+
+        Assert.Equal(1, result.Error.Split("could not be reached").Length - 1);
+        Assert.True(hub.Attempts >= 3);
+        Assert.Contains("fonti serve could not be reached at https://fonti.local/: Connection refused Trying again every 5 seconds.", result.Error, StringComparison.Ordinal);
+        Assert.Contains("fonti agent is connected", result.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Without_the_agent_token_it_says_to_start_fonti_serve()
     {
         File.Delete(Path.Combine(home.Path, "agent-token"));
@@ -145,6 +160,18 @@ public sealed class AgentCommandTests : IDisposable
 
     private static AgentWork Work(string id) =>
         new(id, AgentJobKind.Ask, "Judge the page", "{\"page\":\"Story time\"}", "{\"type\":\"object\"}", AgentTools.None, "claude-sonnet-5-5");
+
+    /// <summary>Moves the clock on 5 seconds at a time until <paramref name="done"/>, however soon the agent sets its timer.</summary>
+    private async Task Every5SecondsUntil(Task done)
+    {
+        for (var step = 0; !done.IsCompleted; step++)
+        {
+            Assert.True(step < 10_000, "It did not happen within 5-second steps.");
+            await home.Clock.TimerSetAtLeast(TimeSpan.FromSeconds(5)).WaitAsync(Patience);
+            home.Clock.Advance(TimeSpan.FromSeconds(5));
+            await Task.Yield();
+        }
+    }
 
     private async Task<CliResult> AgentAsync(Func<Task> whileRunning, params string[] options)
     {
@@ -191,10 +218,27 @@ public sealed class AgentCommandTests : IDisposable
             return this;
         }
 
+        /// <summary>How many times connecting fails, as when fonti serve is restarting.</summary>
+        public int Refusals { get; set; }
+
+        private int tries;
+
+        public int Attempts => Volatile.Read(ref tries);
+
+        public async Task Tried(int count)
+        {
+            while (Volatile.Read(ref tries) < count)
+            {
+                await Task.Yield();
+            }
+        }
+
         public Task StartAsync(CancellationToken cancellationToken)
         {
             Started.TrySetResult();
-            return Task.CompletedTask;
+            return Interlocked.Increment(ref tries) <= Refusals
+                ? Task.FromException(new HttpRequestException("Connection refused"))
+                : Task.CompletedTask;
         }
 
         public void Queue(params AgentWork[] work) => Queue(work, tell: true);

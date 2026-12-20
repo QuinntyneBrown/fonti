@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Fonti.Application.Agents;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -12,7 +13,8 @@ internal sealed class SignalRAgentHub : IAgentHub
 
     private readonly HubConnection connection;
 
-    public SignalRAgentHub(Uri address, string token)
+    /// <param name="certificates">The data folder's certificates folder, where fonti serve keeps the certificate for its name.</param>
+    public SignalRAgentHub(Uri address, string token, string certificates)
     {
         connection = new HubConnectionBuilder()
             .WithUrl(address, options =>
@@ -20,6 +22,14 @@ internal sealed class SignalRAgentHub : IAgentHub
                 options.SkipNegotiation = true;
                 options.Transports = HttpTransportType.WebSockets;
                 options.Headers[TokenHeader] = token;
+
+                // The installed Fonti's certificate is trusted by the owner's account, which .NET on
+                // macOS does not read. The agent trusts exactly the certificate fonti serve made for
+                // its name, and nothing else that the system does not.
+                var own = OwnCertificate(certificates, address.Host);
+                options.WebSocketConfiguration = socket => socket.RemoteCertificateValidationCallback = (_, presented, _, errors) =>
+                    errors == System.Net.Security.SslPolicyErrors.None
+                    || (own is not null && presented is not null && presented.GetRawCertData().AsSpan().SequenceEqual(own.RawData));
             })
             .AddJsonProtocol(json => json.PayloadSerializerOptions.Converters.Add(
                 new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)))
@@ -36,22 +46,13 @@ internal sealed class SignalRAgentHub : IAgentHub
 
     public event Action? JobAvailable;
 
-    /// <summary>Connects, trying again every 5 seconds until fonti serve answers.</summary>
-    public async Task StartAsync(CancellationToken cancellationToken)
+    private static X509Certificate2? OwnCertificate(string folder, string host)
     {
-        while (true)
-        {
-            try
-            {
-                await connection.StartAsync(cancellationToken);
-                return;
-            }
-            catch (Exception) when (!cancellationToken.IsCancellationRequested)
-            {
-                await Task.Delay(AgentLoop.LookEvery, cancellationToken);
-            }
-        }
+        var file = Path.Combine(folder, $"{host.ToLowerInvariant()}.crt");
+        return File.Exists(file) ? X509CertificateLoader.LoadCertificateFromFile(file) : null;
     }
+
+    public Task StartAsync(CancellationToken cancellationToken) => connection.StartAsync(cancellationToken);
 
     public Task<AgentWork?> ClaimNextAsync(CancellationToken cancellationToken) =>
         connection.InvokeAsync<AgentWork?>("ClaimNext", cancellationToken);
@@ -75,7 +76,7 @@ internal sealed class SignalRAgentHub : IAgentHub
     }
 }
 
-internal sealed class SignalRAgentHubFactory : IAgentHubFactory
+internal sealed class SignalRAgentHubFactory(Fonti.Infrastructure.DataFolders.DataFolder folder) : IAgentHubFactory
 {
-    public IAgentHub Create(Uri address, string token) => new SignalRAgentHub(address, token);
+    public IAgentHub Create(Uri address, string token) => new SignalRAgentHub(address, token, Path.Combine(folder.Root, "certificates"));
 }
