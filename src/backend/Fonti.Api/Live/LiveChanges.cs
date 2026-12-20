@@ -1,6 +1,7 @@
 using Fonti.Application.Agents;
 using Fonti.Application.Dashboard;
 using Fonti.Domain.Agents;
+using System.Threading.Channels;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -22,11 +23,16 @@ public sealed partial class LiveChanges(
     /// <summary>The most time "stopping" may hold up fonti serve.</summary>
     private static readonly TimeSpan Telling = TimeSpan.FromSeconds(2);
 
+    /// <summary>Agent jobs' changes, sent one at a time so that pages hear them in the order they happened.</summary>
+    private readonly Channel<AgentJob> jobs = Channel.CreateUnbounded<AgentJob>(new UnboundedChannelOptions { SingleReader = true });
+
     private CancellationTokenRegistration stopping;
+    private Task? sending;
 
     public override Task StartAsync(CancellationToken cancellationToken)
     {
         agentJobs.Changed += Tell;
+        sending = SendJobsAsync();
 
         // Before the server closes the connections, which it does before hosted services stop.
         stopping = lifetime.ApplicationStopping.Register(SayStopping);
@@ -36,6 +42,12 @@ public sealed partial class LiveChanges(
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         agentJobs.Changed -= Tell;
+        jobs.Writer.TryComplete();
+        if (sending is not null)
+        {
+            await sending.WaitAsync(Telling, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+
         await stopping.DisposeAsync();
         await base.StopAsync(cancellationToken);
     }
@@ -85,12 +97,24 @@ public sealed partial class LiveChanges(
         }
     }
 
-    private void Tell(AgentJob job)
+    private void Tell(AgentJob job) => jobs.Writer.TryWrite(job);
+
+    private async Task SendJobsAsync()
     {
-        _ = hub.Clients.Group(FontiHub.Pages).SendAsync("job", AgentJobView.Of(job));
-        if (job.Status == AgentJobStatus.Queued)
+        await foreach (var job in jobs.Reader.ReadAllAsync())
         {
-            _ = hub.Clients.Group(FontiHub.Agents).SendAsync("jobAvailable");
+            try
+            {
+                await hub.Clients.Group(FontiHub.Pages).SendAsync("job", AgentJobView.Of(job));
+                if (job.Status == AgentJobStatus.Queued)
+                {
+                    await hub.Clients.Group(FontiHub.Agents).SendAsync("jobAvailable");
+                }
+            }
+            catch (Exception problem)
+            {
+                CouldNotTell(log, problem);
+            }
         }
     }
 
@@ -111,6 +135,9 @@ public sealed partial class LiveChanges(
 
     [LoggerMessage(LogLevel.Warning, "The live connection could not read the catalog")]
     private static partial void CouldNotRead(ILogger log, Exception problem);
+
+    [LoggerMessage(LogLevel.Warning, "The live connection could not send an agent job's change")]
+    private static partial void CouldNotTell(ILogger log, Exception problem);
 
     [LoggerMessage(LogLevel.Warning, "The live connection could not tell the pages that Fonti is stopping")]
     private static partial void CouldNotSend(ILogger log, Exception problem);
