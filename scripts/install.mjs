@@ -144,14 +144,34 @@ function installDeploy(record, planned) {
 function installWorker(record, planned) {
   const label = workerLabel(record.service);
   const file = join(where.agents, `${label}.plist`);
-  mkdirSync(where.agents, { recursive: true });
-  writeFileSync(file, workerPlist({
+  const wanted = workerPlist({
     service: record.service, shell: planned.shell, command: planned.command, home: record.home,
     server: record.address, log: join(record.home, 'logs', 'agent.log'),
-  }));
+  });
   const domain = `gui/${process.getuid()}`;
-  spawnSync('launchctl', ['bootout', `${domain}/${label}`], { stdio: 'ignore' });
-  if (spawnSync('launchctl', ['bootstrap', domain, file], { stdio: 'ignore' }).status !== 0) {
+  const loaded = () => spawnSync('launchctl', ['print', `${domain}/${label}`], { stdio: 'ignore' }).status === 0;
+  let started;
+  if (text(file) === wanted && loaded()) {
+    started = spawnSync('launchctl', ['kickstart', '-k', `${domain}/${label}`], { stdio: 'ignore' }).status === 0;
+  } else {
+    mkdirSync(where.agents, { recursive: true });
+    writeFileSync(file, wanted);
+    // launchctl bootout returns before launchd has let the agent go, and bootstrap fails until it has.
+    spawnSync('launchctl', ['bootout', `${domain}/${label}`], { stdio: 'ignore' });
+    for (let i = 0; i < 50 && loaded(); i++) {
+      spawnSync('sleep', ['0.2']);
+    }
+
+    started = false;
+    for (let i = 0; i < 5 && !started; i++) {
+      started = spawnSync('launchctl', ['bootstrap', domain, file], { stdio: 'ignore' }).status === 0 || loaded();
+      if (!started) {
+        spawnSync('sleep', ['1']);
+      }
+    }
+  }
+
+  if (!started) {
     return `fonti agent did not start. Start it with: launchctl bootstrap ${domain} '${file}'`;
   }
 
